@@ -125,3 +125,22 @@ test('captcha refusée saisie dans le navigateur (noVNC) : identifiants remis au
     await context.close();
   }
 });
+
+test('attente de la captcha interrompue par « Arrêter » (pas d’attente jusqu’au délai)', async (t) => {
+  if (!navigateurOk) return t.skip('Chromium indisponible');
+  const { context, page } = await fauxSite();
+  try {
+    const debut = Date.now();
+    let arret = false;
+    setTimeout(() => (arret = true), 1500);
+    await assert.rejects(
+      attendreConnexionManuelle(page, { login: LOGIN, password: PWD }, () => {}, { delaiMs: 60000, arret: () => arret }),
+      /Arrêt demandé/,
+    );
+    assert.ok(Date.now() - debut < 15000, 'interrompue en quelques secondes');
+    assert.equal(relais.etat().actif, false, 'bandeau refermé');
+  } finally {
+    relais.fermer();
+    await context.close();
+  }
+});

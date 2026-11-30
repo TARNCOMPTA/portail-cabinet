@@ -302,7 +302,8 @@ const LOGIN_PWD_SEL = 'input[name="password"], input[type="password"]';
 const LOGIN_CAPTCHA_SEL = 'input[name="captcha"], #input-captcha';
 
 // Connexion SEMI-AUTO : on pre-remplit e-mail + mot de passe ; il ne reste que la CAPTCHA a saisir.
-export async function attendreConnexionManuelle(page, cabinet, log) {
+// `delaiMs` : attente maximale de la saisie ; `arret` : interrompt l'attente (bouton « Arreter »).
+export async function attendreConnexionManuelle(page, cabinet, log, { delaiMs = 300000, arret } = {}) {
   log('Ouverture de la page de connexion impots...');
   await page.goto(ACCUEIL_URL, { waitUntil: 'domcontentloaded' }).catch(() => {});
   // Deja connecte ? sinon on attend l'accueil "mire" (max 5 min)
@@ -401,10 +402,19 @@ export async function attendreConnexionManuelle(page, cabinet, log) {
     log('Captcha affichée dans le portail (bandeau en haut) : saisis le code directement — ou via la fenêtre « Captcha » (noVNC).');
   }
 
-  // Attend la connexion effective (redirection vers l'espace pro), max 5 min.
+  // Attend la connexion effective (redirection vers l'espace pro), 5 min par defaut.
+  let minuteur;
   try {
-    await page.waitForURL(/cfspro\.impots\.gouv\.fr\/mire\/(accueil|afficherSelectionDossier|afficherChoisirDossier|rechercherDossiers)/, { timeout: 300000 });
+    const connexion = page.waitForURL(/cfspro\.impots\.gouv\.fr\/mire\/(accueil|afficherSelectionDossier|afficherChoisirDossier|rechercherDossiers)/, {
+      timeout: delaiMs,
+    });
+    const arretDemande = new Promise((_, rejet) => {
+      if (arret) minuteur = setInterval(() => arret() && rejet(new Error('Arrêt demandé pendant l’attente de la connexion.')), 1000);
+    });
+    connexion.catch(() => {});
+    await Promise.race([connexion, arretDemande]);
   } finally {
+    clearInterval(minuteur);
     page.off('load', surRechargement);
     captchaRelais.fermer();
   }
@@ -1122,72 +1132,184 @@ export async function scrapeClient(client, opts = {}) {
   }
 }
 
-// Nombre de dossiers consecutifs sans acces aux avis a partir duquel on suspecte la session (voir scrapeAll).
+// Nombre de dossiers consecutifs sans acces aux avis a partir duquel on suspecte la session
+// quand aucun dossier temoin n'est disponible (voir traiterLot).
 const SERIE_SANS_ACCES_MAX = 10;
 
-/** Tous les clients fournis : UNE connexion manuelle (visible), fenetre reduite, puis tout le lot. */
+// Surveillance de la session pendant un lot. La DGFiP coupe la session de l'espace
+// professionnel environ 1 h apres la connexion (constate le 30/11/2026 : connexion vers
+// 10:58 -> dossiers « introuvables » des 11:58 ; 17:00 -> 18:00). Le lot s'arretait alors
+// (serie « sans acces » puis disjoncteur), a ~160 dossiers sur 639. Desormais, tous les
+// VERIF_SESSION_APRES dossiers sans acces d'affilee, on rouvre un dossier TEMOIN (le dernier
+// dont les avis se sont ouverts dans cette session) :
+//  - il s'ouvre : ces dossiers sont reellement sans acces (hors portefeuille, sans
+//    habilitation) -> on continue, sans rien marquer en echec (plus de faux arret) ;
+//  - il s'ouvre apres reinitialisation d'ADELIE : la serie venait d'ADELIE -> on la refait ;
+//  - il ne s'ouvre plus : session expiree -> nouvelle connexion (captcha dans le bandeau),
+//    puis on refait la serie et on continue. Sans connexion, la serie est marquee « a
+//    refaire » et le lot s'arrete (la reprise repartira du premier dossier non recupere).
+// Sans temoin (aucun dossier ouvert depuis la connexion), garde-fou historique de serie.
+const VERIF_SESSION_APRES = 3;
+export const RECONNEXION_DELAI_MIN = 15;
+
+/**
+ * Boucle d'un lot de clients impots, testable sans navigateur.
+ * deps : lancer(client, clog) -> {ok, info?, docs, error?} ; verifierSession(temoin) ->
+ * 'ok' | 'repare' | 'hs' ; reconnecter() -> bool ; reinitialiser() ; marquerEchec(client,
+ * raison) ; log, onLog, onClient, onResult, shouldStop.
+ */
+export async function traiterLot(clients, deps) {
+  const log = deps.log || (() => {});
+  const marquer = deps.marquerEchec || ((c, raison) => addRunSafe(c.id, { statut: 'echec', message: raison, nb_docs: 0 }));
+  const resume = { total: clients.length, traites: 0, avecDocs: 0, docs: 0, echecs: 0, reconnexions: 0 };
+  let serie = []; // clients consecutifs dont les avis n'ont pas pu etre ouverts
+  let temoin = null; // dernier client dont les avis se sont ouverts
+  let succesDepuisReprise = true; // garde-fou : pas de reprise en boucle sans aucun succes
+  const repris = new Set(); // clients refaits (deja comptes une fois dans la progression)
+  for (let i = 0; i < clients.length; i++) {
+    if (deps.shouldStop?.()) {
+      log('Arret demande.');
+      break;
+    }
+    const client = clients[i];
+    const clog = (m) => {
+      const line = `[${client.nom}] ${m}`;
+      console.log(line);
+      deps.onLog?.(line);
+    };
+    clog(`(${i + 1}/${clients.length})`);
+    deps.onClient?.(client.nom);
+    let r = await deps.lancer(client, clog);
+    let arreter = false;
+    if (r.ok && !r.info) {
+      serie = [];
+      temoin = client;
+      succesDepuisReprise = true;
+    } else if (r.ok && r.info) {
+      serie.push(client);
+      if (temoin && serie.length % VERIF_SESSION_APRES === 0) {
+        const etat = await deps.verifierSession(temoin);
+        if (etat !== 'ok') {
+          let refaire = false;
+          if (succesDepuisReprise) {
+            if (etat === 'repare') {
+              clog(`ADELIE réparée (le dossier témoin ${temoin.nom} s’ouvre de nouveau) : les ${serie.length} dernier(s) dossier(s) sont refaits.`);
+              refaire = true;
+            } else {
+              refaire = await deps.reconnecter();
+              if (refaire) {
+                resume.reconnexions++;
+                clog(`Reconnecté : les ${serie.length} dernier(s) dossier(s) sont refaits, puis la récupération continue.`);
+              }
+            }
+          }
+          if (refaire) {
+            // Retour au premier dossier de la serie. Ceux deja comptes (tous sauf le dossier en
+            // cours, pas encore signale) ne le seront pas une seconde fois.
+            for (const c of serie.slice(0, -1)) repris.add(c.id);
+            resume.traites -= serie.length - 1;
+            i -= serie.length;
+            serie = [];
+            succesDepuisReprise = false;
+            continue;
+          }
+          const raison = etat === 'hs' ? 'Session impôts expirée (pas de nouvelle connexion) : à refaire' : 'ADELIE bloquée malgré la réinitialisation : à refaire';
+          for (const c of serie) marquer(c, raison);
+          r = { ok: false, error: raison, docs: [] };
+          arreter = true;
+        }
+      } else if (!temoin) {
+        // Pas de temoin dans cette session : garde-fou historique (13/10/2026 : ~470 dossiers
+        // rates en « succes » a 0 document, ADELIE coincee).
+        if (serie.length === SERIE_SANS_ACCES_MAX) {
+          clog(`⚠ ${SERIE_SANS_ACCES_MAX} dossiers d'affilee sans acces aux avis : session ADELIE reinitialisee, nouvelle tentative.`);
+          await deps.reinitialiser?.();
+          r = await deps.lancer(client, clog);
+          if (r.ok && !r.info) {
+            serie = [];
+            temoin = client;
+          }
+        }
+        if (serie.length >= SERIE_SANS_ACCES_MAX) {
+          const raison = `Série de ${SERIE_SANS_ACCES_MAX}+ dossiers sans accès aux avis (session suspecte) : à refaire`;
+          for (const c of serie.length === SERIE_SANS_ACCES_MAX ? serie : [client]) marquer(c, raison);
+          r = { ok: false, error: raison, docs: [] };
+        }
+      }
+    }
+    resume.traites++;
+    const msg = r.ok ? r.info || `${r.docs.length} document(s)` : r.error || 'erreur';
+    deps.onResult?.({ nom: client.nom, ok: !!r.ok, message: msg, nb_docs: r.docs.length, repris: repris.delete(client.id) });
+    if (r.ok) {
+      if (r.docs.length) {
+        resume.avecDocs++;
+        resume.docs += r.docs.length;
+      }
+    } else resume.echecs++;
+    if (arreter) {
+      log('Arret du lot : la prochaine récupération reprendra au premier dossier non récupéré.');
+      resume.arret = r.error;
+      break;
+    }
+  }
+  return resume;
+}
+
+const sirenDe = (client) =>
+  String(client.siret || '')
+    .replace(/\D/g, '')
+    .slice(0, 9);
+
+/** Tous les clients fournis : UNE connexion manuelle (visible), fenetre reduite, puis tout le lot
+ *  (avec nouvelle connexion quand la session expire, voir traiterLot). */
 export async function scrapeAll(clients, opts = {}) {
   const log = (m) => {
     const line = `[lot] ${m}`;
     console.log(line);
     opts.onLog?.(line);
   };
-  const resume = { total: clients.length, traites: 0, avecDocs: 0, docs: 0, echecs: 0 };
+  let resume = { total: clients.length, traites: 0, avecDocs: 0, docs: 0, echecs: 0 };
   const { browser, context, page, navTimeout } = await ouvrirSession();
   try {
     await attendreConnexionManuelle(page, opts.cabinet, log);
+    let debutSession = Date.now();
     await minimiserFenetre(context, page, log);
     // Tableau d'habilitations : une fois par session (par compte), avant les clients.
     if (opts.habilitations !== false && opts.cabinet) {
       await telechargerHabilitations(page, opts.cabinet, { navTimeout, log }).catch(() => {});
     }
     log(`Traitement de ${clients.length} client(s)...`);
-    const serieSansAcces = []; // clients consecutifs dont les avis n'ont pas pu etre ouverts
-    for (let i = 0; i < clients.length; i++) {
-      if (opts.shouldStop && opts.shouldStop()) {
-        log('Arret demande.');
-        break;
-      }
-      const client = clients[i];
-      const clog = (m) => {
-        const line = `[${client.nom}] ${m}`;
-        console.log(line);
-        opts.onLog?.(line);
-      };
-      clog(`(${i + 1}/${clients.length})`);
-      opts.onClient?.(client.nom);
-      const lancer = () => recupererClient(page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, context, phases: phasesDe(opts) });
-      let r = await lancer();
-      // Garde-fou de serie : « sans habilitation » / « introuvable » pour SERIE_SANS_ACCES_MAX clients
-      // d'affilee n'est pas un etat normal (13/10/2026 : ~470 dossiers ratés en « succès » a 0 document).
-      // 1) on reinitialise la session ADELIE et on retente ce client ; 2) si ca ne change rien, la serie est traitee comme
-      // une panne : ses clients repassent en « echec » (donc refaits a la prochaine reprise) et le
-      // disjoncteur du lot (echecs consecutifs) peut arreter la recuperation.
-      if (r.ok && r.info) {
-        serieSansAcces.push(client);
-        if (serieSansAcces.length === SERIE_SANS_ACCES_MAX) {
-          clog(`⚠ ${SERIE_SANS_ACCES_MAX} dossiers d'affilee sans acces aux avis : session ADELIE reinitialisee, nouvelle tentative.`);
-          await reinitialiserAdelie(page).catch(() => {});
-          r = await lancer();
-          if (r.ok && !r.info) serieSansAcces.length = 0;
+    resume = await traiterLot(clients, {
+      log,
+      onLog: opts.onLog,
+      onClient: opts.onClient,
+      onResult: opts.onResult,
+      shouldStop: opts.shouldStop,
+      lancer: (client, clog) => recupererClient(page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, context, phases: phasesDe(opts) }),
+      verifierSession: async (temoin) => {
+        const sel = await ouvrirDossierAvis(page, sirenDe(temoin), log).catch(() => ({ ok: false }));
+        if (!sel.ok) return 'hs';
+        return 'reinitialise' in sel ? 'repare' : 'ok';
+      },
+      reinitialiser: () => reinitialiserAdelie(page).catch(() => {}),
+      reconnecter: async () => {
+        const minutes = Math.round((Date.now() - debutSession) / 60000);
+        const message = `Session impôts expirée (${minutes} min après la connexion) : saisissez la captcha dans le bandeau du portail pour poursuivre la récupération (attente ${RECONNEXION_DELAI_MIN} min au plus).`;
+        log(`⚠ ${message}`);
+        opts.onAlerte?.('reconnexion_impots', message);
+        await context.clearCookies().catch(() => {});
+        jetonsMire.delete(context);
+        try {
+          await attendreConnexionManuelle(page, opts.cabinet, log, { delaiMs: RECONNEXION_DELAI_MIN * 60000, arret: opts.shouldStop });
+          debutSession = Date.now();
+          await minimiserFenetre(context, page, log).catch(() => {});
+          return true;
+        } catch (e) {
+          log(`Pas de nouvelle connexion (${e.message.split('\n')[0]}).`);
+          return false;
         }
-      } else if (r.ok) serieSansAcces.length = 0;
-      if (serieSansAcces.length >= SERIE_SANS_ACCES_MAX) {
-        const raison = `Série de ${SERIE_SANS_ACCES_MAX}+ dossiers sans accès aux avis (session suspecte) : à refaire`;
-        for (const c of serieSansAcces.length === SERIE_SANS_ACCES_MAX ? serieSansAcces : [client])
-          addRunSafe(c.id, { statut: 'echec', message: raison, nb_docs: 0 });
-        r = { ok: false, error: raison, docs: [] };
-      }
-      resume.traites++;
-      const msg = r.ok ? r.info || `${r.docs.length} document(s)` : r.error || 'erreur';
-      opts.onResult?.({ nom: client.nom, ok: !!r.ok, message: msg, nb_docs: r.docs.length });
-      if (r.ok) {
-        if (r.docs.length) {
-          resume.avecDocs++;
-          resume.docs += r.docs.length;
-        }
-      } else resume.echecs++;
-    }
+      },
+    });
     log(`Termine : ${resume.docs} document(s) pour ${resume.avecDocs}/${resume.traites} ; ${resume.echecs} echec(s).`);
     return { ok: true, resume };
   } catch (err) {
