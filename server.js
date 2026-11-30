@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import { randomBytes } from 'node:crypto';
+import { pipeline } from 'node:stream';
 import { fluxZip, entreesZip } from './src/zip-flux.js';
 import { dirname, resolve, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,10 +120,11 @@ app.use((req, res, next) => {
 // Anti-brute-force applicatif : bloque tôt toute IP bannie (bans escaladés persistants).
 app.use((req, res, next) => bannissementIp.porte(req, res, next));
 // JSON : 100 ko par defaut. La selection d'un telechargement groupe (milliers de documents)
-// depasse cette limite : sans exception, refus « 413 Payload Too Large » incomprehensible.
+// depasse cette limite (refus « 413 Payload Too Large ») : ces routes lisent leur corps
+// elles-memes, avec une limite de 5 Mo, APRES la porte d'authentification.
 const jsonStandard = express.json();
 const jsonZip = express.json({ limit: '5mb' });
-app.use((req, res, next) => (req.path.startsWith('/api/documents/zip') ? jsonZip : jsonStandard)(req, res, next));
+app.use((req, res, next) => (req.path.startsWith('/api/documents/zip') ? next() : jsonStandard(req, res, next)));
 
 // --- Marque blanche : nom du cabinet configurable (Paramètres ▸ Collaborateurs) ---
 const nomCabinet = () => (getSetting('nom_cabinet', '') || 'Portail Cabinet').trim();
@@ -988,14 +990,13 @@ const zipsPrepares = new Map(); // jeton -> { entrees, userId, expire }
 function envoyerZip(res, entrees) {
   res.set('Content-Type', 'application/zip');
   res.set('Content-Disposition', `attachment; filename="documents_${new Date().toISOString().slice(0, 10)}.zip"`);
-  const flux = fluxZip(entrees);
-  flux.on('error', (e) => {
-    console.warn('[zip] ' + e.message);
-    res.destroy(e); // archive tronquee : le navigateur signale l'echec
+  // pipeline : une erreur de lecture coupe la reponse (archive tronquee : le navigateur
+  // signale l'echec) ; un telechargement annule arrete la production (fichier en cours ferme).
+  pipeline(fluxZip(entrees), res, (e) => {
+    if (e && e.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.warn('[zip] ' + e.message);
   });
-  flux.pipe(res);
 }
-app.post('/api/documents/zip/preparer', (req, res) => {
+app.post('/api/documents/zip/preparer', jsonZip, (req, res) => {
   const r = entreesZip(req.body?.items, DOC_PAR_SOURCE);
   if (r.erreur) return res.status(400).json({ error: r.erreur });
   if (!r.entrees.length) return res.status(404).json({ error: 'Aucun fichier trouvé pour cette sélection.' });
@@ -1013,7 +1014,7 @@ app.get('/api/documents/zip/:jeton', (req, res) => {
 });
 // Appel direct en un temps (ancien fonctionnement), conserve pour compatibilite : meme
 // archive en flux.
-app.post('/api/documents/zip', (req, res) => {
+app.post('/api/documents/zip', jsonZip, (req, res) => {
   const r = entreesZip(req.body?.items, DOC_PAR_SOURCE);
   if (r.erreur) return res.status(400).json({ error: r.erreur });
   if (!r.entrees.length) return res.status(404).json({ error: 'Aucun fichier trouvé pour cette sélection.' });
