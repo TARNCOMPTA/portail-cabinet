@@ -413,7 +413,7 @@ export async function attendreConnexionManuelle(page, cabinet, log) {
 }
 
 // Telecharge tous les avis du tableau (selecteur fourni). Saute ceux deja telecharges.
-async function telechargerAvis(page, client, clientDir, prefixe, tableSel, navTimeout, log) {
+export async function telechargerAvis(page, client, clientDir, prefixe, tableSel, navTimeout, log) {
   let liens = page.locator(`${tableSel} a`);
   if (!(await liens.count().catch(() => 0))) liens = page.locator('[id$="_data"] a');
   const n = await liens.count().catch(() => 0);
@@ -422,6 +422,7 @@ async function telechargerAvis(page, client, clientDir, prefixe, tableSel, navTi
   const quarantaines = [];
   let nonVerifiables = 0;
   let horsPeriode = 0;
+  const vus = new Set(); // identifiants deja attribues dans ce tableau
   for (let i = 0; i < n; i++) {
     const lien = liens.nth(i);
     const ligneTxt = (await lien.evaluate((el) => el.closest('tr')?.innerText || '').catch(() => '')).replace(/\s+/g, ' ');
@@ -431,13 +432,27 @@ async function telechargerAvis(page, client, clientDir, prefixe, tableSel, navTi
       horsPeriode++;
       continue;
     }
-    const eid = `${prefixe}_${ref}`;
-    const dest = resolve(clientDir, `${prefixe}_${annee ? annee + '_' : ''}${ref}.pdf`);
-    if (existsSync(dest) || getDocumentByEventid(client.id, eid)) {
+    // Identifiant de l'avis : ANNEE + numero. Le « numero » lu sur la ligne n'est pas
+    // toujours propre a l'avis : pour un client mensualise, c'est le numero de son contrat
+    // de prelevement mensuel, identique d'une annee sur l'autre. Sans l'annee, l'avis de
+    // l'annee suivante passait pour deja present et n'etait jamais telecharge (cas reel :
+    // CFE 2026 de la SACILOTTO SARL). Deux avis de la meme annee au meme numero (plusieurs
+    // etablissements) : rang ajoute.
+    let suffixe = '';
+    for (let k = 2; vus.has(`${annee}_${ref}${suffixe}`); k++) suffixe = `_${k}`;
+    vus.add(`${annee}_${ref}${suffixe}`);
+    const eid = annee ? `${prefixe}_${annee}_${ref}${suffixe}` : `${prefixe}_${ref}${suffixe}`;
+    const dest = resolve(clientDir, `${prefixe}_${annee ? annee + '_' : ''}${ref}${suffixe}.pdf`);
+    // Avis enregistres avant cette correction : identifiant SANS l'annee, valable seulement
+    // pour le MEME fichier (meme annee) — jamais pour l'avis d'une autre annee.
+    const ancien = suffixe ? null : getDocumentByEventid(client.id, `${prefixe}_${ref}`);
+    const enBase = getDocumentByEventid(client.id, eid) || (ancien && basename(String(ancien.fichier || '')) === basename(dest) ? ancien : null);
+    if (enBase || existsSync(dest)) {
       existants++;
-      try {
-        addDocument(client.id, { libelle: `${prefixe} ${annee} ${ref}`, fichier: dest, eventid: eid });
-      } catch {}
+      if (!enBase)
+        try {
+          addDocument(client.id, { libelle: `${prefixe} ${annee} ${ref}`, fichier: dest, eventid: eid });
+        } catch {}
       continue;
     }
     try {

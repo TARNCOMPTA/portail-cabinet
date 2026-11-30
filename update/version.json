@@ -1,6 +1,6 @@
 {
-  "version": "1.13.27",
-  "notes": "Telechargement-groupe-ZIP-en-flux-sans-limite-2000-ni-erreur-413",
+  "version": "1.13.28",
+  "notes": "Avis-CFE-TF-annee-dans-l-identifiant-avis-2026-des-clients-mensualises",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "4b6e8ddc8abd5bb9873c3ae51dea22eb44e5e05996c3f12944a4e1d1c4185463"
+  "sha256": "97464d578047f8924de8eb484b57a513f1d0ff81989185e2e22a03936f48b6b8"
 }
