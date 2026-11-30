@@ -1140,20 +1140,27 @@ $('#docs-zip')?.addEventListener('click', async () => {
   btn.disabled = true;
   toast(`Préparation du ZIP (${items.length} document(s))…`, 'ok');
   try {
-    const r = await fetch('/api/documents/zip', {
+    // 1) Le serveur valide la sélection et renvoie un lien ; 2) le navigateur suit ce lien et
+    // enregistre l'archive (produite en flux) avec son gestionnaire de téléchargements. Avant,
+    // tout le ZIP était gardé en mémoire dans la page : échec sur les gros volumes.
+    const r = await fetch('/api/documents/zip/preparer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify({ items }),
     });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Erreur ${r.status}`);
-    const blob = await r.blob();
+    const prep = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(prep.error || `Erreur ${r.status}`);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'documents.zip';
+    a.href = prep.url;
+    a.download = '';
+    document.body.appendChild(a);
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    toast('ZIP téléchargé.', 'ok');
+    a.remove();
+    toast(
+      `Téléchargement lancé : ${prep.nb} document(s)${prep.manquants ? ` (${prep.manquants} fichier(s) introuvable(s) sur le serveur, ignoré(s))` : ''}. Suivez-le dans la barre de téléchargements du navigateur.`,
+      'ok',
+    );
   } catch (err) {
     toast(err.message, 'err');
   } finally {
