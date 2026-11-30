@@ -1,6 +1,6 @@
 {
-  "version": "1.13.28",
-  "notes": "Avis-CFE-TF-annee-dans-l-identifiant-avis-2026-des-clients-mensualises",
+  "version": "1.13.29",
+  "notes": "Tournee-impots-nouvelle-connexion-quand-la-session-expire-au-lieu-de-s-arreter",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "97464d578047f8924de8eb484b57a513f1d0ff81989185e2e22a03936f48b6b8"
+  "sha256": "67bad8364de2ed0711e6bb05adf00b355c181023f5a11cc04661b81d5d04ae40"
 }

@@ -1174,9 +1174,12 @@ async function lancerLot(clients, phases = {}, { habilitations = false } = {}) {
         onClient: (nom) => {
           suiviImpots.courant = nom;
         },
+        // Session impots expiree en cours de lot : le robot attend une nouvelle captcha (bandeau) ;
+        // alerte n8n si un webhook est configure.
+        onAlerte: (evenement, message) => envoyerWebhook(evenement, { source: 'impots', message }).catch(() => {}),
         onResult: (r) => {
           suiviImpots.resultats.push(r);
-          suiviImpots.fait++;
+          if (!r.repris) suiviImpots.fait++; // dossier refait apres reconnexion : deja compte
           disj.noter(!!r.ok);
           if (disj.declenche() && !arretAuto) {
             arretAuto = true;
