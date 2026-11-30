@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
-import JSZip from 'jszip';
+import { randomBytes } from 'node:crypto';
+import { pipeline } from 'node:stream';
+import { fluxZip, entreesZip } from './src/zip-flux.js';
 import { dirname, resolve, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, statSync, readFileSync } from 'node:fs';
@@ -117,7 +119,12 @@ app.use((req, res, next) => {
 });
 // Anti-brute-force applicatif : bloque tôt toute IP bannie (bans escaladés persistants).
 app.use((req, res, next) => bannissementIp.porte(req, res, next));
-app.use(express.json());
+// JSON : 100 ko par defaut. La selection d'un telechargement groupe (milliers de documents)
+// depasse cette limite (refus « 413 Payload Too Large ») : ces routes lisent leur corps
+// elles-memes, avec une limite de 5 Mo, APRES la porte d'authentification.
+const jsonStandard = express.json();
+const jsonZip = express.json({ limit: '5mb' });
+app.use((req, res, next) => (req.path.startsWith('/api/documents/zip') ? next() : jsonStandard(req, res, next)));
 
 // --- Marque blanche : nom du cabinet configurable (Paramètres ▸ Collaborateurs) ---
 const nomCabinet = () => (getSetting('nom_cabinet', '') || 'Portail Cabinet').trim();
@@ -972,46 +979,46 @@ app.post('/api/documents/lien', (req, res) => {
   res.json({ url: `${baseUrl(req)}/dl/${token}`, filename });
 });
 
-// Telechargement EN MASSE : un ZIP des documents demandes ({items:[{source,id}]}),
-// ranges par client. Resolution par id uniquement (aucun chemin fourni par le client).
-app.post('/api/documents/zip', async (req, res) => {
-  const items = Array.isArray(req.body?.items) ? req.body.items : [];
-  if (!items.length) return res.status(400).json({ error: 'Aucun document sélectionné.' });
-  if (items.length > 2000) return res.status(400).json({ error: 'Trop de documents (max 2000 par archive).' });
-  const parSource = new Map();
-  for (const it of items) {
-    const src = String(it?.source || '');
-    if (!DOCS_PAR_SOURCE[src]) return res.status(400).json({ error: `Source inconnue : ${src}` });
-    if (!parSource.has(src)) parSource.set(src, new Set());
-    parSource.get(src).add(Number(it.id));
-  }
-  const zip = new JSZip();
-  const nomsPris = new Set();
-  const propre = (s) =>
-    String(s || '')
-      // eslint-disable-next-line no-control-regex -- sanitisation volontaire des noms des entrees du zip
-      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
-      .trim() || '_';
-  let nb = 0;
-  for (const [src, ids] of parSource) {
-    for (const id of ids) {
-      const doc = DOC_PAR_SOURCE[src](id);
-      if (!doc || !doc.fichier || !existsSync(doc.fichier)) continue;
-      let chemin = `${propre(doc.client_nom || 'Sans client')}/${propre(basename(doc.fichier))}`;
-      for (let k = 2; nomsPris.has(chemin); k++) chemin = chemin.replace(/(\.[^./]*)?$/, ` (${k})$1`);
-      nomsPris.add(chemin);
-      zip.file(chemin, readFileSync(doc.fichier));
-      nb++;
-    }
-  }
-  if (!nb) return res.status(404).json({ error: 'Aucun fichier trouvé pour cette sélection.' });
-  const nom = `documents_${new Date().toISOString().slice(0, 10)}.zip`;
+// Telechargement EN MASSE (ZIP), en deux temps : la page envoie la selection
+// ({items:[{source,id}]}) et recoit un lien (10 min, meme utilisateur) ; en le suivant, le
+// navigateur enregistre l'archive avec son propre gestionnaire de telechargements. L'archive
+// est produite EN FLUX (src/zip-flux.js), un fichier a la fois. Avant : ZIP construit en
+// memoire cote serveur PUIS garde en memoire par la page avant enregistrement, 2000
+// documents au plus, et selection de plus de ~3000 documents refusee (corps JSON > 100 ko).
+// Resolution par id uniquement (aucun chemin fourni par le navigateur).
+const zipsPrepares = new Map(); // jeton -> { entrees, userId, expire }
+function envoyerZip(res, entrees) {
   res.set('Content-Type', 'application/zip');
-  res.set('Content-Disposition', `attachment; filename="${nom}"`);
-  zip
-    .generateNodeStream({ type: 'nodebuffer', streamFiles: true, compression: 'STORE' })
-    .pipe(res)
-    .on('error', () => res.end());
+  res.set('Content-Disposition', `attachment; filename="documents_${new Date().toISOString().slice(0, 10)}.zip"`);
+  // pipeline : une erreur de lecture coupe la reponse (archive tronquee : le navigateur
+  // signale l'echec) ; un telechargement annule arrete la production (fichier en cours ferme).
+  pipeline(fluxZip(entrees), res, (e) => {
+    if (e && e.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.warn('[zip] ' + e.message);
+  });
+}
+app.post('/api/documents/zip/preparer', jsonZip, (req, res) => {
+  const r = entreesZip(req.body?.items, DOC_PAR_SOURCE);
+  if (r.erreur) return res.status(400).json({ error: r.erreur });
+  if (!r.entrees.length) return res.status(404).json({ error: 'Aucun fichier trouvé pour cette sélection.' });
+  const maintenant = Date.now();
+  for (const [j, z] of zipsPrepares) if (z.expire < maintenant) zipsPrepares.delete(j);
+  const jeton = randomBytes(24).toString('base64url');
+  zipsPrepares.set(jeton, { entrees: r.entrees, userId: req.user?.id ?? null, expire: maintenant + 10 * 60 * 1000 });
+  res.json({ url: `/api/documents/zip/${jeton}`, nb: r.entrees.length, manquants: r.manquants });
+});
+app.get('/api/documents/zip/:jeton', (req, res) => {
+  const z = zipsPrepares.get(String(req.params.jeton));
+  if (!z || z.expire < Date.now() || z.userId !== (req.user?.id ?? null))
+    return res.status(404).json({ error: 'Lien de téléchargement invalide ou expiré : relancez le téléchargement.' });
+  envoyerZip(res, z.entrees);
+});
+// Appel direct en un temps (ancien fonctionnement), conserve pour compatibilite : meme
+// archive en flux.
+app.post('/api/documents/zip', jsonZip, (req, res) => {
+  const r = entreesZip(req.body?.items, DOC_PAR_SOURCE);
+  if (r.erreur) return res.status(400).json({ error: r.erreur });
+  if (!r.entrees.length) return res.status(404).json({ error: 'Aucun fichier trouvé pour cette sélection.' });
+  envoyerZip(res, r.entrees);
 });
 
 // ---- Integration n8n : webhook sortant + rappels API ------------------------
