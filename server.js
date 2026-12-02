@@ -70,6 +70,7 @@ import * as urssafDb from './src/urssaf-db.js';
 import { scrapeClient as scrapeClientUrssaf, scrapeAll as scrapeAllUrssaf, listerClients as listerClientsUrssaf } from './src/scraper-urssaf.js';
 import * as fusions from './src/fusions-db.js';
 import * as planif from './src/planif-db.js';
+import { rythme } from './src/rythme.js';
 import { verifierMaj, appliquerMaj, versionLocale } from './src/update.js';
 import { installAuthRoutes, requireAuth, requireAdmin, requireSessionHumaine, hashPassword, verifyPassword, apiKeyDefinie } from './src/auth.js';
 import { installOAuth, requireAccesMcp, baseUrl, CALLBACK_HOSTE } from './src/oauth.js';
@@ -287,6 +288,9 @@ const suiviImpots = suiviDe('impots');
 const suiviUrssaf = suiviDe('urssaf');
 const journalImpots = journalDe('impots');
 const journalUrssaf = journalDe('urssaf');
+// Vitesse adaptative des robots : chaque changement de vitesse s'inscrit au journal de
+// l'organisme (« Vitesse : rapide (pauses ×0,7) — 10 clients réussis d’affilée… »).
+rythme.surChangement((source, ligne) => journalDe(source)(ligne));
 
 // Clients dont le compte est verrouille (dernier echec = mot de passe refuse) : ils sont
 // exclus des tournees automatiques. Les impots n'ont pas cette notion (connexion par
@@ -1458,6 +1462,18 @@ app.delete('/api/fusions/:id', (req, res) => {
 
 // ---- Planification des recuperations automatiques (plusieurs horaires/organisme) ----
 app.get('/api/planifications', (req, res) => res.json(planif.listPlanifs()));
+
+// Vitesse des robots (Parametres ▸ Planification) : etat par organisme et reglage
+// (adaptative, ou vitesse fixe). Reglage reserve aux administrateurs.
+app.get('/api/rythme', (req, res) => res.json(rythme.etat()));
+app.put('/api/rythme/:source', requireAdmin, (req, res) => {
+  try {
+    rythme.regler(req.params.source, String(req.body?.reglage || ''));
+    res.json(rythme.etat());
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
 // L'interface envoie l'etat COMPLET du tableau (ajouts/modifs/suppressions en une fois).
 app.put('/api/planifications', (req, res) => {
   try {

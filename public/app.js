@@ -1462,9 +1462,61 @@ function activerSousOnglet(nom) {
   document.querySelectorAll('.subtab-pane').forEach((p) => {
     p.hidden = p.id !== `sp-${nom}`;
   });
-  if (nom === 'planif') chargerPlanifs();
+  if (nom === 'planif') {
+    chargerPlanifs();
+    chargerRythme();
+  }
 }
 document.querySelectorAll('.subtab-btn').forEach((b) => b.addEventListener('click', () => activerSousOnglet(b.dataset.subtab)));
+
+// ---- Vitesse des robots (Paramètres ▸ Planification) ----
+const RYTHME_REGLAGES = [
+  ['auto', 'Adaptative (recommandé)'],
+  ['prudente', 'Toujours prudente'],
+  ['normale', 'Toujours normale'],
+  ['rapide', 'Toujours rapide'],
+  ['tres_rapide', 'Toujours très rapide'],
+  ['maximale', 'Toujours maximale'],
+];
+const facteurTxt = (f) => `×${String(f).replace('.', ',')}`;
+async function chargerRythme() {
+  let lignes = [];
+  try {
+    lignes = await api('/api/rythme');
+  } catch {
+    return;
+  }
+  const tb = $('#table-rythme tbody');
+  if (!tb) return;
+  const admin = moi?.role === 'admin';
+  tb.innerHTML = lignes
+    .map((l) => {
+      const reglage = l.mode === 'auto' ? 'auto' : l.vitesse.id;
+      const detail =
+        l.mode === 'auto'
+          ? `${l.serie}/${l.accelerer_apres} réussi(s) avant d’accélérer${l.plafond ? ` · pas plus vite que « ${l.plafond.libelle} » pendant ${l.plafond_clients} client(s)` : ''}`
+          : 'vitesse fixe';
+      return `<tr data-source="${esc(l.source)}">
+        <td>${esc(l.libelle)}</td>
+        <td><strong>${esc(l.vitesse.libelle)}</strong> <span class="aide" style="margin:0">pauses ${facteurTxt(l.vitesse.facteur)} · ${esc(detail)}</span></td>
+        <td><select class="rythme-reglage" ${admin ? '' : 'disabled title="Réservé aux administrateurs"'}>${RYTHME_REGLAGES.map(([v, t]) => `<option value="${v}" ${v === reglage ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+        <td>${l.dernier ? `${esc(new Date(l.dernier.le).toLocaleString('fr-FR'))} — ${esc(l.dernier.texte)}` : '—'}</td>
+      </tr>`;
+    })
+    .join('');
+}
+$('#table-rythme')?.addEventListener('change', async (e) => {
+  const sel = e.target.closest('.rythme-reglage');
+  if (!sel) return;
+  const source = sel.closest('tr')?.dataset.source;
+  try {
+    await api(`/api/rythme/${encodeURIComponent(source)}`, { method: 'PUT', body: JSON.stringify({ reglage: sel.value }) });
+    $('#rythme-info').textContent = 'Réglage enregistré — appliqué dès le prochain client.';
+  } catch (err) {
+    $('#rythme-info').textContent = `Réglage refusé : ${err.message}`;
+  }
+  chargerRythme();
+});
 
 // ---- Planification des récupérations (Paramètres ▸ Planification) ----
 const PLANIF_LBL = { urssaf: 'URSSAF', carpimko: 'CARPIMKO', carmf: 'CARMF', carcdsf: 'CARCDSF', carpv: 'CARPV', ir: 'Impôt sur le revenu' };
