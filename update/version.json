@@ -1,6 +1,6 @@
 {
-  "version": "1.13.32",
-  "notes": "URSSAF-messagerie-non-atteinte-plus-de-faux-Aucun-document-abandon-rapide",
+  "version": "1.13.33",
+  "notes": "Vitesse-adaptative-des-robots-on-accelere-quand-ca-passe-on-ralentit-sinon",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "7d93eaa340697775ca644948890ea3d0a6c1763fc24d120ed40c4ca9dfb8c3dc"
+  "sha256": "cc37c5d5fa824257495fb24f32c2de6f91a9b31dc880aa9d9e592dc121768d62"
 }
