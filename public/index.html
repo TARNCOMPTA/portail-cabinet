@@ -1282,6 +1282,9 @@
             <button type="button" class="subtab-btn active" data-subtab="impots"><i class="ph ph-bank"></i> Comptes Impôts</button>
             <button type="button" class="subtab-btn" data-subtab="urssaf"><i class="ph ph-buildings"></i> Comptes URSSAF</button>
             <button type="button" class="subtab-btn" data-subtab="users" id="subtab-btn-users" hidden><i class="ph ph-users-three"></i> Collaborateurs</button>
+            <button type="button" class="subtab-btn" data-subtab="acces" id="subtab-btn-acces" hidden>
+              <i class="ph ph-plugs-connected"></i> Logiciels connectés
+            </button>
             <button type="button" class="subtab-btn" data-subtab="planif"><i class="ph ph-clock"></i> Planification</button>
             <button type="button" class="subtab-btn" data-subtab="moncompte"><i class="ph ph-user"></i> Mon compte</button>
           </nav>
@@ -1416,6 +1419,160 @@
             <p class="aide" style="text-align: right">Version <span id="pied-version">v1.0.0</span></p>
           </div>
 
+          <div class="subtab-pane" id="sp-acces" hidden>
+            <section class="panel" id="panel-acces" hidden>
+              <h2>Logiciels connectés <span class="compteur">admin</span></h2>
+              <p class="aide">
+                Chaque logiciel qui se connecte au portail (n8n, Claude, ChatGPT, Claude Code, un outil maison…) reçoit <strong>son propre accès</strong> : tu
+                vois quand il l'a utilisé, tu limites ses droits et tu le coupes sans toucher aux autres. Les clés et secrets ne sont affichés
+                <strong>qu'une seule fois</strong>, à la création.
+              </p>
+              <div class="form-grid">
+                <label
+                  >Adresse du serveur MCP
+                  <input id="acces-url-mcp" type="text" readonly />
+                </label>
+                <label
+                  >Adresse de l'API REST
+                  <input id="acces-url-api" type="text" readonly />
+                </label>
+              </div>
+
+              <div class="acces-secret" id="acces-secret" hidden>
+                <h3 id="acces-secret-titre"></h3>
+                <p class="aide"><strong>Copie ces valeurs maintenant</strong> : elles ne seront plus jamais affichées (seule une empreinte est conservée).</p>
+                <div class="acces-secret-champs" id="acces-secret-champs"></div>
+                <details>
+                  <summary>Comment configurer le logiciel</summary>
+                  <pre class="acces-exemples" id="acces-secret-exemples"></pre>
+                </details>
+                <div class="form-actions">
+                  <button type="button" class="btn" id="acces-secret-tout">Tout copier</button>
+                  <button type="button" class="btn primary" id="acces-secret-fermer">J'ai copié, masquer</button>
+                </div>
+              </div>
+
+              <h3 class="acces-titre">Clés API</h3>
+              <p class="aide">
+                Pour l'<strong>API REST</strong> (en-tête <code>X-API-Key</code>) et pour le <strong>serveur MCP</strong> (en-tête
+                <code>Authorization: Bearer</code>) : n8n, Claude Code, Cursor, Copilot Studio, Make, scripts… <strong>Lecture seule</strong> : consulter et
+                télécharger. <strong>Collaborateur</strong> : comme un compte collaborateur (lancer les récupérations, ajouter des clients).
+                <strong>Administrateur</strong> : accès complet aux réglages. La gestion des accès reste toujours réservée à une personne connectée au portail.
+              </p>
+              <table id="table-cles">
+                <thead>
+                  <tr>
+                    <th>Logiciel</th>
+                    <th>Clé</th>
+                    <th>Droits</th>
+                    <th>Créée</th>
+                    <th>Dernière utilisation</th>
+                    <th>Expiration</th>
+                    <th>État</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <form id="form-cle" class="sous-form">
+                <div class="form-grid">
+                  <label
+                    >Nom du logiciel
+                    <input name="nom" required maxlength="80" placeholder="ex : n8n, Claude Code, GED…" autocomplete="off" />
+                  </label>
+                  <label
+                    >Droits
+                    <select name="droits">
+                      <option value="lecture">Lecture seule</option>
+                      <option value="collaborateur">Collaborateur</option>
+                      <option value="admin">Administrateur</option>
+                    </select>
+                  </label>
+                  <label
+                    >Expiration
+                    <select name="expire_jours">
+                      <option value="">Jamais</option>
+                      <option value="30">Dans 30 jours</option>
+                      <option value="90">Dans 90 jours</option>
+                      <option value="365" selected>Dans 1 an</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn primary">Créer la clé</button>
+                </div>
+              </form>
+
+              <h3 class="acces-titre">Connecteurs MCP (OAuth)</h3>
+              <p class="aide">
+                Pour les assistants qui demandent une URL, un <strong>Client ID</strong> et un <strong>Client Secret</strong> (Claude.ai, ChatGPT, Le Chat…). À
+                la connexion, le collaborateur s'identifie avec son compte du portail. Les connecteurs « auto-enregistrés » sont créés tout seuls par Claude
+                Desktop / Claude Code : tu peux les supprimer pour couper l'accès.
+              </p>
+              <table id="table-connecteurs">
+                <thead>
+                  <tr>
+                    <th>Logiciel</th>
+                    <th>Type</th>
+                    <th>Client ID</th>
+                    <th>Droits</th>
+                    <th>Utilisé par</th>
+                    <th>Dernière utilisation</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <form id="form-connecteur" class="sous-form">
+                <div class="form-grid">
+                  <label
+                    >Nom du logiciel
+                    <input name="nom" required maxlength="80" placeholder="ex : ChatGPT, Le Chat" autocomplete="off" />
+                  </label>
+                  <label
+                    >Droits
+                    <select name="droits">
+                      <option value="complet">Tous les outils</option>
+                      <option value="lecture">Consultation seulement</option>
+                    </select>
+                  </label>
+                  <label style="grid-column: 1 / -1"
+                    >URL de retour (callback OAuth) indiquée par le logiciel — une par ligne ; vide = Claude
+                    <textarea name="redirect_uris" rows="2" placeholder="https://…" spellcheck="false"></textarea>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn primary">Créer le connecteur</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel" id="panel-n8n" hidden>
+              <h2>Intégration n8n — webhook &amp; API <span class="compteur">admin</span></h2>
+              <p class="aide">
+                <strong>Webhook sortant</strong> : à la fin de chaque récupération, le portail envoie le bilan (JSON) à l'URL ci-dessous — colle l'URL d'un
+                déclencheur « Webhook » n8n. <strong>API entrante</strong> : n8n peut appeler toute l'API du portail avec un nœud HTTP Request et l'en-tête
+                <code>X-API-Key</code> et une clé créée ci-dessus (une clé dédiée à n8n, droits « Collaborateur » ou « Lecture seule » selon le besoin) —
+                endpoints décrits dans le fichier <code>INTEGRATION-N8N.md</code> du dépôt.
+              </p>
+              <div class="form-grid">
+                <label style="grid-column: 1 / -1"
+                  >URL du webhook n8n
+                  <input id="n8n-url" type="url" placeholder="https://n8n.moncabinet.fr/webhook/xxxxx" autocomplete="off" />
+                </label>
+                <label style="grid-column: 1 / -1"
+                  >Secret partagé (optionnel — envoyé dans l'en-tête X-Webhook-Secret)
+                  <input id="n8n-secret" type="text" placeholder="" autocomplete="off" spellcheck="false" />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn primary" id="n8n-enregistrer">Enregistrer</button>
+                <button type="button" class="btn" id="n8n-tester">Envoyer un test</button>
+                <span class="aide" id="n8n-etat" style="margin: 0"></span>
+              </div>
+            </section>
+          </div>
+
           <div class="subtab-pane" id="sp-users" hidden>
             <section class="panel" id="panel-branding" hidden>
               <h2>Personnalisation <span class="compteur">admin</span></h2>
@@ -1473,76 +1630,6 @@
                   <button type="submit" class="btn primary">Ajouter le collaborateur</button>
                 </div>
               </form>
-            </section>
-
-            <section class="panel" id="panel-apikey" hidden>
-              <h2>Clé API (MCP) <span class="compteur">admin</span></h2>
-              <p class="aide">
-                Clé d'accès pour le serveur MCP / les accès programmatiques, à la place d'un mot de passe. Elle donne un accès complet : ne la partage pas. Tu
-                peux la révoquer ou la régénérer à tout moment (les anciennes configurations cesseront alors de fonctionner).
-              </p>
-              <div class="form-grid">
-                <label style="grid-column: 1 / -1"
-                  >Clé actuelle
-                  <input id="apikey-valeur" type="text" readonly placeholder="Aucune clé définie" />
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn" id="apikey-copier">Copier</button>
-                <button type="button" class="btn primary" id="apikey-regenerer">Régénérer la clé</button>
-                <button type="button" class="btn danger" id="apikey-revoquer">Révoquer</button>
-              </div>
-            </section>
-
-            <section class="panel" id="panel-mcp-oauth" hidden>
-              <h2>Connecteur MCP — organisation <span class="compteur">admin</span></h2>
-              <p class="aide">
-                Pour ajouter le portail comme <strong>connecteur personnalisé</strong> dans Claude (niveau organisation / claude.ai). Dans Claude : « Ajouter un
-                connecteur » → colle l'URL, puis dans « Paramètres avancés » colle le Client ID et le Client Secret. La connexion te demandera de t'authentifier
-                avec ton compte du portail (OAuth).
-              </p>
-              <div class="form-grid">
-                <label style="grid-column: 1 / -1"
-                  >URL du serveur MCP
-                  <input id="mcpoauth-url" type="text" readonly />
-                </label>
-                <label
-                  >Client ID
-                  <input id="mcpoauth-id" type="text" readonly />
-                </label>
-                <label
-                  >Client Secret
-                  <input id="mcpoauth-secret" type="text" readonly />
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn" id="mcpoauth-copier">Copier les 3 valeurs</button>
-                <button type="button" class="btn danger" id="mcpoauth-regenerer">Régénérer Client ID/Secret</button>
-              </div>
-            </section>
-
-            <section class="panel" id="panel-n8n" hidden>
-              <h2>Intégration n8n — webhook &amp; API <span class="compteur">admin</span></h2>
-              <p class="aide">
-                <strong>Webhook sortant</strong> : à la fin de chaque récupération, le portail envoie le bilan (JSON) à l'URL ci-dessous — colle l'URL d'un
-                déclencheur « Webhook » n8n. <strong>API entrante</strong> : n8n peut appeler toute l'API du portail avec un nœud HTTP Request et l'en-tête
-                <code>X-API-Key</code> (la clé API ci-dessus) — endpoints décrits dans le fichier <code>INTEGRATION-N8N.md</code> du dépôt.
-              </p>
-              <div class="form-grid">
-                <label style="grid-column: 1 / -1"
-                  >URL du webhook n8n
-                  <input id="n8n-url" type="url" placeholder="https://n8n.moncabinet.fr/webhook/xxxxx" autocomplete="off" />
-                </label>
-                <label style="grid-column: 1 / -1"
-                  >Secret partagé (optionnel — envoyé dans l'en-tête X-Webhook-Secret)
-                  <input id="n8n-secret" type="text" placeholder="" autocomplete="off" spellcheck="false" />
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn primary" id="n8n-enregistrer">Enregistrer</button>
-                <button type="button" class="btn" id="n8n-tester">Envoyer un test</button>
-                <span class="aide" id="n8n-etat" style="margin: 0"></span>
-              </div>
             </section>
 
             <section class="panel" id="panel-myunisoft" hidden>

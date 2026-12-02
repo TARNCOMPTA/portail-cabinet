@@ -111,15 +111,20 @@ base ne répond plus — ce qu'un simple « le port est ouvert » ne détecterai
 
 ### Authentification
 
-Générer la **clé API** dans Paramètres ▸ Collaborateurs ▸ « Clé API (MCP) » (elle n'est
-visible qu'à la génération). Dans n8n, nœud **HTTP Request** avec un en-tête :
+Créer une **clé API dédiée à n8n** dans Paramètres ▸ Logiciels connectés (elle n'est
+visible qu'à la création). Choisir les droits au plus juste : _Lecture seule_ pour lire
+clients et documents, _Collaborateur_ pour lancer des récupérations, _Administrateur_
+seulement si le workflow modifie des réglages. Dans n8n, nœud **HTTP Request** avec un en-tête :
 
 ```
 X-API-Key: <la clé>
 ```
 
-Base : `https://portail.tarncompta.fr/api` (adapter au domaine du cabinet). La clé donne
-un accès complet — la stocker dans un credential n8n, jamais en clair dans le workflow.
+Base : `https://portail.tarncompta.fr/api` (adapter au domaine du cabinet). La stocker
+dans un credential n8n, jamais en clair dans le workflow. Une clé en lecture seule reçoit
+`403` sur toute modification (seuls `POST /api/documents/lien` et les ZIP sont permis).
+La même clé ouvre aussi le serveur MCP (`https://…/mcp`, en-tête
+`Authorization: Bearer <la clé>`) pour le nœud n8n « MCP Client ».
 
 ### Endpoints principaux
 

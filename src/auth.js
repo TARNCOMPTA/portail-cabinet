@@ -2,34 +2,36 @@
 // Mots de passe haches (scrypt), sessions par cookie httpOnly stockees en base.
 import crypto from 'node:crypto';
 import { getUserByEmail, touchUserLogin, createSession, getSessionUser, deleteSession, getSetting, setSetting, bannissementIp } from './db.js';
+import * as oauthDb from './oauth-db.js';
 
-// ---- Clé API (pour le MCP / accès programmatique) ----
-// Une clé revocable, distincte des mots de passe des comptes. Donne un accès
-// "service" (role admin) via l'en-tete X-API-Key (ou Authorization: Bearer).
-// Seul le HACHAGE (SHA-256) est stocké : le clair n'est visible qu'à la
-// génération. Migration : une ancienne clé stockée en clair (setting api_key)
-// est hachée au premier accès et reste valide.
+// ---- Clés API (une par logiciel connecté) ----
+// Les clés sont gérées dans « Logiciels connectés » (src/oauth-db.js, table cles_api) :
+// plusieurs clés nommées, chacune avec ses droits (lecture / collaborateur / admin), sa
+// date d'expiration et sa dernière utilisation. Envoyées dans l'en-tête X-API-Key (ou
+// Authorization: Bearer). Seul le HACHAGE (SHA-256) est stocké.
+// Migration : l'ancienne clé unique (setting api_key_hash, ou api_key en clair avant
+// cela) devient une clé nommée « historique », droits admin : rien ne change pour les
+// configurations qui l'utilisent (MCP local, n8n).
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
-function getApiKeyHash() {
-  const ancienne = getSetting('api_key', '') || '';
-  if (ancienne) {
-    setSetting('api_key_hash', sha256(ancienne));
-    setSetting('api_key', '');
-  }
-  return getSetting('api_key_hash', '') || '';
-}
-export function apiKeyDefinie() {
-  return !!getApiKeyHash();
-}
-export function regenererApiKey() {
-  const k = crypto.randomBytes(24).toString('hex');
-  setSetting('api_key_hash', sha256(k));
-  setSetting('api_key', '');
-  return k; // seul moment où le clair existe
-}
-export function revoquerApiKey() {
+function migrerCleHistorique() {
+  const claire = getSetting('api_key', '') || '';
+  const hash = claire ? sha256(claire) : getSetting('api_key_hash', '') || '';
+  if (!hash) return;
+  oauthDb.importerCleHistorique(hash);
   setSetting('api_key_hash', '');
   setSetting('api_key', '');
+}
+migrerCleHistorique();
+export function apiKeyDefinie() {
+  return oauthDb.compterClesActives() > 0;
+}
+// Clé en LECTURE SEULE : méthodes de consultation, plus les POST qui ne font que
+// préparer un téléchargement (lien à usage unique, archive ZIP).
+const POST_LECTURE = new Set(['/api/documents/lien', '/api/documents/zip/preparer', '/api/documents/zip']);
+export function refusLectureSeule(methode, chemin) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(String(methode).toUpperCase())) return '';
+  if (String(methode).toUpperCase() === 'POST' && POST_LECTURE.has(chemin)) return '';
+  return 'Clé API en lecture seule : modification refusée.';
 }
 // Clé de service INTERNE (appels du MCP HTTP vers l'API locale) : générée en
 // mémoire à chaque démarrage, jamais stockée ni exposée.
@@ -181,17 +183,29 @@ export function installAuthRoutes(app) {
 
 // Porte : exige une session valide (sinon 401 pour l'API, redirection sinon).
 export function requireAuth(req, res, next) {
-  // Accès par clé API (MCP / programmatique) : en-tete X-API-Key ou Bearer.
-  // Comparaison sur les hachages (longueur constante -> timingSafeEqual direct).
+  // Accès par clé (logiciel connecté / MCP local / n8n) : en-tête X-API-Key ou Bearer.
   const fournie = cleDeRequete(req);
   if (fournie) {
-    const hFournie = sha256(fournie);
-    const hStockee = getApiKeyHash();
-    const ok =
-      (hStockee && crypto.timingSafeEqual(Buffer.from(hFournie), Buffer.from(hStockee))) ||
-      crypto.timingSafeEqual(Buffer.from(hFournie), Buffer.from(sha256(CLE_INTERNE)));
-    if (ok) {
-      req.user = { id: 0, email: 'api', nom: 'Accès API', role: 'admin', viaApiKey: true };
+    // Clé interne (outils du MCP HTTP) : comparaison sur les hachages, longueur constante.
+    if (crypto.timingSafeEqual(Buffer.from(sha256(fournie)), Buffer.from(sha256(CLE_INTERNE)))) {
+      req.user = { id: 0, email: 'api', nom: 'Accès API interne', role: 'admin', viaApiKey: true };
+      return next();
+    }
+    const cle = oauthDb.trouverCleApi(fournie);
+    if (cle) {
+      oauthDb.noterUtilisationCle(cle.id, req.ip || req.socket?.remoteAddress);
+      if (cle.droits === 'lecture') {
+        const refus = refusLectureSeule(req.method, req.path);
+        if (refus) return res.status(403).json({ error: refus });
+      }
+      req.user = {
+        id: 0,
+        email: `cle-api-${cle.id}`,
+        nom: `Clé API « ${cle.nom} »`,
+        role: cle.droits === 'admin' ? 'admin' : 'membre',
+        viaApiKey: true,
+        cleApi: { id: cle.id, nom: cle.nom, droits: cle.droits },
+      };
       return next();
     }
   }
@@ -201,6 +215,12 @@ export function requireAuth(req, res, next) {
     return res.redirect('/login.html');
   }
   req.user = u;
+  next();
+}
+// Réservé à une personne connectée au portail (pas à une clé API) : la gestion des clés
+// et des connecteurs. Sinon une clé admin volée pourrait se fabriquer d'autres accès.
+export function requireSessionHumaine(req, res, next) {
+  if (req.user?.viaApiKey) return res.status(403).json({ error: 'Gestion des accès réservée à une session ouverte dans le portail.' });
   next();
 }
 // Exige le role admin (a placer apres requireAuth).
