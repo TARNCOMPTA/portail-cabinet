@@ -15,6 +15,7 @@ import { addDocument, addRun, listDocuments } from './carpimko-db.js';
 import { ouvrirPour } from './navigateur.js';
 import { sanitize, dateIso, dansPeriode, anneeMinimale } from './scraper-commun.js';
 import { verifierEtClasser } from './validation-pdf.js';
+import { libellesEnQuarantaine } from './quarantaine.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DOWNLOADS_DIR = resolve(__dirname, '..', 'downloads', 'carpimko');
@@ -205,6 +206,7 @@ export async function scrapeClient(client, opts = {}) {
 
   const docsRecuperes = [];
   let dejaPresents = 0;
+  let dejaQuarantaine = 0;
   const quarantaines = [];
   let nonVerifiables = 0;
   try {
@@ -266,14 +268,26 @@ export async function scrapeClient(client, opts = {}) {
         const k = `${doc.date_doc || ''}|${doc.libelle || ''}`;
         dejaEnBase.set(k, (dejaEnBase.get(k) || 0) + 1);
       }
+      // Documents de ce client deja en quarantaine (meme libelle) : on ne les retelecharge
+      // pas. Sans cela, le meme PDF repartait en quarantaine a chaque passage, en une
+      // nouvelle copie, et le client restait en echec (cas reel : 8 semaines de suite).
+      const enQuarantaine = libellesEnQuarantaine('carpimko', client.id);
       const utilises = new Set();
       for (const d of cibles) {
         if (!d.downloadHref) continue;
-        const cle = `${dateIso(d.date, 'sans-date')}|${d.date} — ${d.nom}`;
+        const libelle = `${d.date} — ${d.nom}`;
+        const cle = `${dateIso(d.date, 'sans-date')}|${libelle}`;
         const enBase = dejaEnBase.get(cle) || 0;
         if (enBase > 0) {
           dejaEnBase.set(cle, enBase - 1);
           dejaPresents++;
+          continue;
+        }
+        const quarantaine = enQuarantaine.get(libelle) || 0;
+        if (quarantaine > 0) {
+          enQuarantaine.set(libelle, quarantaine - 1);
+          dejaQuarantaine++;
+          log(`Deja en quarantaine : ${libelle} (ignore — a traiter dans l’onglet Quarantaine)`);
           continue;
         }
         // Nom : prefere le vrai nom de fichier du document, SANS son suffixe de
@@ -329,9 +343,10 @@ export async function scrapeClient(client, opts = {}) {
       (dejaPresents > 0 ? `, ${dejaPresents} deja present(s) (ignore(s))` : '') +
       ` — ${cibles.length} detecte(s)`;
     if (nonVerifiables > 0) bilan += ` (${nonVerifiables} non verifiable(s) : PDF sans texte)`;
+    if (dejaQuarantaine > 0) bilan += ` (${dejaQuarantaine} deja en quarantaine, ignore(s))`;
     if (quarantaines.length > 0) bilan = `⚠️ ${quarantaines.length} PDF mis en quarantaine — ${quarantaines.join(' ; ').slice(0, 300)}. ${bilan}`;
     addRunSafe(client.id, {
-      statut: quarantaines.length > 0 ? 'echec' : docsRecuperes.length + dejaPresents > 0 || cibles.length === 0 ? 'succes' : 'echec',
+      statut: quarantaines.length > 0 ? 'echec' : docsRecuperes.length + dejaPresents + dejaQuarantaine > 0 || cibles.length === 0 ? 'succes' : 'echec',
       message: bilan,
       nb_docs: docsRecuperes.length,
     });

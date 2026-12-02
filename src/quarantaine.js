@@ -103,6 +103,24 @@ export function fichiersEnQuarantaine(source, clientId, prefixeEventid = '') {
   );
 }
 
+/** Documents d'un client en quarantaine, comptés par LIBELLÉ (Map libellé -> nombre de
+ *  documents distincts). Pour les sources sans identifiant stable : la CARPIMKO régénère
+ *  le nom du fichier à chaque visite, son dédoublonnage en base se fait déjà sur le
+ *  libellé (qui porte la date du document). Un même PDF remis en quarantaine chaque
+ *  semaine (même fichier d'origine, cas réel : 8 copies) ne compte qu'une fois ; deux
+ *  documents distincts au même libellé (fichiers d'origine « x.pdf » et « x (2).pdf »)
+ *  comptent pour deux. */
+export function libellesEnQuarantaine(source, clientId) {
+  const origines = new Map();
+  for (const m of manifestesClient(source, clientId)) {
+    if (!m.libelle) continue;
+    const lib = String(m.libelle);
+    if (!origines.has(lib)) origines.set(lib, new Set());
+    origines.get(lib).add(m.origine ? basename(String(m.origine)) : '');
+  }
+  return new Map([...origines].map(([lib, fichiers]) => [lib, fichiers.size]));
+}
+
 // Manifestes des documents d'un client en quarantaine (dossiers <id>_<nom> de la source).
 function manifestesClient(source, clientId) {
   const out = [];
