@@ -1,6 +1,6 @@
 {
-  "version": "1.13.30",
-  "notes": "Logiciels-connectes-plusieurs-cles-API-et-connecteurs-MCP-avec-droits",
+  "version": "1.13.31",
+  "notes": "Audit-du-02-12-quarantaine-CARPIMKO-session-URSSAF-perdue-diagnostic-recherche",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "2491ad0b49e2d945a278fa4dabbf3888e1d2bcee3994fae05b588e91d24e9b96"
+  "sha256": "fc280728ab11e5971d205661fc1c9b23152b68d80414a0aad6412e1d7ff36bc1"
 }

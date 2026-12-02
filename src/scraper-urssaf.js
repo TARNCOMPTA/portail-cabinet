@@ -133,7 +133,14 @@ async function passerActualites(page, log) {
 // l'identique) ; revenir sur https://tdbec.urssaf.fr/accueil retablit la session
 // (constate manuellement), puis on reprend la recuperation en cours.
 export const surDemandeAuthentification = (url) => /login\.urssaf\.fr\/api\/oauth\//i.test(String(url || ''));
-const contexteBloque = (context) => context.pages().some((p) => surDemandeAuthentification(p.url()));
+// Session cabinet PERDUE (expiree cote URSSAF) : tdbec ne propose plus de nouvelle
+// authentification, il renvoie vers le SITE PUBLIC (cas reel : www.urssaf.fr/accueil/
+// creer-votre-espace-en-ligne.html). Pendant le traitement d'un client, l'onglet
+// principal n'a rien a faire sur www.urssaf.fr (la connexion initiale, elle, y passe).
+export const surSitePublic = (url) => /^https?:\/\/www\.urssaf\.fr\//i.test(String(url || ''));
+// Session interrompue pendant un client : un onglet sur l'authentification, ou l'onglet
+// principal renvoye vers le site public. Le client est alors repris, pas mis en echec.
+const contexteBloque = (context, page) => context.pages().some((p) => surDemandeAuthentification(p.url())) || (!!page && surSitePublic(page.url()));
 
 // Retour sur l'accueil du tableau de bord (debloque une « deconnexion » URSSAF).
 async function revenirAccueilTdbec(page, log) {
@@ -147,6 +154,7 @@ async function revenirAccueilTdbec(page, log) {
 // un rafraichissement la debloque (constate manuellement). Sur une « deconnexion »
 // URSSAF (page de nouvelle authentification), on revient sur tdbec/accueil.
 export async function attendreTableauBord(page, log) {
+  let sitePublic = 0;
   for (let essai = 0; essai < 4; essai++) {
     // Deja sur la page d'authentification : inutile d'attendre 12 s le champ de recherche.
     if (surDemandeAuthentification(page.url())) {
@@ -154,21 +162,34 @@ export async function attendreTableauBord(page, log) {
       await revenirAccueilTdbec(page, log);
     }
     const champ = page.locator('#recherche, input.input-search').first();
-    // Champ de recherche visible, OU bascule vers l'authentification (souvent APRES le
-    // chargement de tdbec/accueil) : on n'attend pas 12 s pour rien dans le second cas.
+    // Champ de recherche visible, OU bascule vers l'authentification ou le site public
+    // (souvent APRES le chargement de tdbec/accueil) : on n'attend pas 12 s pour rien.
     const pret = await Promise.race([
       champ
         .waitFor({ state: 'visible', timeout: 12000 })
         .then(() => true)
         .catch(() => false),
       page
-        .waitForURL((u) => surDemandeAuthentification(u), { timeout: 12000 })
+        .waitForURL((u) => surDemandeAuthentification(u) || surSitePublic(u), { timeout: 12000 })
         .then(() => false)
         .catch(() => false),
     ]);
     if (pret) return true;
     // Redirection vers l'authentification : retour sur l'accueil au tour suivant.
     if (surDemandeAuthentification(page.url())) continue;
+    // Renvoye vers le site public : un rafraichissement y laisse (inutile). Un retour sur
+    // tdbec/accueil, une fois ; si l'URSSAF y renvoie encore, la session cabinet est
+    // perdue : on rend la main tout de suite (l'appelant se reconnecte) au lieu de
+    // passer ~1 min a rafraichir une page publique.
+    if (surSitePublic(page.url())) {
+      if (++sitePublic >= 2) {
+        log?.(`Renvoye vers le site public (${page.url().split('?')[0]}) : session cabinet perdue.`);
+        return false;
+      }
+      log?.(`Renvoye vers le site public (${page.url().split('?')[0]}) — retour sur ${TDBEC_ACCUEIL}...`);
+      await revenirAccueilTdbec(page, log);
+      continue;
+    }
     log?.(`Tableau de bord pas encore pret — rafraichissement (essai ${essai + 1}/4)...`);
     await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
     await fermerCookies(page);
@@ -439,6 +460,12 @@ export async function listerClients(cabinet, opts = {}) {
   }
 }
 
+// Une ligne « Acceder » du tableau de bord est-elle celle d'un COMPTE ? Oui si elle porte
+// un identifiant : SIREN/SIRET (9 chiffres et plus, ou groupes « 123 456 789 ») ou
+// identifiant de praticien (« GQ8387317… »). Les encarts de services n'en ont pas.
+// Sert au seul diagnostic d'echec : la selection du compte, elle, reste inchangee.
+export const ligneDeCompte = (texte) => /\d{9,}|\b\d{3} \d{3} \d{3}\b|\b[A-Z]{2}\d{7,}/.test(String(texte || ''));
+
 // Traite UN client sur une page deja connectee (positionnee sur le tableau de bord tdbec).
 // Recherche -> Acceder -> Messagerie -> telechargement des appels. Enregistre le run.
 // Ne ferme PAS les onglets : c'est l'appelant qui nettoie et revient au tableau de bord.
@@ -531,13 +558,20 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       // Distinguer les deux cas pour le diagnostic : AUCUN compte affiche (le compte n'est
       // plus dans le portefeuille tiers declarant) ou des comptes affiches mais aucun qui
       // corresponde (fiche du portail a corriger, ou presentation du site modifiee).
-      const affiches = vues.flatMap((v) => v.lignes);
-      const detail = affiches.length
-        ? `${affiches.length} compte(s) affiche(s), aucun ne correspond : ${affiches
+      // Seules les lignes portant un identifiant sont des COMPTES : sans resultat, le
+      // tableau de bord affiche encore ses encarts de services (« Decouvrir toutes les
+      // modalites d'utilisation… Acceder »), qui etaient comptes a tort comme des comptes
+      // (« 2 compte(s) affiche(s), aucun ne correspond ») et faisaient soupconner le robot.
+      const affiches = [...new Set(vues.flatMap((v) => v.lignes))];
+      const comptes = affiches.filter(ligneDeCompte);
+      const encarts = affiches.length - comptes.length;
+      const detail = comptes.length
+        ? `${comptes.length} compte(s) affiche(s), aucun ne correspond : ${comptes
             .slice(0, 3)
             .map((l) => `« ${l.slice(0, 90)} »`)
             .join(' | ')}`
-        : 'la recherche ne renvoie AUCUN compte, ni par identifiant ni par nom : compte probablement sorti du portefeuille tiers declarant (mandat termine, compte radie ou etablissement ferme) — a verifier sur tdbec.urssaf.fr';
+        : `la recherche ne renvoie AUCUN compte, ni par identifiant ni par nom${encarts ? ` (${encarts} encart(s) « Acceder » du tableau de bord ignore(s))` : ''} : ` +
+          'compte probablement sorti du portefeuille tiers declarant (mandat termine, compte radie, etablissement ferme ou SIRET modifie) — a verifier sur tdbec.urssaf.fr';
       throw new Error(`Aucun resultat correspondant a ${siret} / ${client.nom} — acces refuse pour ne pas melanger les dossiers. (${detail})`);
     }
 
@@ -830,7 +864,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // l'URSSAF a « deconnecte » un onglet : ce n'est ni un succes ni un vrai « aucun
     // document ». Pas de run enregistre, l'appelant revient sur tdbec/accueil et
     // recommence ce client (les documents deja recus sont reconnus, pas de doublon).
-    if (deconnecte || (total === 0 && contexteBloque(context))) {
+    if (deconnecte || (total === 0 && contexteBloque(context, page))) {
       log('Deconnexion URSSAF pendant la recuperation (page d’authentification) — reprise a prevoir.');
       return { ok: false, bloque: true, error: 'Deconnexion URSSAF pendant la recuperation', docs };
     }
@@ -851,9 +885,11 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     if (quarantaines.length > 0) return { ok: false, error: message, docs, sessionSuspecte: true };
     return { ok: true, docs };
   } catch (err) {
-    // Echec cause par une « deconnexion » URSSAF (un onglet sur la page d'authentification) :
-    // pas de run enregistre, l'appelant revient sur tdbec/accueil et recommence ce client.
-    if (contexteBloque(context)) {
+    // Echec cause par une « deconnexion » URSSAF (un onglet sur la page d'authentification,
+    // ou l'onglet principal renvoye vers le site public — cas reel : recherche bloquee 60 s
+    // puis client en echec) : pas de run enregistre, l'appelant revient sur tdbec/accueil
+    // (reconnexion si besoin) et recommence ce client.
+    if (contexteBloque(context, page)) {
       log(`Deconnexion URSSAF pendant la recuperation (${err.message.split('\n')[0]}) — reprise a prevoir.`);
       return { ok: false, bloque: true, error: err.message, docs };
     }
