@@ -7,6 +7,7 @@ import express from 'express';
 import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 import { filtrerReprise, REPRISE_HEURES, creerDisjoncteur, ECHECS_CONSECUTIFS_MAX } from '../reprise.js';
+import { rythme } from '../rythme.js';
 
 /**
  * @param {string} source  identifiant court (ex 'carmf') = prefixe d'URL et de verrou.
@@ -160,7 +161,13 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
           try {
             const creds = db.getClientCredentials(c.id);
             if (creds) {
-              const rr = await scraper(creds, { ...extra, onLog: progLog, browser: partage || undefined });
+              let rr = await scraper(creds, { ...extra, onLog: progLog, browser: partage || undefined });
+              // Vitesse adaptative : client rate a une vitesse acceleree (erreur technique) -> la
+              // vitesse vient de baisser, on le refait une fois, plus lentement.
+              if (rythme.aRefairePlusLent(source) && !rr?.ok) {
+                progLog(`[${c.nom}] Nouvel essai à vitesse réduite (erreur technique à vitesse accélérée).`);
+                rr = await scraper(creds, { ...extra, onLog: progLog, browser: partage || undefined });
+              }
               disj.noter(!!rr?.ok);
               progression.resultats.push({
                 nom: c.nom,

@@ -24,6 +24,7 @@ import { sanitize, dansPeriode, anneeMinimale } from './scraper-commun.js';
 import { verifierEtClasser, extraireTextePdf, detecterPaiementCfe } from './validation-pdf.js';
 import * as captchaRelais from './captcha-relais.js';
 import { fichiersEnQuarantaine } from './quarantaine.js';
+import { rythme, estEchecTechnique } from './rythme.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DOWNLOADS_DIR = resolve(__dirname, '..', 'downloads');
@@ -294,7 +295,23 @@ function addRunSafe(clientId, run) {
   } catch (e) {
     console.warn(`(historique: ${e.message})`);
   }
+  rythme.noterRun('impots', run); // vitesse adaptative : ça passe -> on accelere, sinon on ralentit
 }
+
+// Page des avis (CFE/TF) prete a etre lue : LE tableau des avis porte ses liens. Permet de
+// raccourcir la pause (vitesse adaptative) sans lire un tableau encore vide, ce qui
+// donnerait un faux « 0 avis » en succes. Volontairement strict (pas de repli sur un autre
+// tableau) : tableau sans avis ou d'identifiant inattendu -> pause complete, comme avant.
+export const tableauAvisPret = (page, tableSel) =>
+  page.evaluate((sel) => document.readyState !== 'loading' && !!document.querySelector(`${sel} a`), tableSel);
+
+// Message de la messagerie deplie : la ligne de detail PROPRE a cet echange (inseree par
+// PrimeFaces juste apres sa ligne du tableau) est affichee, avec son texte.
+export const messageDeplie = (gaia, idLien) =>
+  gaia.evaluate((id) => {
+    const suivante = document.getElementById(id)?.closest('tr')?.nextElementSibling;
+    return !!suivante?.classList.contains('ui-expanded-row-content') && (suivante.innerText || '').trim().length > 10;
+  }, idLien);
 
 // Champs de la page de connexion (idp.impots.gouv.fr). Cibles par "name" (les id ont un suffixe variable).
 const LOGIN_USER_SEL = 'input[name="user"], input[type="email"]';
@@ -490,6 +507,7 @@ export async function telechargerAvis(page, client, clientDir, prefixe, tableSel
       log(`OK : ${prefixe}_${annee}_${ref}.pdf${paiement && paiement !== 'inconnu' ? ` (paiement : ${paiement})` : ''}`);
     } catch (e) {
       log(`(${prefixe} ${i + 1} : ${e.message.split('\n')[0]})`);
+      if (estEchecTechnique(e.message)) rythme.noterIncident('impots', `${prefixe} ${i + 1} : ${e.message.split('\n')[0]}`);
     }
   }
   if (horsPeriode) log(`${prefixe} : ${horsPeriode} avis anterieur(s) a ${anneeMinimale()} ignore(s).`);
@@ -596,7 +614,8 @@ export async function recupererMessagerie(page, context, client, clientDir, navT
           .first()
           .click({ timeout: navTimeout })
           .catch(() => {});
-        await gaia.waitForTimeout(1400);
+        // Pause rythmee : rend la main des que la ligne depliee de CET echange est affichee.
+        await rythme.patienter(gaia, 'impots', 1400, { pret: () => messageDeplie(gaia, e.id) });
         // Extraction en cascade : 1) bloc "Objet :" + "De :/A :" ; 2) "Objet :" seul ;
         // 3) ligne de detail depliee PrimeFaces (row expansion) ; 4) dialogue visible.
         // Les lignes depliees des echanges ouverts AVANT dans ce passage restent ouvertes
@@ -1030,14 +1049,14 @@ async function recupererClient(page, client, { baseFolder, navTimeout, log, cont
         // 2. Avis CFE
         if (phases.cfe) {
           await page.goto(CFE_AVIS_URL, { waitUntil: 'domcontentloaded' }).catch(() => {});
-          await page.waitForTimeout(3000);
+          await rythme.patienter(page, 'impots', 3000, { pret: () => tableauAvisPret(page, '[id$="tableauAvisImposition_data"]') });
           if (await adelieEnErreur(page)) throw new Error('ADELIE répond « Erreur technique » sur la page des avis CFE — avis non lus.');
           cfe = await telechargerAvis(page, client, clientDir, 'CFE', '[id$="tableauAvisImposition_data"]', navTimeout, log);
         }
         // 3. Taxe fonciere
         if (phases.tf) {
           await page.goto(TF_AVIS_URL, { waitUntil: 'domcontentloaded' }).catch(() => {});
-          await page.waitForTimeout(3000);
+          await rythme.patienter(page, 'impots', 3000, { pret: () => tableauAvisPret(page, '[id$="tableauAvisTaxeFonciere_data"]') });
           if (await adelieEnErreur(page)) throw new Error('ADELIE répond « Erreur technique » sur la page de la taxe foncière — avis non lus.');
           tf = await telechargerAvis(page, client, clientDir, 'TF', '[id$="tableauAvisTaxeFonciere_data"]', navTimeout, log);
         }
@@ -1285,7 +1304,14 @@ export async function scrapeAll(clients, opts = {}) {
       onClient: opts.onClient,
       onResult: opts.onResult,
       shouldStop: opts.shouldStop,
-      lancer: (client, clog) => recupererClient(page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, context, phases: phasesDe(opts) }),
+      // Client rate a une vitesse acceleree (erreur technique) : refait une fois, plus lentement.
+      lancer: async (client, clog) => {
+        const faire = () => recupererClient(page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, context, phases: phasesDe(opts) });
+        const r = await faire();
+        if (!rythme.aRefairePlusLent('impots') || r.ok) return r;
+        clog('Nouvel essai à vitesse réduite (erreur technique à vitesse accélérée).');
+        return faire();
+      },
       verifierSession: async (temoin) => {
         const sel = await ouvrirDossierAvis(page, sirenDe(temoin), log).catch(() => ({ ok: false }));
         if (!sel.ok) return 'hs';

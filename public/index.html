@@ -1395,6 +1395,29 @@
                 <span class="aide" id="planif-info" style="margin: 0"></span>
               </div>
             </section>
+
+            <section class="panel" id="panel-rythme">
+              <h2>Vitesse des robots</h2>
+              <p class="aide">
+                Les robots marquent de courtes pauses entre deux actions pour laisser les pages se remplir. En vitesse <strong>adaptative</strong>, ils les
+                raccourcissent tant que tout passe (une vitesse de plus tous les 10 clients réussis d'affilée) et <strong>ralentissent</strong> dès qu'une
+                erreur technique survient — le client concerné est alors refait une fois, plus lentement. Une pause n'est raccourcie que lorsque le robot voit
+                que la page est prête, pour qu'aller plus vite ne fasse pas manquer de document. Concerne les Impôts (avis CFE / taxe foncière, messagerie) et
+                la CARPIMKO ; pour les autres organismes, le temps vient des sites eux-mêmes.
+              </p>
+              <table id="table-rythme">
+                <thead>
+                  <tr>
+                    <th>Organisme</th>
+                    <th>Vitesse actuelle</th>
+                    <th>Réglage</th>
+                    <th>Dernier changement</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <p class="aide" id="rythme-info"></p>
+            </section>
           </div>
 
           <div class="subtab-pane" id="sp-moncompte" hidden>

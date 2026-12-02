@@ -16,6 +16,7 @@ import { ouvrirPour } from './navigateur.js';
 import { sanitize, dateIso, dansPeriode, anneeMinimale } from './scraper-commun.js';
 import { verifierEtClasser } from './validation-pdf.js';
 import { libellesEnQuarantaine } from './quarantaine.js';
+import { rythme } from './rythme.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DOWNLOADS_DIR = resolve(__dirname, '..', 'downloads', 'carpimko');
@@ -31,7 +32,13 @@ function addRunSafe(clientId, run) {
   } catch (e) {
     console.warn(`(historique CARPIMKO ${clientId}: ${e.message})`);
   }
+  rythme.noterRun('carpimko', run); // vitesse adaptative : ça passe -> on accelere, sinon on ralentit
 }
+
+// Liste des documents prete a etre lue (page chargee, lignes de documents affichees) : la
+// pause rythmee rend la main des ce moment. Liste vide : pause complete, comme avant.
+const listePrete = async (page) =>
+  (await page.evaluate(() => document.readyState).catch(() => 'loading')) !== 'loading' && (await extraireDocuments(page).catch(() => [])).length > 0;
 
 async function fermerCookies(page) {
   for (const sel of ['#tarteaucitronAllDenied2', '#tarteaucitronPersonalize2', 'button:has-text("Tout refuser")', 'button:has-text("Tout accepter")']) {
@@ -214,7 +221,7 @@ export async function scrapeClient(client, opts = {}) {
 
     log('Ouverture de « Mes documents & attestations »');
     await page.goto(DOCUMENTS_URL, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(2500);
+    await rythme.patienter(page, 'carpimko', 2500, { pret: () => listePrete(page) });
 
     const tous = [];
     const vus = new Set();
@@ -229,23 +236,16 @@ export async function scrapeClient(client, opts = {}) {
       }
       const suivant = page.locator('a[aria-label="Next"], a:has-text("›"), li:not(.disabled) > a[rel="next"]').first();
       if (await suivant.isVisible().catch(() => false)) {
-        const avant =
-          page.url() +
-          (await page
-            .locator('table')
-            .first()
-            .innerText()
-            .catch(() => ''));
+        // Etat de la page (adresse + texte du tableau), lu sans attente implicite : pendant
+        // un changement de page le tableau peut manquer un instant.
+        const etatPage = () => page.evaluate(() => location.href + (document.querySelector('table')?.innerText || '')).catch(() => '');
+        const avant = await etatPage();
         await suivant.click().catch(() => {});
-        await page.waitForTimeout(1500);
-        const apres =
-          page.url() +
-          (await page
-            .locator('table')
-            .first()
-            .innerText()
-            .catch(() => ''));
-        if (avant === apres) break;
+        // Page suivante affichee = tableau CHANGE et porteur de documents (un etat
+        // intermediaire vide ou « chargement » ne suffit pas).
+        await rythme.patienter(page, 'carpimko', 1500, { pret: async () => (await etatPage()) !== avant && (await listePrete(page)) });
+        await page.waitForLoadState('domcontentloaded').catch(() => {}); // changement de page en cours a l'expiration
+        if (avant === (await etatPage())) break;
       } else break;
     }
     log(`${tous.length} document(s) liste(s) au total.`);
