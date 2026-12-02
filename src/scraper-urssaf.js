@@ -460,6 +460,64 @@ export async function listerClients(cabinet, opts = {}) {
   }
 }
 
+// Diagnostic ecrit dans le dossier du client quand la messagerie ne donne rien (0 document,
+// ou messagerie non atteinte) : structure de la page, liens du dossier (webti), HTML.
+// Sert a comprendre les cas particuliers (praticiens PAMC, presentation modifiee...).
+async function ecrireDiagnostic(msg, cli, clientDir, log, motif) {
+  try {
+    const diag = { url: msg.url(), genere_le: new Date().toISOString(), contextes: [] };
+    let cibleHtml = msg;
+    for (const fr of [msg, ...msg.frames()]) {
+      const info = await fr
+        .evaluate(() => {
+          const ex = (sel, attr) => {
+            const e = document.querySelector(sel);
+            return e ? (attr === 'html' ? e.outerHTML.slice(0, 300) : (e.getAttribute(attr) || e.href || e.textContent || '').toString().slice(0, 200)) : null;
+          };
+          return {
+            url: location.href,
+            nbApercu: document.querySelectorAll('[onclick*="apercuMsg"]').length,
+            nbShowAttach: document.querySelectorAll('a[href*="showAttachement"]').length,
+            nbLiensPdf: document.querySelectorAll('a[href*=".pdf"], a[href*="PDF"], a[href*="ocument"]').length,
+            nbOnclick: document.querySelectorAll('[onclick]').length,
+            exOnclick: ex('[onclick]', 'onclick'),
+            exLienPdf: ex('a[href*=".pdf"], a[href*="ocument"], a[href*="ttach"]', 'href'),
+            texteCourt: document.body ? document.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 400) : '',
+          };
+        })
+        .catch(() => null);
+      if (info) {
+        diag.contextes.push(info);
+        if ((info.nbApercu > 0 || info.nbShowAttach > 0) && cibleHtml === msg && fr !== msg) cibleHtml = fr;
+      }
+    }
+    // Page du dossier client (webti) : URL + onglets/liens visibles, pour
+    // voir par ou atteindre les documents des praticiens PAMC.
+    try {
+      diag.dossier = {
+        url: cli.url(),
+        liens: await cli.evaluate(() =>
+          [...document.querySelectorAll('a, button, [role="tab"], [role="menuitem"]')]
+            .filter((e) => e.offsetParent !== null)
+            .map((e) => (e.textContent || '').replace(/\s+/g, ' ').trim())
+            .filter((t) => t && t.length < 45)
+            .slice(0, 80),
+        ),
+      };
+      const htmlDossier = await cli.content().catch(() => '');
+      if (htmlDossier) writeFileSync(resolve(clientDir, '_diagnostic_dossier.html'), htmlDossier, 'utf8');
+    } catch (e) {
+      diag.dossier = { erreur: e.message };
+    }
+    writeFileSync(resolve(clientDir, '_diagnostic.txt'), JSON.stringify(diag, null, 2), 'utf8');
+    const html = await cibleHtml.content().catch(() => '');
+    if (html) writeFileSync(resolve(clientDir, '_diagnostic_messagerie.html'), html, 'utf8');
+    log(`Diagnostic (${motif}) ecrit dans ${clientDir}.`);
+  } catch (e) {
+    log(`(diagnostic non ecrit : ${e.message})`);
+  }
+}
+
 // Une ligne « Acceder » du tableau de bord est-elle celle d'un COMPTE ? Oui si elle porte
 // un identifiant : SIREN/SIRET (9 chiffres et plus, ou groupes « 123 456 789 ») ou
 // identifiant de praticien (« GQ8387317… »). Les encarts de services n'en ont pas.
@@ -584,8 +642,30 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     await cli.waitForLoadState('domcontentloaded').catch(() => {});
     await fermerCookies(cli);
     const lienMsg = cli.locator('a:visible, button:visible', { hasText: 'Messagerie' }).first();
-    await lienMsg.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+    const lienVisible = await lienMsg
+      .waitFor({ state: 'visible', timeout: 20000 })
+      .then(() => true)
+      .catch(() => false);
     log('Acces au dossier client.');
+
+    // Messagerie NON ATTEINTE : ce n'est pas « aucun document ». Cas reel (nuits du 22/11 et
+    // du 02/12/2026) : des dizaines de clients qui ont d'habitude 6 a 53 pieces jointes
+    // notes « Aucun document disponible », en SUCCES, apres ~2 min 10 d'attentes (lien
+    // absent 20 s, clic 60 s, onglet 15 s, messages 20 s) : documents jamais verifies.
+    // Desormais : abandon immediat, diagnostic ecrit, et l'appelant reprend le client
+    // (retour sur tdbec) ; s'il echoue encore, il est enregistre en ECHEC.
+    const messagerieNonAtteinte = async (raison, pageMsg) => {
+      // Un onglet renvoye vers l'authentification (ou le site public) : c'est une
+      // deconnexion, traitee comme telle (reprises habituelles).
+      if (contexteBloque(context, page)) {
+        log(`Deconnexion URSSAF a l’ouverture du dossier (${raison}) — reprise a prevoir.`);
+        return { ok: false, bloque: true, error: 'Deconnexion URSSAF pendant la recuperation', docs };
+      }
+      await ecrireDiagnostic(pageMsg, cli, clientDir, log, 'messagerie non atteinte');
+      log(`Messagerie non atteinte (${raison}) — reprise a prevoir.`);
+      return { ok: false, bloque: true, motif: 'messagerie', error: `Messagerie URSSAF non atteinte (${raison})`, docs };
+    };
+    if (!lienVisible) return await messagerieNonAtteinte('lien « Messagerie » absent du dossier', cli);
 
     // 3. Messagerie : s'ouvre dans un nouvel onglet via une redirection a token
     // (RedirectionFromTeledep.action -> Rico.action). La reference du popup est parfois
@@ -594,7 +674,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // et sans networkidle (la messagerie a des requetes continues).
     const popup2P = cli.waitForEvent('popup', { timeout: 12000 }).catch(() => null);
     log('Ouverture de la messagerie...');
-    await lienMsg.click().catch(() => {});
+    await lienMsg.click({ timeout: 10000 }).catch(() => {});
     let popupResolu = null;
     popup2P.then((p) => (popupResolu = p)).catch(() => {});
     const estMessagerie = (p) => p && !p.isClosed() && /dcl\.urssaf\.fr\/messagerie|Rico\.action/.test(p.url());
@@ -607,11 +687,16 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     }
     if (!msg) msg = popupResolu && !popupResolu.isClosed() ? popupResolu : cli;
     await msg.waitForLoadState('domcontentloaded').catch(() => {});
-    // On attend les messages (apercuMsg) OU les pieces jointes (showAttachement).
+    // On attend les messages (apercuMsg) OU les pieces jointes (showAttachement) : 20 s sur
+    // la messagerie ou un onglet qui vient de s'ouvrir (redirection lente) ; 3 s seulement
+    // quand le clic n'a rien ouvert (page du dossier), au cas ou elle afficherait la liste.
     const pretMsg = await msg
-      .waitForFunction(() => document.querySelectorAll('[onclick*="apercuMsg"], a[href*="showAttachement"]').length > 0, null, { timeout: 20000 })
+      .waitForFunction(() => document.querySelectorAll('[onclick*="apercuMsg"], a[href*="showAttachement"]').length > 0, null, {
+        timeout: estMessagerie(msg) || msg !== cli ? 20000 : 3000,
+      })
       .then(() => true)
       .catch(() => false);
+    if (!pretMsg && !estMessagerie(msg)) return await messagerieNonAtteinte(`aucun onglet de messagerie ouvert, page ${msg.url().split('?')[0]}`, msg);
     if (!pretMsg) log('Avertissement : liste des messages non detectee.');
 
     // 4. Tous les documents de la messagerie -> PDF.
@@ -707,64 +792,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
 
     // Diagnostic : si 0 document, on dump la structure de la messagerie pour
     // comprendre les cas particuliers (praticiens PAMC : infirmiers, osteo...).
-    if (docsTrouves.length === 0) {
-      try {
-        const diag = { url: msg.url(), genere_le: new Date().toISOString(), contextes: [] };
-        let cibleHtml = msg;
-        for (const fr of [msg, ...msg.frames()]) {
-          const info = await fr
-            .evaluate(() => {
-              const ex = (sel, attr) => {
-                const e = document.querySelector(sel);
-                return e
-                  ? attr === 'html'
-                    ? e.outerHTML.slice(0, 300)
-                    : (e.getAttribute(attr) || e.href || e.textContent || '').toString().slice(0, 200)
-                  : null;
-              };
-              return {
-                url: location.href,
-                nbApercu: document.querySelectorAll('[onclick*="apercuMsg"]').length,
-                nbShowAttach: document.querySelectorAll('a[href*="showAttachement"]').length,
-                nbLiensPdf: document.querySelectorAll('a[href*=".pdf"], a[href*="PDF"], a[href*="ocument"]').length,
-                nbOnclick: document.querySelectorAll('[onclick]').length,
-                exOnclick: ex('[onclick]', 'onclick'),
-                exLienPdf: ex('a[href*=".pdf"], a[href*="ocument"], a[href*="ttach"]', 'href'),
-                texteCourt: document.body ? document.body.innerText.replace(/\s+/g, ' ').trim().slice(0, 400) : '',
-              };
-            })
-            .catch(() => null);
-          if (info) {
-            diag.contextes.push(info);
-            if ((info.nbApercu > 0 || info.nbShowAttach > 0) && cibleHtml === msg && fr !== msg) cibleHtml = fr;
-          }
-        }
-        // Page du dossier client (webti) : URL + onglets/liens visibles, pour
-        // voir par ou atteindre les documents des praticiens PAMC.
-        try {
-          diag.dossier = {
-            url: cli.url(),
-            liens: await cli.evaluate(() =>
-              [...document.querySelectorAll('a, button, [role="tab"], [role="menuitem"]')]
-                .filter((e) => e.offsetParent !== null)
-                .map((e) => (e.textContent || '').replace(/\s+/g, ' ').trim())
-                .filter((t) => t && t.length < 45)
-                .slice(0, 80),
-            ),
-          };
-          const htmlDossier = await cli.content().catch(() => '');
-          if (htmlDossier) writeFileSync(resolve(clientDir, '_diagnostic_dossier.html'), htmlDossier, 'utf8');
-        } catch (e) {
-          diag.dossier = { erreur: e.message };
-        }
-        writeFileSync(resolve(clientDir, '_diagnostic.txt'), JSON.stringify(diag, null, 2), 'utf8');
-        const html = await cibleHtml.content().catch(() => '');
-        if (html) writeFileSync(resolve(clientDir, '_diagnostic_messagerie.html'), html, 'utf8');
-        log(`Diagnostic (0 doc) ecrit dans ${clientDir}.`);
-      } catch (e) {
-        log(`(diagnostic non ecrit : ${e.message})`);
-      }
-    }
+    if (docsTrouves.length === 0) await ecrireDiagnostic(msg, cli, clientDir, log, '0 doc');
 
     let existants = 0;
     const quarantaines = []; // PDF d'un AUTRE compte : messagerie suspecte
@@ -929,12 +957,17 @@ async function deconnecterMessagerie(context, log) {
 
 // Nombre de reprises d'un client apres une « deconnexion » URSSAF.
 const REPRISES_MAX = 2;
+// Messagerie non atteinte : UNE reprise (un nouvel essai coute ~30 s). Si elle echoue
+// encore, le client est en echec et sera retente au prochain passage ; trois echecs de
+// suite declenchent la reconnexion du compte cabinet (scrapeAll).
+const REPRISES_MESSAGERIE = 1;
 
 // Recupere UN client ; si l'URSSAF « deconnecte » le navigateur en cours de route (page
-// d'authentification), ferme les onglets secondaires, revient sur tdbec/accueil et
-// recommence ce client depuis le debut. Si le tableau de bord reste inaccessible, le
-// compte cabinet est reconnecte (`reconnecter`). Seule l'issue finale est enregistree.
-async function recupererAvecReprise(context, page, client, opts, reconnecter) {
+// d'authentification) ou si la messagerie n'est pas atteinte, ferme les onglets
+// secondaires, revient sur tdbec/accueil et recommence ce client depuis le debut. Si le
+// tableau de bord reste inaccessible, le compte cabinet est reconnecte (`reconnecter`).
+// Seule l'issue finale est enregistree.
+export async function recupererAvecReprise(context, page, client, opts, reconnecter) {
   const { log, suiviMessagerie } = opts;
   // Empreinte de la messagerie du client PRECEDENT : une tentative interrompue a pu
   // memoriser celle de CE client, qui serait prise a tort pour une session collante.
@@ -945,13 +978,17 @@ async function recupererAvecReprise(context, page, client, opts, reconnecter) {
     if (!r.bloque) return recus.length ? { ...r, docs: [...recus, ...(r.docs || [])] } : r;
     recus.push(...(r.docs || []));
     if (suiviMessagerie) suiviMessagerie.empreinte = empreinteAvant;
-    if (reprise >= REPRISES_MAX) {
-      const message = `Deconnexion URSSAF a chaque tentative (${REPRISES_MAX + 1} essais) — client incomplet, a relancer plus tard.`;
+    const max = r.motif === 'messagerie' ? REPRISES_MESSAGERIE : REPRISES_MAX;
+    if (reprise >= max) {
+      const message =
+        r.motif === 'messagerie'
+          ? `${r.error} a chaque tentative (${reprise + 1} essais) — documents NON verifies, nouvel essai au prochain passage.`
+          : `Deconnexion URSSAF a chaque tentative (${reprise + 1} essais) — client incomplet, a relancer plus tard.`;
       addRunSafe(client.id, { statut: 'echec', message, nb_docs: recus.length });
       log(`ERREUR : ${message}`);
       return { ok: false, error: message, docs: recus };
     }
-    log(`Retour sur ${TDBEC_ACCUEIL} puis reprise du client (${reprise + 1}/${REPRISES_MAX})...`);
+    log(`Retour sur ${TDBEC_ACCUEIL} puis reprise du client (${reprise + 1}/${max})...`);
     for (const p of context.pages()) if (p !== page) await p.close().catch(() => {});
     await revenirAccueilTdbec(page, log);
     if (!(await attendreTableauBord(page, log))) {
