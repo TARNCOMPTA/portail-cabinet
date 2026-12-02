@@ -1,6 +1,6 @@
 {
-  "version": "1.13.31",
-  "notes": "Audit-du-02-12-quarantaine-CARPIMKO-session-URSSAF-perdue-diagnostic-recherche",
+  "version": "1.13.32",
+  "notes": "URSSAF-messagerie-non-atteinte-plus-de-faux-Aucun-document-abandon-rapide",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "fc280728ab11e5971d205661fc1c9b23152b68d80414a0aad6412e1d7ff36bc1"
+  "sha256": "7d93eaa340697775ca644948890ea3d0a6c1763fc24d120ed40c4ca9dfb8c3dc"
 }
