@@ -103,10 +103,6 @@ export function getOrCreateStaticClient(redirectUris) {
   row.redirect_uris = JSON.parse(row.redirect_uris || '[]');
   return row;
 }
-export function regenStaticClient(redirectUris) {
-  db.prepare('DELETE FROM clients WHERE statique = 1').run();
-  return getOrCreateStaticClient(redirectUris);
-}
 // Plafond des clients enregistres dynamiquement (DCR, prefixe « dcr- »). /oauth/register
 // etant public, sans borne la table grossissait indefiniment. On garde les N plus
 // recents (les clients statiques ne sont jamais touches).
@@ -134,6 +130,98 @@ export function purgerClientsDcr(garder = 50) {
          ORDER BY created_at DESC, rowid DESC LIMIT ?
        )`,
   ).run(garder);
+}
+
+// ---- Connecteurs MCP geres par l'administrateur (un par logiciel) ----------
+// statique = 1 : connecteur « organisation » historique (Claude) ; statique = 2 : connecteur
+// cree a la main dans « Logiciels connectes » (ChatGPT, Le Chat, Copilot…), avec ses propres
+// URL de retour, saisies par l'administrateur ; statique = 0 : clients auto-enregistres (DCR,
+// Claude Code / Claude Desktop). droits : 'complet' (tous les outils) ou 'lecture' (outils
+// de consultation seulement : ni ajout de client, ni lancement de recuperation, ni captcha).
+{
+  const cols = db
+    .prepare('PRAGMA table_info(clients)')
+    .all()
+    .map((c) => c.name);
+  if (!cols.includes('droits')) db.exec("ALTER TABLE clients ADD COLUMN droits TEXT DEFAULT 'complet'");
+  if (!cols.includes('derniere_utilisation')) db.exec('ALTER TABLE clients ADD COLUMN derniere_utilisation TEXT');
+}
+export const DROITS_CONNECTEUR = ['complet', 'lecture'];
+
+/** Tous les connecteurs MCP, avec le nombre de jetons et les collaborateurs qui les utilisent. */
+export function listerConnecteurs() {
+  const maintenant = Date.now();
+  return db
+    .prepare(
+      'SELECT client_id, name, statique, droits, redirect_uris, created_at, derniere_utilisation, client_secret IS NOT NULL AS confidentiel FROM clients ORDER BY statique DESC, created_at',
+    )
+    .all()
+    .map((c) => {
+      const jetons = db.prepare('SELECT user_id, expires_at FROM tokens WHERE client_id = ?').all(c.client_id);
+      return {
+        ...c,
+        confidentiel: !!c.confidentiel,
+        droits: c.droits || 'complet',
+        redirect_uris: JSON.parse(c.redirect_uris || '[]'),
+        jetons_actifs: jetons.filter((t) => t.expires_at > maintenant).length,
+        user_ids: [...new Set(jetons.map((t) => t.user_id).filter((u) => u != null))],
+      };
+    });
+}
+/** Nouveau connecteur gere : le Client Secret en clair n'est renvoye qu'ici. */
+export function creerConnecteur({ name, droits = 'complet', redirect_uris = [] }) {
+  const client_id = 'mcp-' + rnd(12);
+  const secret = rnd(32);
+  db.prepare('INSERT INTO clients (client_id, client_secret, redirect_uris, name, statique, droits) VALUES (?, ?, ?, ?, 2, ?)').run(
+    client_id,
+    hashSecret(secret),
+    JSON.stringify(redirect_uris),
+    name,
+    DROITS_CONNECTEUR.includes(droits) ? droits : 'complet',
+  );
+  return { ...getClient(client_id), client_secret_clair: secret };
+}
+/** Nom, droits, URL de retour d'un connecteur gere ou du connecteur organisation. */
+export function modifierConnecteur(clientId, { name, droits, redirect_uris } = {}) {
+  const c = getClient(clientId);
+  if (!c || !c.statique) return null;
+  if (typeof name === 'string' && name.trim()) db.prepare('UPDATE clients SET name = ? WHERE client_id = ?').run(name.trim(), clientId);
+  if (DROITS_CONNECTEUR.includes(droits)) db.prepare('UPDATE clients SET droits = ? WHERE client_id = ?').run(droits, clientId);
+  if (Array.isArray(redirect_uris)) db.prepare('UPDATE clients SET redirect_uris = ? WHERE client_id = ?').run(JSON.stringify(redirect_uris), clientId);
+  return getClient(clientId);
+}
+/**
+ * Nouveau Client Secret (meme Client ID). Les jetons deja emis sont detruits : regenerer
+ * sert surtout apres une fuite, et l'ancien secret ne doit plus rien ouvrir.
+ */
+export function regenererSecretConnecteur(clientId) {
+  const c = getClient(clientId);
+  if (!c || !c.statique) return null;
+  const secret = rnd(32);
+  db.prepare('UPDATE clients SET client_secret = ? WHERE client_id = ?').run(hashSecret(secret), clientId);
+  db.prepare('DELETE FROM tokens WHERE client_id = ?').run(clientId);
+  db.prepare('DELETE FROM codes WHERE client_id = ?').run(clientId);
+  return { ...getClient(clientId), client_secret_clair: secret };
+}
+/** Supprime un connecteur gere (2) ou auto-enregistre (0), et tout ce qu'il a emis. */
+export function supprimerConnecteur(clientId) {
+  const c = getClient(clientId);
+  if (!c || c.statique === 1) return 0; // le connecteur organisation se regenere, il ne se supprime pas
+  db.prepare('DELETE FROM tokens WHERE client_id = ?').run(clientId);
+  db.prepare('DELETE FROM codes WHERE client_id = ?').run(clientId);
+  return db.prepare('DELETE FROM clients WHERE client_id = ?').run(clientId).changes;
+}
+// Date de derniere utilisation : ecrite au plus une fois par minute et par connecteur/cle
+// (chaque appel MCP passe par la garde ; inutile d'ecrire en base a chaque requete).
+const derniereEcriture = new Map();
+const aNoter = (cle) => {
+  const t = Date.now();
+  if (t - (derniereEcriture.get(cle) || 0) < 60_000) return false;
+  derniereEcriture.set(cle, t);
+  return true;
+};
+export function noterUtilisationConnecteur(clientId) {
+  if (aNoter(`c:${clientId}`)) db.prepare("UPDATE clients SET derniere_utilisation = datetime('now') WHERE client_id = ?").run(clientId);
 }
 
 // ---- Codes d'autorisation (usage unique) ----------------------------------
@@ -186,4 +274,102 @@ export function purge() {
   db.prepare('DELETE FROM tokens WHERE expires_at < ?').run(now - 60 * 24 * 3600 * 1000);
 }
 
-export { rnd };
+// ---- Cles API nommees (une par logiciel connecte) -------------------------
+// Remplace la cle API unique d'avant 1.13.30. Chaque logiciel (n8n, Claude Code, outil
+// maison…) recoit SA cle : on sait qui appelle (derniere utilisation, IP), on coupe un
+// logiciel sans toucher aux autres, et on limite ses droits :
+//   'lecture'       : consultation seulement (GET), plus lien/ZIP de telechargement ;
+//   'collaborateur' : comme un compte collaborateur (recuperations, clients…), sans
+//                     les reglages reserves aux administrateurs ;
+//   'admin'         : acces complet (sauf la gestion des cles elle-meme, toujours
+//                     reservee a une session ouverte dans le portail).
+// Seul le hachage SHA-256 est stocke : la cle en clair n'est visible qu'a la creation.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS cles_api (
+    id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom                  TEXT NOT NULL,
+    prefixe              TEXT NOT NULL,      -- debut de la cle, affiche pour la reconnaitre
+    hash                 TEXT NOT NULL UNIQUE,
+    droits               TEXT NOT NULL DEFAULT 'lecture',
+    cree_le              TEXT DEFAULT (datetime('now')),
+    cree_par             TEXT,
+    expire_le            TEXT,               -- NULL : sans expiration
+    derniere_utilisation TEXT,
+    derniere_ip          TEXT,
+    revoquee_le          TEXT
+  );
+`);
+export const DROITS_CLE = ['lecture', 'collaborateur', 'admin'];
+export const PREFIXE_CLE = 'pc_';
+const hashCle = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+const COLONNES_CLE = 'id, nom, prefixe, droits, cree_le, cree_par, expire_le, derniere_utilisation, derniere_ip, revoquee_le';
+const etatCle = (r) =>
+  r.revoquee_le ? 'revoquee' : r.expire_le && r.expire_le <= new Date().toISOString().slice(0, 19).replace('T', ' ') ? 'expiree' : 'active';
+
+export function listerClesApi() {
+  return db
+    .prepare(`SELECT ${COLONNES_CLE} FROM cles_api ORDER BY revoquee_le IS NOT NULL, cree_le DESC, id DESC`)
+    .all()
+    .map((r) => ({ ...r, etat: etatCle(r) }));
+}
+export function getCleApi(id) {
+  const r = db.prepare(`SELECT ${COLONNES_CLE} FROM cles_api WHERE id = ?`).get(Number(id));
+  return r ? { ...r, etat: etatCle(r) } : null;
+}
+/**
+ * Cree une cle. `expireJours` : nombre de jours de validite (vide = sans expiration).
+ * @returns la ligne + `cle` en clair (seul moment ou elle existe).
+ */
+export function creerCleApi({ nom, droits = 'lecture', expireJours = null, creePar = null }) {
+  const cle = PREFIXE_CLE + rnd(32);
+  const jours = Number(expireJours);
+  const r = db
+    .prepare(
+      `INSERT INTO cles_api (nom, prefixe, hash, droits, cree_par, expire_le)
+       VALUES (?, ?, ?, ?, ?, CASE WHEN ? > 0 THEN datetime('now', '+' || ? || ' days') END)`,
+    )
+    .run(String(nom).trim(), cle.slice(0, 10), hashCle(cle), DROITS_CLE.includes(droits) ? droits : 'lecture', creePar, jours || 0, Math.floor(jours) || 0);
+  return { ...getCleApi(r.lastInsertRowid), cle };
+}
+/** Reprend l'ancienne cle unique (deja hachee) : memes droits qu'avant (admin). */
+export function importerCleHistorique(hash) {
+  if (!hash || db.prepare('SELECT 1 FROM cles_api WHERE hash = ?').get(hash)) return null;
+  const r = db
+    .prepare(
+      "INSERT INTO cles_api (nom, prefixe, hash, droits, cree_par) VALUES ('Clé API historique (MCP local / n8n)', '(ancienne)', ?, 'admin', 'migration')",
+    )
+    .run(hash);
+  return getCleApi(r.lastInsertRowid);
+}
+/** Cle valide (ni revoquee ni expiree) correspondant au clair fourni, sinon null. */
+export function trouverCleApi(clair) {
+  if (!clair) return null;
+  const r = db
+    .prepare(
+      `SELECT ${COLONNES_CLE} FROM cles_api WHERE hash = ? AND revoquee_le IS NULL
+         AND (expire_le IS NULL OR expire_le > datetime('now'))`,
+    )
+    .get(hashCle(clair));
+  return r ? { ...r, etat: 'active' } : null;
+}
+export function compterClesActives() {
+  return db.prepare("SELECT COUNT(*) AS n FROM cles_api WHERE revoquee_le IS NULL AND (expire_le IS NULL OR expire_le > datetime('now'))").get().n;
+}
+export function modifierCleApi(id, { nom, droits } = {}) {
+  if (!getCleApi(id)) return null;
+  if (typeof nom === 'string' && nom.trim()) db.prepare('UPDATE cles_api SET nom = ? WHERE id = ?').run(nom.trim(), Number(id));
+  if (DROITS_CLE.includes(droits)) db.prepare('UPDATE cles_api SET droits = ? WHERE id = ?').run(droits, Number(id));
+  return getCleApi(id);
+}
+export function revoquerCleApi(id) {
+  db.prepare("UPDATE cles_api SET revoquee_le = datetime('now') WHERE id = ? AND revoquee_le IS NULL").run(Number(id));
+  return getCleApi(id);
+}
+export function supprimerCleApi(id) {
+  return db.prepare('DELETE FROM cles_api WHERE id = ?').run(Number(id)).changes;
+}
+export function noterUtilisationCle(id, ip) {
+  if (aNoter(`k:${id}`)) db.prepare("UPDATE cles_api SET derniere_utilisation = datetime('now'), derniere_ip = ? WHERE id = ?").run(ip || null, Number(id));
+}
+
+export { rnd, hashCle };

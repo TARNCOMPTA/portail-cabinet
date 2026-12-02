@@ -239,13 +239,26 @@ tar czf portail-sauvegarde-$(date +%F).tar.gz -C /opt/portail data downloads
 | Redémarrer le portail                      | `cd /opt/portail && sudo docker compose restart`                               |
 | Tout reconstruire (sans perte de données)  | `cd /opt/portail && sudo docker compose up -d --build`                         |
 
-## Connecteur Claude (optionnel)
+## Logiciels connectés : clés API et connecteurs MCP (optionnel)
 
-Le portail peut être ajouté comme **connecteur personnalisé** dans Claude (claude.ai,
-niveau organisation) : Paramètres ▸ Collaborateurs ▸ « Connecteur MCP — organisation »
-fournit l'URL et les deux clés à coller dans Claude. On peut alors lister les clients,
-lancer des récupérations et télécharger des documents depuis une conversation.
-⚠️ Le Client Secret n'est **visible qu'à sa génération** : le copier immédiatement.
+**Paramètres ▸ Logiciels connectés** (administrateurs) donne à chaque logiciel son propre
+accès, que l'on peut limiter, suivre (date et IP de dernière utilisation) et couper sans
+toucher aux autres :
+
+- **Clés API** — une par logiciel (n8n, Claude Code, Cursor, Copilot Studio, scripts…),
+  droits _Lecture seule_, _Collaborateur_ ou _Administrateur_, expiration au choix. Elles
+  ouvrent l'API REST (en-tête `X-API-Key`) **et** le serveur MCP `https://…/mcp` (en-tête
+  `Authorization: Bearer`). Une clé en lecture seule ne voit en MCP que les outils de
+  consultation.
+- **Connecteurs MCP (OAuth)** — pour les assistants qui demandent URL + Client ID +
+  Client Secret (Claude.ai, ChatGPT…) ; le collaborateur s'identifie avec son compte du
+  portail. Le connecteur « Organisation » (Claude) existe d'office ; on en crée d'autres
+  avec leur URL de retour. Les clients auto-enregistrés par Claude Desktop / Claude Code
+  y apparaissent aussi et peuvent être supprimés.
+
+⚠️ Clés et Client Secret ne sont **visibles qu'à leur création** : les copier
+immédiatement. La gestion des accès est refusée à toute clé API (même administrateur) :
+elle exige une personne connectée au portail.
 
 ## Utilisation locale (test / développement, Windows)
 

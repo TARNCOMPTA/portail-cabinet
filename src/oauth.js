@@ -69,7 +69,11 @@ function ensureStatic(req) {
 // dupliquer donnerait des valeurs en tableau et ferait echouer les tentatives suivantes.
 const CHAMPS_OAUTH = ['client_id', 'response_type', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'scope', 'state', 'resource'];
 
-function pageAutorisation(req, params, erreur = '') {
+// `logiciel` : nom affiche du demandeur. Celui d'un connecteur cree par l'administrateur
+// (ChatGPT, Le Chat…) ; « Claude » pour le connecteur organisation et les clients
+// auto-enregistres (leur nom est fourni par le client lui-meme : on ne l'affiche pas).
+const nomDemandeur = (client) => (client?.statique === 2 && client.name ? client.name : 'Claude');
+function pageAutorisation(req, params, erreur = '', logiciel = 'Claude') {
   const champs = CHAMPS_OAUTH.filter((k) => params?.[k] != null)
     .map((k) => `<input type="hidden" name="${k}" value="${esc(params[k])}">`)
     .join('');
@@ -88,8 +92,8 @@ function pageAutorisation(req, params, erreur = '') {
   .app{font-weight:600;color:var(--accent)}
 </style></head><body>
 <form class="card" method="post" action="/oauth/authorize">
-  <h1>Connecter <span class="app">Claude</span> à ${esc(nomCabinet())}</h1>
-  <p>Claude demande l'accès au portail ${esc(nomCabinet())} (clients & récupérations). Connecte-toi avec ton compte collaborateur pour autoriser.</p>
+  <h1>Connecter <span class="app">${esc(logiciel)}</span> à ${esc(nomCabinet())}</h1>
+  <p>${esc(logiciel)} demande l'accès au portail ${esc(nomCabinet())} (clients & récupérations). Connecte-toi avec ton compte collaborateur pour autoriser.</p>
   ${erreur ? `<div class="err">${esc(erreur)}</div>` : ''}
   ${champs}
   <label>E-mail<input type="email" name="email" required autofocus placeholder="collaborateur@cabinet.fr"></label>
@@ -145,7 +149,7 @@ export function installOAuth(app) {
     ensureStatic(req);
     const v = validerAuthorizeParams(req.query);
     if (v.err) return res.status(400).send(`Paramètres OAuth invalides : ${v.err}`);
-    res.set('Content-Type', 'text/html; charset=utf-8').send(pageAutorisation(req, req.query));
+    res.set('Content-Type', 'text/html; charset=utf-8').send(pageAutorisation(req, req.query, '', nomDemandeur(v.client)));
   });
   app.post('/oauth/authorize', express.urlencoded({ extended: true }), (req, res) => {
     const p = req.body || {};
@@ -161,13 +165,13 @@ export function installOAuth(app) {
       return res
         .status(429)
         .set('Content-Type', 'text/html; charset=utf-8')
-        .send(pageAutorisation(req, p, 'Trop de tentatives. Réessaie dans 15 minutes.'));
+        .send(pageAutorisation(req, p, 'Trop de tentatives. Réessaie dans 15 minutes.', nomDemandeur(v.client)));
     }
     if (!auth.user) {
       return res
         .status(401)
         .set('Content-Type', 'text/html; charset=utf-8')
-        .send(pageAutorisation(req, p, 'E-mail ou mot de passe incorrect.'));
+        .send(pageAutorisation(req, p, 'E-mail ou mot de passe incorrect.', nomDemandeur(v.client)));
     }
     const u = auth.user;
     const code = oauthDb.rnd(24);
@@ -302,9 +306,30 @@ export function requireBearer(req, res, next) {
   // Le jeton ne suffit pas : on revalide a CHAQUE appel le collaborateur et le client.
   // Sans ca, desactiver un compte (depart d'un salarie) ne coupait pas son connecteur —
   // ses jetons restaient acceptes, et son refresh token les renouvelait indefiniment.
-  if (!utilisateurActif(row.user_id) || !oauthDb.getClient(row.client_id)) return defie();
+  const client = utilisateurActif(row.user_id) ? oauthDb.getClient(row.client_id) : null;
+  if (!client) return defie();
+  oauthDb.noterUtilisationConnecteur(client.client_id);
   req.oauth = { user_id: row.user_id, scope: row.scope, client_id: row.client_id };
+  req.accesMcp = { type: 'oauth', logiciel: client.name, lectureSeule: client.droits === 'lecture' };
   next();
+}
+
+// --- Garde de /mcp : jeton OAuth (Claude, ChatGPT…) OU cle API nommee ---
+// Beaucoup de logiciels (n8n, Claude Code, Cursor, Copilot Studio…) savent appeler un serveur
+// MCP avec un simple en-tete « Authorization: Bearer <cle> » (ou X-API-Key) mais pas faire
+// d'OAuth. Une cle de « Logiciels connectes » ouvre donc aussi /mcp ; une cle en lecture seule
+// n'y voit que les outils de consultation. Sans cle valide : defi OAuth habituel (401 +
+// WWW-Authenticate), indispensable a la decouverte OAuth de Claude.
+export function requireAccesMcp(req, res, next) {
+  const h = String(req.headers.authorization || '');
+  const fournie = String(req.headers['x-api-key'] || '').trim() || (h.startsWith('Bearer ') ? h.slice(7).trim() : '');
+  const cle = fournie ? oauthDb.trouverCleApi(fournie) : null;
+  if (cle) {
+    oauthDb.noterUtilisationCle(cle.id, req.ip || req.socket?.remoteAddress);
+    req.accesMcp = { type: 'cle', logiciel: cle.nom, lectureSeule: cle.droits === 'lecture' };
+    return next();
+  }
+  return requireBearer(req, res, next);
 }
 
 // pageAutorisation et uriDeConfiance sont exportees pour etre testables directement :

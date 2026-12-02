@@ -111,10 +111,17 @@ const nombreFec = (v) =>
   ) || 0;
 const erreur = (e) => ({ isError: true, content: [{ type: 'text', text: `Erreur : ${e.message}` }] });
 
-export function buildServer() {
-  const server = new McpServer({ name: 'portail-cabinet', version: '1.0.0' });
+// Outils qui MODIFIENT quelque chose : absents pour un logiciel connecte en lecture seule.
+export const OUTILS_ECRITURE = new Set(['ajouter_client', 'recuperer_documents', 'saisir_code']);
 
-  server.tool(
+export function buildServer({ lectureSeule = false } = {}) {
+  const server = new McpServer({ name: 'portail-cabinet', version: '1.0.0' });
+  const outil = (nom, ...definition) => {
+    if (lectureSeule && OUTILS_ECRITURE.has(nom)) return;
+    server.tool(nom, ...definition);
+  };
+
+  outil(
     'lister_clients',
     "Liste ou recherche les clients d'un organisme du Portail Cabinet (impots, urssaf, carpimko, carmf, carcdsf, carpv, ir = impôt sur le revenu / espace particulier), avec le statut et le message de leur dernière récupération.",
     { source: SRC, recherche: z.string().optional().describe('Filtre par nom / identifiant / notes') },
@@ -144,7 +151,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'ajouter_client',
     "Enregistre un nouveau client. carpimko/carmf/carcdsf/carpv : 'identifiant' = identifiant de connexion + 'mot_de_passe' OBLIGATOIRE ; ir : 'identifiant' = numéro fiscal (13 chiffres) + 'mot_de_passe' de l'espace particulier (carcdsf : préciser aussi 'profession' = cd ou sf). impots/urssaf : 'identifiant' = SIRET/SIREN (rattacher à un compte via 'cabinet_id' si connu).",
     {
@@ -180,7 +187,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'recuperer_documents',
     "Lance la récupération des documents d'un client (par son id et son organisme). Le robot tourne sur le serveur ; pour les Impôts une captcha manuelle reste nécessaire (vue noVNC du portail).",
     { source: SRC, client_id: z.number() },
@@ -194,7 +201,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'lister_documents',
     "Liste les documents déjà récupérés d'un client (id, nom, date). L'id sert ensuite à telecharger_document.",
     { source: SRC, client_id: z.number() },
@@ -215,7 +222,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'telecharger_document',
     'Télécharge un document par son id et son organisme. Renvoie le FICHIER lui-même (joint dans la conversation sur les clients qui le supportent) + un lien de secours (usage unique, 10 min).',
     { source: SRC, document_id: z.number() },
@@ -257,7 +264,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'historique_recuperations',
     "Historique des récupérations d'un organisme (date UTC, client, statut succes/echec/echec_mdp, message d'erreur, nb de documents), du plus récent au plus ancien. Filtrable par client, par date (depuis) et par statut (echecs = echec + echec_mdp). Sert à diagnostiquer un échec.",
     {
@@ -294,7 +301,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'saisir_code',
     "Saisit le code attendu par le bandeau du portail : code de double authentification CARCDSF reçu par e-mail (6 caractères). Vérifier d'abord avec etat_recuperation (saisie_attendue).",
     { code: z.string().min(4).max(12) },
@@ -308,7 +315,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'diagnostic_ir',
     "Dernier passage du connecteur impôt sur le revenu (espace particulier) pour un client : pages vues (titres, liens, boutons), fichiers tentés et leur résultat, erreur éventuelle. Sert à cartographier l'espace particulier et à diagnostiquer un échec.",
     { client_id: z.number() },
@@ -321,7 +328,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'lister_quarantaine',
     "Documents mis en quarantaine par la vérification d'appartenance (PDF qui ne mentionne ni l'identifiant ni le nom du client) : date de mise en quarantaine, organisme, client, fichier, raison du rejet, verdict du tri automatique s'il a été lancé. Du plus récent au plus ancien. Lecture seule.",
     {
@@ -372,7 +379,7 @@ export function buildServer() {
     },
   );
 
-  server.tool('etat_recuperation', 'État de la récupération en cours sur le portail (progression + dernières lignes du journal).', {}, async () => {
+  outil('etat_recuperation', 'État de la récupération en cours sur le portail (progression + dernières lignes du journal).', {}, async () => {
     try {
       const p = await apiFetch('/api/progress');
       const saisie = await apiFetch('/api/captcha').catch(() => ({}));
@@ -401,7 +408,7 @@ export function buildServer() {
     }
   });
 
-  server.tool(
+  outil(
     'myunisoft_lister_dossiers',
     "Liste les dossiers (sociétés) du cabinet dans MyUnisoft : id (society_id), nom, SIRET, ville. Filtrable par nom/SIRET/ville. L'id sert aux autres outils myunisoft_*. Lecture seule.",
     { recherche: z.string().optional().describe('Filtre par nom, SIRET ou ville') },
@@ -420,7 +427,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'myunisoft_exercices',
     "Exercices comptables d'un dossier MyUnisoft (id, dates, clos ou non, CA, résultat). Lecture seule.",
     { dossier_id: z.number().describe('society_id (voir myunisoft_lister_dossiers)') },
@@ -446,7 +453,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'myunisoft_dossier_fiscal',
     "Dossier fiscal d'un dossier MyUnisoft (régimes, OG, signataire, déclarations par le cabinet…), tel que renvoyé par l'API. Lecture seule.",
     { dossier_id: z.number().describe('society_id (voir myunisoft_lister_dossiers)') },
@@ -459,7 +466,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'myunisoft_documents_en_attente',
     'Documents déposés en attente de traitement sur un dossier MyUnisoft. Lecture seule.',
     {
@@ -475,7 +482,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'myunisoft_balance',
     "Balance d'un dossier MyUnisoft pour un exercice : solde par compte (débit − crédit : positif = débiteur, négatif = créditeur), hors journaux OD extracomptables, avec contrôle d'équilibre. Lecture seule.",
     {
@@ -502,7 +509,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'myunisoft_grand_livre',
     "Grand livre d'un dossier MyUnisoft sur une période (max 12 mois), renvoyé en PDF joint. Options : lettrage, non soldés. Lecture seule.",
     {
@@ -546,7 +553,7 @@ export function buildServer() {
     },
   );
 
-  server.tool(
+  outil(
     'myunisoft_fec',
     "Export FEC d'un dossier MyUnisoft, soit pour un exercice (exercice_id), soit pour une période (debut + fin). Renvoie un résumé (nombre de lignes, totaux débit/crédit, équilibre, aperçu) et le fichier FEC joint. Lecture seule.",
     {
@@ -607,7 +614,7 @@ export function buildServer() {
 export function installMcp(app, guard) {
   app.post('/mcp', guard, async (req, res) => {
     try {
-      const server = buildServer();
+      const server = buildServer({ lectureSeule: !!req.accesMcp?.lectureSeule });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined }); // sans session (stateless)
       res.on('close', () => {
         transport.close();

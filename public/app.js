@@ -1618,10 +1618,10 @@ async function chargerMoi() {
     const sb = $('#subtab-btn-users');
     if (sb) sb.hidden = false;
     chargerUsers();
-    $('#panel-apikey').hidden = false;
-    chargerApiKey();
-    $('#panel-mcp-oauth').hidden = false;
-    chargerMcpOAuth();
+    const sbAcces = $('#subtab-btn-acces');
+    if (sbAcces) sbAcces.hidden = false;
+    $('#panel-acces').hidden = false;
+    chargerAcces();
     $('#panel-maj').hidden = false;
     chargerMaj();
     $('#panel-branding').hidden = false;
@@ -1642,7 +1642,8 @@ async function chargerIntegration() {
     const r = await api('/api/integration');
     $('#n8n-url').value = r.webhook_url || '';
     $('#n8n-secret').placeholder = r.webhook_secret_defini ? 'Défini — laisser vide pour ne pas changer' : 'ex : un-secret-partagé';
-    if (!r.cle_api_definie) $('#n8n-etat').textContent = 'Pense à générer la clé API (panneau ci-dessus) pour les appels entrants depuis n8n.';
+    if (!r.cle_api_definie)
+      $('#n8n-etat').textContent = 'Crée une clé API dédiée à n8n (panneau « Logiciels connectés » ci-dessus) pour les appels entrants depuis n8n.';
   } catch {
     /* ignore */
   }
@@ -1932,81 +1933,259 @@ $('#brand-version')?.addEventListener('click', async () => {
   else toast(`Le portail est à jour (v${etatMaj?.current || '?'}).`, 'ok');
 });
 
-// ---- Connecteur MCP « organisation » (OAuth) ------------------------------
-// Sécurité : le Client Secret n'est visible qu'à la génération (stocké haché).
-function remplirMcpOAuth(r) {
-  $('#mcpoauth-url').value = r.url || '';
-  $('#mcpoauth-id').value = r.client_id || '';
-  $('#mcpoauth-secret').value = r.client_secret || '';
-  if (!r.client_secret) $('#mcpoauth-secret').placeholder = r.secret_defini ? 'Défini — visible uniquement à la génération' : '';
-}
-async function chargerMcpOAuth() {
+// ---- Logiciels connectés : clés API nommées + connecteurs MCP (OAuth) ------
+// Sécurité : clés et Client Secret ne sont visibles qu'à la création / régénération
+// (stockés hachés côté serveur) ; ce volet les affiche une fois, puis les oublie.
+const DROITS_CLE_LBL = { lecture: 'Lecture seule', collaborateur: 'Collaborateur', admin: 'Administrateur' };
+const DROITS_CONN_LBL = { complet: 'Tous les outils', lecture: 'Consultation seulement' };
+const TYPE_CONN_LBL = { organisation: 'Organisation', gere: 'Créé ici', auto: 'Auto-enregistré' };
+let accesUrls = { url_mcp: '', base_api: '' };
+const dateAcces = (s, avecHeure = true) => (s ? new Date(s.replace(' ', 'T') + 'Z')[avecHeure ? 'toLocaleString' : 'toLocaleDateString']('fr-FR') : '—');
+const selectDroits = (lbls, valeur, attrs) =>
+  `<select class="acces-droits" ${attrs}>${Object.entries(lbls)
+    .map(([v, l]) => `<option value="${v}"${v === valeur ? ' selected' : ''}>${esc(l)}</option>`)
+    .join('')}</select>`;
+
+async function copierTexte(t) {
   try {
-    remplirMcpOAuth(await api('/api/mcp-oauth/client'));
-  } catch {}
+    await navigator.clipboard.writeText(t);
+    toast('Copié.', 'ok');
+  } catch {
+    toast('Copie impossible — sélectionne le texte et copie-le à la main.', 'err');
+  }
 }
-$('#mcpoauth-regenerer')?.addEventListener('click', async () => {
-  if (!confirm('Régénérer le Client ID/Secret ? Le connecteur déjà configuré dans Claude devra être reconfiguré.')) return;
+// Encadré « à copier maintenant » : champs + exemples de configuration.
+function afficherSecret(titre, champs, exemples) {
+  const boite = $('#acces-secret');
+  $('#acces-secret-titre').textContent = titre;
+  $('#acces-secret-champs').innerHTML = champs
+    .map(
+      ([lbl, val], i) => `<div class="acces-champ"><span>${esc(lbl)}</span>
+        <input type="text" readonly value="${esc(val)}" data-champ="${i}" />
+        <button type="button" class="btn small" data-copier="${i}">Copier</button></div>`,
+    )
+    .join('');
+  $('#acces-secret-exemples').textContent = exemples;
+  boite.dataset.tout = champs.map(([l, v]) => `${l} : ${v}`).join('\n');
+  boite.hidden = false;
+  boite.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function masquerSecret() {
+  const boite = $('#acces-secret');
+  boite.hidden = true;
+  $('#acces-secret-champs').innerHTML = '';
+  $('#acces-secret-exemples').textContent = '';
+  delete boite.dataset.tout;
+}
+$('#acces-secret')?.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-copier]');
+  if (b) copierTexte($(`#acces-secret-champs input[data-champ="${b.dataset.copier}"]`).value);
+});
+$('#acces-secret-tout')?.addEventListener('click', () => copierTexte($('#acces-secret').dataset.tout || ''));
+$('#acces-secret-fermer')?.addEventListener('click', masquerSecret);
+
+function montrerCle(nom, cle) {
+  const { url_mcp, base_api } = accesUrls;
+  afficherSecret(
+    `Clé API créée pour « ${nom} »`,
+    [
+      ['Clé API', cle],
+      ['Serveur MCP', url_mcp],
+      ['API REST', base_api],
+    ],
+    `API REST (n8n « HTTP Request », Make, scripts…)
+  En-tête :  X-API-Key: ${cle}
+  Exemple :  curl -H "X-API-Key: ${cle}" ${base_api}/clients
+
+Serveur MCP (Claude Code, Cursor, n8n « MCP Client », Copilot Studio…)
+  URL :      ${url_mcp}
+  En-tête :  Authorization: Bearer ${cle}
+  Claude Code :
+    claude mcp add --transport http portail-cabinet ${url_mcp} --header "Authorization: Bearer ${cle}"
+
+MCP local (dossier mcp-portail) : variable PORTAIL_API_KEY=${cle}`,
+  );
+}
+function montrerConnecteur(r) {
+  afficherSecret(
+    `Connecteur MCP « ${r.nom} »`,
+    [
+      ['URL du serveur MCP', r.url_mcp || accesUrls.url_mcp],
+      ['Client ID', r.client_id],
+      ['Client Secret', r.client_secret],
+    ],
+    `Dans le logiciel, ajoute un connecteur MCP personnalisé (« custom connector ») :
+  URL du serveur :  ${r.url_mcp || accesUrls.url_mcp}
+  Client ID :       ${r.client_id}
+  Client Secret :   ${r.client_secret}
+
+Claude.ai : Paramètres ▸ Connecteurs ▸ Ajouter un connecteur personnalisé, puis
+« Paramètres avancés » pour le Client ID et le Client Secret.
+À la première utilisation, le collaborateur se connecte avec son compte du portail.`,
+  );
+}
+
+async function chargerAcces() {
+  let r;
   try {
-    remplirMcpOAuth(await api('/api/mcp-oauth/regenerer', { method: 'POST' }));
-    toast('Nouvelles clés générées. Copie le Client Secret MAINTENANT : il ne sera plus affiché.', 'ok');
+    r = await api('/api/acces');
+  } catch (err) {
+    toast(err.message, 'err');
+    return;
+  }
+  accesUrls = { url_mcp: r.url_mcp, base_api: r.base_api };
+  $('#acces-url-mcp').value = r.url_mcp;
+  $('#acces-url-api').value = r.base_api;
+  if (r.secret_nouveau) montrerConnecteur({ ...r.secret_nouveau, url_mcp: r.url_mcp });
+
+  const tc = $('#table-cles tbody');
+  tc.innerHTML = r.cles.length ? '' : '<tr><td colspan="8" class="vide">Aucune clé : crée-en une par logiciel ci-dessous.</td></tr>';
+  for (const k of r.cles) {
+    const active = k.etat === 'active';
+    const etat = {
+      active: '<span class="badge ok">Active</span>',
+      revoquee: '<span class="badge err">Révoquée</span>',
+      expiree: '<span class="badge err">Expirée</span>',
+    }[k.etat];
+    const tr = document.createElement('tr');
+    if (!active) tr.className = 'acces-inactif';
+    tr.innerHTML = `<td><strong>${esc(k.nom)}</strong>${k.cree_par ? `<br><span class="aide">par ${esc(k.cree_par)}</span>` : ''}</td>
+      <td><code>${esc(k.prefixe)}…</code></td>
+      <td>${active ? selectDroits(DROITS_CLE_LBL, k.droits, `data-cle="${k.id}"`) : esc(DROITS_CLE_LBL[k.droits] || k.droits)}</td>
+      <td>${dateAcces(k.cree_le, false)}</td>
+      <td>${dateAcces(k.derniere_utilisation)}${k.derniere_ip ? `<br><span class="aide">${esc(k.derniere_ip)}</span>` : ''}</td>
+      <td>${k.expire_le ? dateAcces(k.expire_le, false) : 'Jamais'}</td>
+      <td>${etat}</td>
+      <td><div class="row-actions">
+        <button class="btn small" data-kact="renommer" data-id="${k.id}" data-nom="${esc(k.nom)}">Renommer</button>
+        ${active ? `<button class="btn small danger" data-kact="revoquer" data-id="${k.id}" data-nom="${esc(k.nom)}">Révoquer</button>` : ''}
+        <button class="btn small danger" data-kact="suppr" data-id="${k.id}" data-nom="${esc(k.nom)}">Suppr.</button>
+      </div></td>`;
+    tc.appendChild(tr);
+  }
+
+  const tn = $('#table-connecteurs tbody');
+  tn.innerHTML = '';
+  for (const c of r.connecteurs) {
+    const modifiable = c.type !== 'auto';
+    const tr = document.createElement('tr');
+    const retours = c.redirect_uris.length ? c.redirect_uris.join('\n') : '';
+    tr.innerHTML = `<td><strong>${esc(c.nom)}</strong></td>
+      <td>${esc(TYPE_CONN_LBL[c.type] || c.type)}</td>
+      <td><code title="${esc(retours)}">${esc(c.client_id)}</code></td>
+      <td>${modifiable ? selectDroits(DROITS_CONN_LBL, c.droits, `data-conn="${esc(c.client_id)}"`) : esc(DROITS_CONN_LBL[c.droits] || c.droits)}</td>
+      <td>${c.utilisateurs.length ? c.utilisateurs.map(esc).join('<br>') : '—'}${c.jetons_actifs ? `<br><span class="aide">${c.jetons_actifs} session(s) active(s)</span>` : ''}</td>
+      <td>${dateAcces(c.derniere_utilisation)}</td>
+      <td><div class="row-actions">
+        ${modifiable ? `<button class="btn small" data-cact="renommer" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Renommer</button>` : ''}
+        ${c.type === 'gere' ? `<button class="btn small" data-cact="retours" data-id="${esc(c.client_id)}" data-retours="${esc(retours)}">URL de retour</button>` : ''}
+        ${modifiable ? `<button class="btn small" data-cact="secret" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Nouveau secret</button>` : ''}
+        ${c.type !== 'organisation' ? `<button class="btn small danger" data-cact="suppr" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Suppr.</button>` : ''}
+      </div></td>`;
+    tn.appendChild(tr);
+  }
+}
+
+$('#form-cle')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const r = await api('/api/acces/cles', {
+      method: 'POST',
+      body: JSON.stringify({ nom: f.nom.value, droits: f.droits.value, expire_jours: f.expire_jours.value ? Number(f.expire_jours.value) : null }),
+    });
+    f.reset();
+    await chargerAcces();
+    montrerCle(r.nom, r.cle);
   } catch (err) {
     toast(err.message, 'err');
   }
 });
-$('#mcpoauth-copier')?.addEventListener('click', async () => {
-  const t = `URL : ${$('#mcpoauth-url').value}\nClient ID : ${$('#mcpoauth-id').value}\nClient Secret : ${$('#mcpoauth-secret').value}`;
+$('#form-connecteur')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
   try {
-    await navigator.clipboard.writeText(t);
-    toast('Valeurs copiées.', 'ok');
-  } catch {
-    toast('Copie impossible — sélectionne manuellement.', 'err');
+    const r = await api('/api/acces/connecteurs', {
+      method: 'POST',
+      body: JSON.stringify({ nom: f.nom.value, droits: f.droits.value, redirect_uris: f.redirect_uris.value }),
+    });
+    f.reset();
+    await chargerAcces();
+    montrerConnecteur(r);
+  } catch (err) {
+    toast(err.message, 'err');
   }
 });
 
-// ---- Clé API (MCP) --------------------------------------------------------
-// Sécurité : la clé n'est visible qu'à la génération (stockée hachée côté serveur).
-async function chargerApiKey() {
+// Changement de droits directement dans le tableau.
+$('#panel-acces')?.addEventListener('change', async (e) => {
+  const sel = e.target.closest('select.acces-droits');
+  if (!sel) return;
+  const url = sel.dataset.cle ? `/api/acces/cles/${sel.dataset.cle}` : `/api/acces/connecteurs/${encodeURIComponent(sel.dataset.conn)}`;
   try {
-    const r = await api('/api/apikey');
-    $('#apikey-valeur').value = '';
-    $('#apikey-valeur').placeholder = r.definie ? 'Définie — visible uniquement à la génération' : 'Aucune clé définie — clique sur « Régénérer la clé »';
-  } catch {}
-}
-$('#apikey-regenerer')?.addEventListener('click', async () => {
-  if (!confirm("Régénérer la clé API ? Les configurations utilisant l'ancienne clé (MCP) cesseront de fonctionner.")) return;
+    await api(url, { method: 'PATCH', body: JSON.stringify({ droits: sel.value }) });
+    toast('Droits modifiés.', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+    chargerAcces();
+  }
+});
+
+$('#table-cles')?.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-kact]');
+  if (!b) return;
+  const { id, nom } = b.dataset;
   try {
-    const r = await api('/api/apikey/regenerer', { method: 'POST' });
-    $('#apikey-valeur').value = r.key;
-    toast('Nouvelle clé générée. Copie-la MAINTENANT : elle ne sera plus affichée.', 'ok');
+    if (b.dataset.kact === 'renommer') {
+      const n = prompt('Nouveau nom du logiciel :', nom);
+      if (!n || !n.trim()) return;
+      await api(`/api/acces/cles/${id}`, { method: 'PATCH', body: JSON.stringify({ nom: n }) });
+    } else if (b.dataset.kact === 'revoquer') {
+      if (!confirm(`Révoquer la clé de « ${nom} » ? Le logiciel perdra l'accès immédiatement.`)) return;
+      await api(`/api/acces/cles/${id}/revoquer`, { method: 'POST' });
+      toast('Clé révoquée.', 'ok');
+    } else if (b.dataset.kact === 'suppr') {
+      if (!confirm(`Supprimer définitivement la clé de « ${nom} » (et son historique) ? Le logiciel perdra l'accès.`)) return;
+      await api(`/api/acces/cles/${id}`, { method: 'DELETE' });
+    }
+    chargerAcces();
   } catch (err) {
     toast(err.message, 'err');
   }
 });
-$('#apikey-revoquer')?.addEventListener('click', async () => {
-  if (!confirm('Révoquer la clé API ? Tout accès par clé (MCP) sera coupé.')) return;
+$('#table-connecteurs')?.addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-cact]');
+  if (!b) return;
+  const { id, nom } = b.dataset;
+  const url = `/api/acces/connecteurs/${encodeURIComponent(id)}`;
   try {
-    await api('/api/apikey', { method: 'DELETE' });
-    $('#apikey-valeur').value = '';
-    $('#apikey-valeur').placeholder = 'Aucune clé définie';
-    toast('Clé révoquée.', 'ok');
+    if (b.dataset.cact === 'renommer') {
+      const n = prompt('Nouveau nom du logiciel :', nom);
+      if (!n || !n.trim()) return;
+      await api(url, { method: 'PATCH', body: JSON.stringify({ nom: n }) });
+    } else if (b.dataset.cact === 'retours') {
+      const n = prompt('URL de retour (séparées par des espaces) :', (b.dataset.retours || '').replace(/\n/g, ' '));
+      if (n == null) return;
+      await api(url, { method: 'PATCH', body: JSON.stringify({ redirect_uris: n }) });
+      toast('URL de retour enregistrées.', 'ok');
+    } else if (b.dataset.cact === 'secret') {
+      if (
+        !confirm(
+          `Générer un nouveau Client Secret pour « ${nom} » ? L'ancien cesse de fonctionner et les sessions ouvertes sont coupées : il faudra reconfigurer le logiciel.`,
+        )
+      )
+        return;
+      const r = await api(`${url}/secret`, { method: 'POST' });
+      await chargerAcces();
+      montrerConnecteur(r);
+      return;
+    } else if (b.dataset.cact === 'suppr') {
+      if (!confirm(`Supprimer le connecteur « ${nom} » ? Le logiciel perdra l'accès immédiatement.`)) return;
+      await api(url, { method: 'DELETE' });
+    }
+    chargerAcces();
   } catch (err) {
     toast(err.message, 'err');
-  }
-});
-$('#apikey-copier')?.addEventListener('click', async () => {
-  const v = $('#apikey-valeur').value;
-  if (!v) {
-    toast('Aucune clé à copier.', 'err');
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(v);
-    toast('Clé copiée.', 'ok');
-  } catch {
-    $('#apikey-valeur').select();
-    document.execCommand('copy');
-    toast('Clé copiée.', 'ok');
   }
 });
 $('#btn-logout').addEventListener('click', async () => {

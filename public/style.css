@@ -746,6 +746,104 @@ td .row-actions {
   padding: 8px 0;
 }
 
+/* ===================== Logiciels connectés (clés API / MCP) ===================== */
+.acces-titre {
+  margin: 28px 0 6px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.acces-secret {
+  margin: 18px 0 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+}
+.acces-secret h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.acces-secret-champs {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.acces-champ {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.acces-champ span {
+  flex: 0 0 150px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.acces-champ input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.acces-secret summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.acces-exemples {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.form-grid textarea {
+  padding: 10px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--mono);
+  resize: vertical;
+}
+.form-grid textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+select.acces-droits {
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+}
+#panel-acces td code {
+  white-space: nowrap;
+}
+#panel-acces td .aide {
+  font-size: 11.5px;
+  margin: 0;
+}
+tr.acces-inactif td {
+  color: var(--muted);
+}
+
 /* ===================== Toolbar / pagination ===================== */
 .toolbar {
   display: flex;
@@ -1342,6 +1440,15 @@ dialog h3 {
 }
 
 @media (max-width: 560px) {
+  .acces-champ {
+    flex-wrap: wrap;
+  }
+  .acces-champ span {
+    flex-basis: 100%;
+  }
+  .form-grid textarea {
+    font-size: 16px;
+  }
   .form-grid {
     grid-template-columns: 1fr;
   }

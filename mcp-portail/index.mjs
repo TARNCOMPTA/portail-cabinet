@@ -4,7 +4,7 @@
 //
 // Variables d'environnement :
 //   PORTAIL_URL       (def. https://portail.tarncompta.fr)
-//   PORTAIL_API_KEY   (recommandé — clé générée dans Paramètres ▸ Collaborateurs ▸ Clé API)
+//   PORTAIL_API_KEY   (recommandé — clé créée dans Paramètres ▸ Logiciels connectés)
 //   PORTAIL_EMAIL     (repli : compte collaborateur du portail)
 //   PORTAIL_PASSWORD
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';

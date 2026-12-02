@@ -21,9 +21,13 @@ npm install
 
 ## Authentification : clé API (recommandé)
 
-Dans le portail, va dans **Paramètres ▸ Collaborateurs ▸ Clé API (MCP)** (admin) puis
-**Régénérer la clé** et copie-la. Cette clé est révocable et distincte des mots de passe
-des comptes — c'est la méthode recommandée.
+Dans le portail, va dans **Paramètres ▸ Logiciels connectés** (admin), crée une clé
+(par ex. « MCP local — poste de l'accueil », droits _Collaborateur_) et copie-la : elle n'est
+affichée qu'une fois. Chaque poste ou logiciel a sa propre clé, révocable sans toucher
+aux autres — c'est la méthode recommandée.
+
+> Plus simple encore : sans ce dossier, Claude Code se branche directement sur le serveur
+> MCP du portail : `claude mcp add --transport http portail-cabinet https://portail.tarncompta.fr/mcp --header "Authorization: Bearer <la clé>"`.
 
 ## Configuration du client Claude
 
