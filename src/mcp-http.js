@@ -329,6 +329,31 @@ export function buildServer({ lectureSeule = false } = {}) {
   );
 
   outil(
+    'documents_en_double',
+    "Documents enregistrés chez PLUSIEURS clients de SIREN différents (même message n°, même pièce jointe ou même avis) : copies laissées par une ancienne version du robot (messagerie du dossier précédent). Pour chaque cas : l'original (premier enregistré) et les copies probables. Lecture seule — le retrait se fait dans le portail (Quarantaine ▸ Documents en double).",
+    {
+      source: z.enum(['impots', 'urssaf']).optional().describe('Organisme (défaut : impots)'),
+      client_id: z.number().optional().describe('Seulement les cas qui touchent ce client (original ou copie)'),
+      limite: z.number().int().min(1).max(200).optional().describe('Nombre de cas détaillés (défaut 50)'),
+    },
+    async ({ source, client_id, limite }) => {
+      try {
+        const r = await apiFetch(`/api/doublons?source=${source || 'impots'}`);
+        const cas = client_id ? r.details.filter((g) => g.original.client_id === client_id || g.copies.some((c) => c.client_id === client_id)) : r.details;
+        return txt({
+          cas: r.groupes,
+          copies: r.copies,
+          clients_touches: r.clients_touches,
+          trouves: cas.length,
+          details: cas.slice(0, limite ?? 50),
+        });
+      } catch (e) {
+        return erreur(e);
+      }
+    },
+  );
+
+  outil(
     'lister_quarantaine',
     "Documents mis en quarantaine par la vérification d'appartenance (PDF qui ne mentionne ni l'identifiant ni le nom du client) : date de mise en quarantaine, organisme, client, fichier, raison du rejet, verdict du tri automatique s'il a été lancé. Du plus récent au plus ancien. Lecture seule.",
     {

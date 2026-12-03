@@ -46,7 +46,10 @@ import {
   resetPaiementCfe,
   invaliderRunsDefectueux,
   stats as statsImpots,
+  documentsPourDoublons,
+  deleteDocument,
 } from './src/db.js';
+import { regrouperDoublons, resumerDoublons, retirerCopies } from './src/doublons.js';
 import { verifierCle } from './src/crypto.js';
 import { etatMyunisoft, enregistrerMyunisoft, testerMyunisoft } from './src/myunisoft.js';
 import { listerQuarantaine, cheminSur, reintegrer, supprimerQuarantaine, supprimerLot } from './src/quarantaine.js';
@@ -995,6 +998,32 @@ app.get('/api/quarantaine/file', (req, res) => {
   const p = cheminSur(String(req.query.id || ''));
   if (!p || !existsSync(p) || p.endsWith('.json')) return res.status(404).json({ error: 'Document introuvable.' });
   res.sendFile(p);
+});
+
+// ---- Documents en double entre clients (impots, URSSAF) ----
+// Meme reference de document (message n°…, piece jointe, avis) chez des clients de SIREN
+// differents : copie laissee par une ancienne version (messagerie du dossier precedent).
+// Voir src/doublons.js. Retirer = fichier en quarantaine (reintegrable) + ligne supprimee.
+const DOUBLONS = {
+  impots: { lister: documentsPourDoublons, supprimer: deleteDocument },
+  urssaf: { lister: urssafDb.documentsPourDoublons, supprimer: urssafDb.deleteDocument },
+};
+app.get('/api/doublons', (req, res) => {
+  const cfg = DOUBLONS[String(req.query.source || 'impots')];
+  if (!cfg) return res.status(400).json({ error: 'Organisme non pris en charge (impots, urssaf).' });
+  res.json(resumerDoublons(regrouperDoublons(cfg.lister())));
+});
+app.post('/api/doublons/retirer', requireAdmin, (req, res) => {
+  const source = String(req.body?.source || '');
+  const cfg = DOUBLONS[source];
+  if (!cfg) return res.status(400).json({ error: 'Organisme non pris en charge (impots, urssaf).' });
+  const ids = (Array.isArray(req.body?.document_ids) ? req.body.document_ids : [req.body?.document_id]).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  if (!ids.length) return res.status(400).json({ error: 'Aucun document indiqué.' });
+  const bilan = retirerCopies({ source, ids, docs: cfg.lister(), supprimerLigne: cfg.supprimer });
+  if (bilan.retires) invaliderQuarantaine();
+  if (!bilan.retires && bilan.echecs.length)
+    return res.status(400).json({ ...bilan, error: `Document ${bilan.echecs[0].document_id} : ${bilan.echecs[0].error}` });
+  res.json(bilan);
 });
 
 // « C'est bien ce client » : remet le fichier a sa place ET recree la ligne en base

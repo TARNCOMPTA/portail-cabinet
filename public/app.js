@@ -2370,6 +2370,77 @@ const LIB_VERDICT = {
   erreur: 'Illisible',
 };
 
+// ---- Documents en double entre clients (Quarantaine ▸ Documents en double) ----
+let doublonsCopies = []; // ids des copies affichées (pour « Retirer toutes les copies »)
+const dateCourte = (s) => (s ? new Date(`${String(s).replace(' ', 'T')}Z`).toLocaleString('fr-FR') : '');
+async function chercherDoublons() {
+  const source = $('#q-doublons-source').value;
+  const etat = $('#q-doublons-etat');
+  const table = $('#q-doublons-table');
+  etat.textContent = 'Recherche en cours…';
+  let r;
+  try {
+    r = await api(`/api/doublons?source=${encodeURIComponent(source)}`);
+  } catch (e) {
+    etat.textContent = `Recherche impossible : ${e.message}`;
+    return;
+  }
+  const admin = moi?.role === 'admin';
+  doublonsCopies = r.details.flatMap((g) => g.copies.map((c) => c.document_id));
+  table.hidden = !r.copies;
+  $('#q-doublons-tout').hidden = !(admin && r.copies);
+  if (!r.copies) {
+    etat.textContent = 'Aucun document en double entre clients de SIREN différents. 👍';
+    return;
+  }
+  const touches = r.clients_touches.map((c) => `${c.client} (${c.copies})`).join(', ');
+  etat.textContent = `${r.copies} copie(s) chez ${r.clients_touches.length} client(s) : ${touches}.`;
+  table.querySelector('tbody').innerHTML = r.details
+    .flatMap((g) =>
+      g.copies.map(
+        (c) => `<tr>
+        <td><strong>${esc(c.client)}</strong><br><span class="aide" style="margin:0">${esc(dateCourte(c.recupere_le))}</span></td>
+        <td>${esc(g.libelle)}<br><span class="aide" style="margin:0">${esc(c.fichier)} · réf. ${esc(g.reference)}</span></td>
+        <td>${esc(g.original.client)}<br><span class="aide" style="margin:0">${esc(dateCourte(g.original.recupere_le))}</span></td>
+        <td>${admin ? `<button type="button" class="btn small danger" data-doublon="${c.document_id}">Retirer de ${esc(c.client)}</button>` : ''}</td>
+      </tr>`,
+      ),
+    )
+    .join('');
+}
+async function retirerDoublons(ids) {
+  const source = $('#q-doublons-source').value;
+  try {
+    const r = await api('/api/doublons/retirer', { method: 'POST', body: JSON.stringify({ source, document_ids: ids }) });
+    toast(
+      `${r.retires} copie(s) retirée(s) et placée(s) en quarantaine${r.echecs.length ? ` — ${r.echecs.length} échec(s) : ${r.echecs[0].error}` : ''}.`,
+      r.echecs.length ? 'err' : 'ok',
+    );
+  } catch (e) {
+    toast(`Retrait impossible : ${e.message}`, 'err');
+  }
+  await chercherDoublons();
+  chargerQuarantaine(true);
+}
+$('#q-doublons-chercher')?.addEventListener('click', chercherDoublons);
+$('#q-doublons-source')?.addEventListener('change', chercherDoublons);
+$('#q-doublons-table')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-doublon]');
+  if (!btn) return;
+  if (!confirm('Retirer cette copie du client ?\nLe fichier part en quarantaine (réintégrable) ; l’original reste chez son client.')) return;
+  retirerDoublons([Number(btn.dataset.doublon)]);
+});
+$('#q-doublons-tout')?.addEventListener('click', () => {
+  if (!doublonsCopies.length) return;
+  if (
+    !confirm(
+      `Retirer les ${doublonsCopies.length} copie(s) détectée(s) ?\nLes fichiers partent en quarantaine (réintégrables) ; les originaux restent chez leurs clients.`,
+    )
+  )
+    return;
+  retirerDoublons(doublonsCopies);
+});
+
 async function chargerQuarantaine(forcer = false) {
   let d;
   const p = new URLSearchParams({ page: quarantainePage, taille: 50 });

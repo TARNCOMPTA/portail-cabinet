@@ -1,6 +1,6 @@
 {
-  "version": "1.13.33",
-  "notes": "Vitesse-adaptative-des-robots-on-accelere-quand-ca-passe-on-ralentit-sinon",
+  "version": "1.13.34",
+  "notes": "Documents-en-double-entre-clients-detection-et-retrait-vers-la-quarantaine",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "cc37c5d5fa824257495fb24f32c2de6f91a9b31dc880aa9d9e592dc121768d62"
+  "sha256": "4748ba39a20688ba2381993d6a0d2795ba1fffb7bac688105ebdd6db10306ba8"
 }

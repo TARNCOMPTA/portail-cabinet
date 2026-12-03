@@ -1111,6 +1111,36 @@
             </div>
           </section>
 
+          <!-- Documents en double entre clients (src/doublons.js) : copies laissées par une ancienne version. -->
+          <section class="panel" id="q-doublons">
+            <h2 style="margin-top: 0"><i class="ph ph-users-three"></i> Documents en double entre clients</h2>
+            <p class="aide">
+              Le même document (même message n°, même pièce jointe, même avis) enregistré chez des clients de <strong>SIREN différents</strong> : copie laissée
+              par une ancienne version du robot, qui pouvait lire la messagerie du dossier précédent. L'original est le premier enregistré.
+              <strong>Retirer</strong> une copie la déplace en quarantaine (réintégrable) et l'enlève du client ; l'original n'est jamais touché.
+            </p>
+            <div class="row-actions">
+              <select id="q-doublons-source">
+                <option value="impots">Impôts (espace pro)</option>
+                <option value="urssaf">URSSAF</option>
+              </select>
+              <button type="button" class="btn" id="q-doublons-chercher"><i class="ph ph-magnifying-glass"></i> Rechercher les doublons</button>
+              <button type="button" class="btn danger" id="q-doublons-tout" hidden><i class="ph ph-trash"></i> Retirer toutes les copies</button>
+            </div>
+            <p class="aide" id="q-doublons-etat" style="margin-top: 12px"></p>
+            <table id="q-doublons-table" hidden>
+              <thead>
+                <tr>
+                  <th>Copie chez</th>
+                  <th>Document</th>
+                  <th>Original chez</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
           <section class="panel flush">
             <div class="toolbar" style="padding: 18px 22px 0">
               <input type="search" id="q-recherche" class="quick-search" placeholder="🔍 Rechercher (client, fichier, organisme)…" />

@@ -158,7 +158,7 @@ export function trouverQuarantaine(id) {
 }
 
 // Déplacement robuste (volumes différents -> copie + suppression).
-function deplacer(de, vers) {
+export function deplacerFichier(de, vers) {
   mkdirSync(dirname(vers), { recursive: true });
   try {
     renameSync(de, vers);
@@ -252,7 +252,7 @@ export function reintegrer(id) {
     let i = 2;
     while (existsSync(dest) && i < 100) dest = `${base} (${i++})${ext}`;
   }
-  deplacer(p, dest);
+  deplacerFichier(p, dest);
   if (existsSync(`${p}.json`)) unlinkSync(`${p}.json`);
   return {
     ok: true,
@@ -260,7 +260,7 @@ export function reintegrer(id) {
     meta,
     annuler: () => {
       try {
-        deplacer(dest, p);
+        deplacerFichier(dest, p);
       } catch {
         /* best-effort */
       }
