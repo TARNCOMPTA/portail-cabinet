@@ -326,7 +326,8 @@ export function verifierCorrespondance(texte, attendus) {
 
 // Déplace le fichier vers la quarantaine (suffixe (2), (3)... si collision).
 // renameSync d'abord ; repli copie+suppression si volumes différents (EXDEV).
-function mettreEnQuarantaine(fichier, dossier) {
+// Exporté aussi pour le retrait des copies entre clients (src/doublons.js).
+export function mettreEnQuarantaine(fichier, dossier) {
   mkdirSync(dossier, { recursive: true });
   const nom = basename(fichier);
   const ext = (nom.match(/\.[a-z0-9]+$/i) || [''])[0];

@@ -192,6 +192,18 @@ export function listAllDocuments(limit = 50000) {
 export function getDocument(id) {
   return db.prepare('SELECT d.*, c.nom AS client_nom FROM documents d LEFT JOIN clients c ON c.id = d.client_id WHERE d.id = ?').get(Number(id));
 }
+// Documents en double entre clients (src/doublons.js) : tous les documents, avec le nom et
+// le SIRET de leur client, sans plafond.
+export function documentsPourDoublons() {
+  return db
+    .prepare(
+      'SELECT d.id, d.client_id, d.libelle, d.fichier, d.eventid, d.recupere_le, c.nom AS client_nom, c.siret AS client_siret FROM documents d JOIN clients c ON c.id = d.client_id',
+    )
+    .all();
+}
+export function deleteDocument(id) {
+  db.prepare('DELETE FROM documents WHERE id = ?').run(Number(id));
+}
 export function addRun(client_id, { statut, message, nb_docs }) {
   db.prepare('INSERT INTO runs (client_id, statut, message, nb_docs) VALUES (?, ?, ?, ?)').run(client_id, statut, message ?? null, nb_docs ?? 0);
 }
