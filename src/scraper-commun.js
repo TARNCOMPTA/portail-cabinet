@@ -3,11 +3,16 @@
 
 // Nom de fichier sûr (Windows/Linux) : garde lettres/chiffres/._- et espaces->_, borne à 120.
 export function sanitize(name) {
-  return String(name)
-    .replace(/[^\w.\- ]+/g, '_')
-    .replace(/\s+/g, '_')
-    .trim()
-    .slice(0, 120);
+  return (
+    String(name)
+      .replace(/[^\w.\- ]+/g, '_')
+      .replace(/\s+/g, '_')
+      .trim()
+      .slice(0, 120)
+      // « . » ou « .. » (client nommé « .. », objet de message…) : le chemin remonterait d'un
+      // dossier.
+      .replace(/^\.+$/, '_')
+  );
 }
 
 // Date « JJ/MM/AAAA » -> « AAAA-MM-JJ » (triable). Repli configurable si non reconnue

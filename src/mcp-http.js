@@ -113,11 +113,16 @@ const erreur = (e) => ({ isError: true, content: [{ type: 'text', text: `Erreur 
 
 // Outils qui MODIFIENT quelque chose : absents pour un logiciel connecte en lecture seule.
 export const OUTILS_ECRITURE = new Set(['ajouter_client', 'recuperer_documents', 'saisir_code']);
+// Outils dont la route du portail est réservée aux administrateurs (données personnelles) :
+// absents pour un collaborateur ou une clé non admin. Les outils appellent le portail avec la
+// clé interne (rôle admin) : sans ce filtre, n'importe quel connecteur y avait accès.
+export const OUTILS_ADMIN = new Set(['diagnostic_ir']);
 
-export function buildServer({ lectureSeule = false } = {}) {
+export function buildServer({ lectureSeule = false, admin = false } = {}) {
   const server = new McpServer({ name: 'portail-cabinet', version: '1.0.0' });
   const outil = (nom, ...definition) => {
     if (lectureSeule && OUTILS_ECRITURE.has(nom)) return;
+    if (!admin && OUTILS_ADMIN.has(nom)) return;
     server.tool(nom, ...definition);
   };
 
@@ -639,7 +644,7 @@ export function buildServer({ lectureSeule = false } = {}) {
 export function installMcp(app, guard) {
   app.post('/mcp', guard, async (req, res) => {
     try {
-      const server = buildServer({ lectureSeule: !!req.accesMcp?.lectureSeule });
+      const server = buildServer({ lectureSeule: !!req.accesMcp?.lectureSeule, admin: !!req.accesMcp?.admin });
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined }); // sans session (stateless)
       res.on('close', () => {
         transport.close();

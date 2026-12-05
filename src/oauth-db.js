@@ -122,9 +122,13 @@ export function supprimerClient(clientId) {
   db.prepare('DELETE FROM codes WHERE client_id = ?').run(clientId);
   return db.prepare('DELETE FROM clients WHERE client_id = ? AND statique = 0').run(clientId).changes;
 }
+// Les clients qui ont encore des jetons (connecteurs en service) ne sont JAMAIS purgés :
+// l'enregistrement étant public, quelques dizaines d'enregistrements bidons suffisaient sinon
+// à évincer les connecteurs Claude des collaborateurs.
 export function purgerClientsDcr(garder = 50) {
   db.prepare(
     `DELETE FROM clients WHERE statique = 0 AND client_id LIKE 'dcr-%'
+       AND client_id NOT IN (SELECT DISTINCT client_id FROM tokens)
        AND client_id NOT IN (
          SELECT client_id FROM clients WHERE statique = 0 AND client_id LIKE 'dcr-%'
          ORDER BY created_at DESC, rowid DESC LIMIT ?
@@ -250,6 +254,11 @@ export function getByAccess(token) {
 }
 export function getByRefresh(token) {
   return db.prepare('SELECT * FROM tokens WHERE refresh_token = ?').get(token) || null;
+}
+/** Coupe tous les connecteurs d'un collaborateur (mot de passe changé, compte désactivé…). */
+export function revoquerJetonsUtilisateur(userId) {
+  db.prepare('DELETE FROM tokens WHERE user_id = ?').run(Number(userId));
+  db.prepare('DELETE FROM codes WHERE user_id = ?').run(Number(userId));
 }
 export function deleteByRefresh(token) {
   db.prepare('DELETE FROM tokens WHERE refresh_token = ?').run(token);

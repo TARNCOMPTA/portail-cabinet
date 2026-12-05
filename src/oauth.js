@@ -310,7 +310,12 @@ export function requireBearer(req, res, next) {
   if (!client) return defie();
   oauthDb.noterUtilisationConnecteur(client.client_id);
   req.oauth = { user_id: row.user_id, scope: row.scope, client_id: row.client_id };
-  req.accesMcp = { type: 'oauth', logiciel: client.name, lectureSeule: client.droits === 'lecture' };
+  req.accesMcp = {
+    type: 'oauth',
+    logiciel: client.name,
+    lectureSeule: client.droits === 'lecture',
+    admin: getUserById(row.user_id)?.role === 'admin',
+  };
   next();
 }
 
@@ -326,7 +331,7 @@ export function requireAccesMcp(req, res, next) {
   const cle = fournie ? oauthDb.trouverCleApi(fournie) : null;
   if (cle) {
     oauthDb.noterUtilisationCle(cle.id, req.ip || req.socket?.remoteAddress);
-    req.accesMcp = { type: 'cle', logiciel: cle.nom, lectureSeule: cle.droits === 'lecture' };
+    req.accesMcp = { type: 'cle', logiciel: cle.nom, lectureSeule: cle.droits === 'lecture', admin: cle.droits === 'admin' };
     return next();
   }
   return requireBearer(req, res, next);

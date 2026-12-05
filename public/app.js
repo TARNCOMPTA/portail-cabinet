@@ -350,7 +350,12 @@ $('#check-all').addEventListener('change', (e) => {
 $('#btn-export-csv').addEventListener('click', () => {
   const liste = clientsFiltres();
   if (!liste.length) return toast('Aucun client à exporter.', 'err');
-  const esc2 = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  // Une cellule qui commence par = + - @ serait lue par Excel comme une FORMULE (nom de
+  // client piégé) : on la neutralise avec une apostrophe.
+  const esc2 = (v) => {
+    const t = String(v ?? '');
+    return '"' + (/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""') + '"';
+  };
   const lignes = [['Nom', 'SIRET / n° compte', 'Cabinet', 'Documents', 'Dernier run'].map(esc2).join(';')];
   for (const c of liste) {
     lignes.push(

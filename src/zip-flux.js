@@ -165,7 +165,9 @@ const propre = (s) =>
   String(s || '')
     // eslint-disable-next-line no-control-regex -- sanitisation volontaire des noms des entrees du zip
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
-    .trim() || '_';
+    .trim()
+    // « . » / « .. » : l'entree du zip remonterait d'un dossier a l'extraction (zip-slip).
+    .replace(/^\.+$/, '_') || '_';
 
 export const ZIP_MAX_DOCUMENTS = 20000;
 
