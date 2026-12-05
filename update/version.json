@@ -1,6 +1,6 @@
 {
-  "version": "1.13.34",
-  "notes": "Documents-en-double-entre-clients-detection-et-retrait-vers-la-quarantaine",
+  "version": "1.13.35",
+  "notes": "Audit-de-securite-acces-noVNC-connecteurs-pieces-jointes-dependances",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "4748ba39a20688ba2381993d6a0d2795ba1fffb7bac688105ebdd6db10306ba8"
+  "sha256": "0af5b3b616dbbbc47c1376cd4eca368be03ca2a977ed00da440a491924c3b958"
 }
