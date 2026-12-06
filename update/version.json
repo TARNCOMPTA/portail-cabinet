@@ -1,6 +1,6 @@
 {
-  "version": "1.13.36",
-  "notes": "Refactorisation-server.js-decoupe-en-modules-de-routes-sans-changement-de-comportement",
+  "version": "1.13.37",
+  "notes": "Experience-telephone-tableaux-en-cartes-tableau-de-bord-compact-cibles-tactiles-et-refactorisation-server.js",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "5e72120f7ee50d575dee30a4ae2a1d79c1d9253301dc57489e39929e72a2ba74"
+  "sha256": "b7823964be62e392bc1fd82155eff4e852d6fe63face48107e98ec55dd2bd511"
 }
