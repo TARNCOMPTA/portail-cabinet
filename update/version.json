@@ -1,6 +1,6 @@
 {
-  "version": "1.13.38",
-  "notes": "Jeux-de-couleurs-au-choix-(6-palettes-clair-et-sombre)-mode-automatique-experience-telephone-et-refactorisation-server.js",
+  "version": "1.13.39",
+  "notes": "Couleurs-enregistrees-avec-le-compte-barre-laterale-(adresse-longue-et-role)-et-suppression-en-quarantaine-sans-document",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "702cc901fc803fdf1743a80a577608c90913bd8bc97958969450e6fcd50d3f79"
+  "sha256": "331358064a624a2916b5f09a8c91a78d840c9157009ff7e7a1de7b3e21d6930e"
 }
