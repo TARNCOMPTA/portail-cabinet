@@ -1,6 +1,6 @@
 {
-  "version": "1.13.35",
-  "notes": "Audit-de-securite-acces-noVNC-connecteurs-pieces-jointes-dependances",
+  "version": "1.13.38",
+  "notes": "Jeux-de-couleurs-au-choix-(6-palettes-clair-et-sombre)-mode-automatique-experience-telephone-et-refactorisation-server.js",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "0af5b3b616dbbbc47c1376cd4eca368be03ca2a977ed00da440a491924c3b958"
+  "sha256": "702cc901fc803fdf1743a80a577608c90913bd8bc97958969450e6fcd50d3f79"
 }

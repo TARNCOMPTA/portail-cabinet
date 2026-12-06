@@ -266,6 +266,18 @@ Sans serveur, le portail tourne aussi sur un PC : installer [Node.js](https://no
 puis `npm install` dans le dossier du projet, et double-clic sur **`Démarrer.bat`**
 → http://localhost:3003. Les données restent dans `data/` et `downloads/` à côté du code.
 
+### Organisation du code
+
+- `server.js` : assemblage — en-têtes de sécurité, anti-CSRF, pages publiques, porte
+  d'authentification, puis montage des routes **dans l'ordre**, planificateur, démarrage.
+- `src/routes/` : une famille de routes par fichier (`installerXxx(app)`) — collaborateurs,
+  logiciels connectés, comptes cabinet, clients, documents, quarantaine, réglages,
+  récupérations impots, tableau de bord, planification, diagnostic, caisses (routeur
+  générique `source-login.js`), URSSAF.
+- `src/suivi.js` : état partagé des récupérations (en cours, avancement, journal, arrêts,
+  clients réservés) ; `src/webhook.js`, `src/sources.js`, `src/marque.js`.
+- `src/*-db.js` : une base SQLite par organisme ; `src/scraper-*.js` : les robots.
+
 ## Confidentialité
 
 Chaque installation est **totalement autonome** : identifiants, documents et bases restent

@@ -36,7 +36,6 @@
   --accent: #d06ba2;
   --accent-tint: color-mix(in srgb, var(--accent) 16%, #1e1620);
   --accent-soft: color-mix(in srgb, var(--accent) 24%, #1e1620);
-  --bg: #15101400;
   --bg: #161015;
   --card: #1e1620;
   --card-soft: #241b27;
@@ -54,6 +53,218 @@
   --warn-bg: #2e240f;
   --neutral: #b3a6ab;
   --neutral-bg: #241b27;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* ---- Jeux de couleurs (Paramètres ▸ Mon compte ▸ Apparence) ------------------
+   L'utilisateur choisit une palette : data-palette sur <html>, retenu par le navigateur
+   (localStorage, posé avant l'affichage par le script en tête de index.html/login.html).
+   Sans attribut, :root ci-dessus = Bordeaux. Les sélecteurs ne sont PAS limités à :root :
+   une vignette d'aperçu portant data-palette montre sa palette quelle que soit celle de
+   la page. Chaque palette redéfinit TOUS ses jetons en clair ET en sombre — sinon une
+   valeur claire, déclarée plus bas que [data-theme='dark'], passerait en mode sombre.
+   Contraste vérifié : texte blanc sur l'accent >= 5,8:1 en clair, >= 3,2:1 en sombre
+   (comme le Bordeaux d'origine) ; accent sur fond >= 4,9:1 dans les deux modes.
+   Éviter rouge/orange (confusion avec --err et --warn). */
+[data-palette] {
+  --accent-tint: color-mix(in srgb, var(--accent) 11%, #fff);
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, #fff);
+  --shadow-accent: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+[data-theme='dark'][data-palette],
+[data-theme='dark'] [data-palette] {
+  --accent-tint: color-mix(in srgb, var(--accent) 16%, var(--card));
+  --accent-soft: color-mix(in srgb, var(--accent) 24%, var(--card));
+}
+/* Bordeaux — charte Tarn Compta (par défaut) */
+[data-palette='bordeaux'] {
+  --accent: #7c2d5e;
+  --bg: #f7f3f0;
+  --card: #ffffff;
+  --card-soft: #faf7f5;
+  --border: #ece5e0;
+  --border-strong: #ddd3cd;
+  --ink: #2c2329;
+  --ink-soft: #5c5258;
+  --muted: #9a8d92;
+  --faint: #b3a6ab;
+  --neutral: #7a6f74;
+  --neutral-bg: #f0ebe8;
+  --shadow: 0 1px 2px rgba(44, 35, 41, 0.04), 0 8px 24px rgba(44, 35, 41, 0.06);
+}
+[data-theme='dark'][data-palette='bordeaux'],
+[data-theme='dark'] [data-palette='bordeaux'] {
+  --accent: #d06ba2;
+  --bg: #161015;
+  --card: #1e1620;
+  --card-soft: #241b27;
+  --border: #2e2430;
+  --border-strong: #3d3040;
+  --ink: #f3ecf0;
+  --ink-soft: #cabfc6;
+  --muted: #9a8d92;
+  --faint: #7c6f76;
+  --neutral: #b3a6ab;
+  --neutral-bg: #241b27;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Ocean — bleu */
+[data-palette='ocean'] {
+  --accent: #1f5f99;
+  --bg: #f2f5f9;
+  --card: #ffffff;
+  --card-soft: #f7f9fc;
+  --border: #e2e8f0;
+  --border-strong: #d0d9e4;
+  --ink: #1f2937;
+  --ink-soft: #4b5563;
+  --muted: #8a94a3;
+  --faint: #a9b2bf;
+  --neutral: #6b7480;
+  --neutral-bg: #edf1f5;
+  --shadow: 0 1px 2px rgba(31, 41, 55, 0.04), 0 8px 24px rgba(31, 41, 55, 0.06);
+}
+[data-theme='dark'][data-palette='ocean'],
+[data-theme='dark'] [data-palette='ocean'] {
+  --accent: #4f8fd0;
+  --bg: #0f141b;
+  --card: #161d27;
+  --card-soft: #1b2330;
+  --border: #26303d;
+  --border-strong: #334050;
+  --ink: #eef2f7;
+  --ink-soft: #c2cad5;
+  --muted: #8d97a5;
+  --faint: #6c7684;
+  --neutral: #a9b2bf;
+  --neutral-bg: #1b2330;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Lagon — bleu-vert */
+[data-palette='lagon'] {
+  --accent: #0e6f7a;
+  --bg: #f0f6f6;
+  --card: #ffffff;
+  --card-soft: #f6fafa;
+  --border: #dfeaea;
+  --border-strong: #cbdcdc;
+  --ink: #1d2b2c;
+  --ink-soft: #4a5b5c;
+  --muted: #879797;
+  --faint: #a6b4b4;
+  --neutral: #687a7a;
+  --neutral-bg: #e9f1f1;
+  --shadow: 0 1px 2px rgba(29, 43, 44, 0.04), 0 8px 24px rgba(29, 43, 44, 0.06);
+}
+[data-theme='dark'][data-palette='lagon'],
+[data-theme='dark'] [data-palette='lagon'] {
+  --accent: #2b9aa6;
+  --bg: #0d1516;
+  --card: #141e20;
+  --card-soft: #192527;
+  --border: #233234;
+  --border-strong: #2f4144;
+  --ink: #ecf4f4;
+  --ink-soft: #bfcfd0;
+  --muted: #8a9b9c;
+  --faint: #6a7b7c;
+  --neutral: #a6b5b6;
+  --neutral-bg: #192527;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Sapin — vert */
+[data-palette='sapin'] {
+  --accent: #2d6a4f;
+  --bg: #f2f6f3;
+  --card: #ffffff;
+  --card-soft: #f7faf8;
+  --border: #e1e9e3;
+  --border-strong: #cfdbd2;
+  --ink: #1f2b24;
+  --ink-soft: #4b5a50;
+  --muted: #87968c;
+  --faint: #a7b3aa;
+  --neutral: #6a7a6f;
+  --neutral-bg: #ebf1ed;
+  --shadow: 0 1px 2px rgba(31, 43, 36, 0.04), 0 8px 24px rgba(31, 43, 36, 0.06);
+}
+[data-theme='dark'][data-palette='sapin'],
+[data-theme='dark'] [data-palette='sapin'] {
+  --accent: #479a73;
+  --bg: #0f1512;
+  --card: #161e1a;
+  --card-soft: #1b2520;
+  --border: #25312b;
+  --border-strong: #314038;
+  --ink: #edf4ef;
+  --ink-soft: #c1cfc6;
+  --muted: #8b9b91;
+  --faint: #6b7b71;
+  --neutral: #a7b5ac;
+  --neutral-bg: #1b2520;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Lavande — violet */
+[data-palette='lavande'] {
+  --accent: #5b4bb7;
+  --bg: #f5f4fa;
+  --card: #ffffff;
+  --card-soft: #f9f8fd;
+  --border: #e6e3f1;
+  --border-strong: #d6d1e8;
+  --ink: #25223a;
+  --ink-soft: #534f68;
+  --muted: #8f8aa5;
+  --faint: #aca8bf;
+  --neutral: #726d88;
+  --neutral-bg: #eeecf6;
+  --shadow: 0 1px 2px rgba(37, 34, 58, 0.04), 0 8px 24px rgba(37, 34, 58, 0.06);
+}
+[data-theme='dark'][data-palette='lavande'],
+[data-theme='dark'] [data-palette='lavande'] {
+  --accent: #8f80e0;
+  --bg: #121019;
+  --card: #1a1723;
+  --card-soft: #201c2b;
+  --border: #2b2638;
+  --border-strong: #3a3449;
+  --ink: #f1effa;
+  --ink-soft: #c8c3dc;
+  --muted: #958fab;
+  --faint: #746e8a;
+  --neutral: #aea9c2;
+  --neutral-bg: #201c2b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Ardoise — gris bleuté, sobre */
+[data-palette='ardoise'] {
+  --accent: #3f4d5f;
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --card-soft: #f8f9fa;
+  --border: #e4e7eb;
+  --border-strong: #d3d8de;
+  --ink: #22272e;
+  --ink-soft: #4e5661;
+  --muted: #8b929c;
+  --faint: #aab0b8;
+  --neutral: #6d7480;
+  --neutral-bg: #eceff2;
+  --shadow: 0 1px 2px rgba(34, 39, 46, 0.04), 0 8px 24px rgba(34, 39, 46, 0.06);
+}
+[data-theme='dark'][data-palette='ardoise'],
+[data-theme='dark'] [data-palette='ardoise'] {
+  --accent: #7b8ca5;
+  --bg: #111317;
+  --card: #191c22;
+  --card-soft: #1e2229;
+  --border: #292e36;
+  --border-strong: #363c46;
+  --ink: #eef0f3;
+  --ink-soft: #c3c8cf;
+  --muted: #8f96a0;
+  --faint: #6f7680;
+  --neutral: #aab0b8;
+  --neutral-bg: #1e2229;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
 }
 * {
@@ -1320,6 +1531,185 @@ dialog h3 {
   }
 }
 
+/* ===================== Apparence (Paramètres ▸ Mon compte) ===================== */
+.apparence-groupe + .apparence-groupe {
+  margin-top: 20px;
+}
+.apparence-titre {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+/* Radios masquées mais focalisables : le libellé entier est la cible. */
+.choix-mode input,
+.palette-carte input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.choix-mode {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--card-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+}
+.choix-mode label {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--pill);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.choix-mode label:hover {
+  color: var(--ink);
+}
+.choix-mode label:has(input:checked) {
+  background: var(--card);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+.choix-mode label:has(input:focus-visible),
+.palette-carte:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.choix-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+}
+.palette-carte {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.palette-carte:hover {
+  border-color: var(--border-strong);
+}
+.palette-carte:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* Mini-maquette du portail : porte data-palette, donc ses jetons sont ceux de SA palette. */
+.palette-apercu {
+  display: flex;
+  height: 84px;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.pa-menu {
+  width: 32%;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pa-logo {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  margin-bottom: 3px;
+}
+.pa-lien {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-strong);
+}
+.pa-lien.actif {
+  height: 8px;
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.pa-page {
+  flex: 1;
+  padding: 8px;
+  display: flex;
+}
+.pa-carte {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pa-ligne {
+  height: 5px;
+  width: 80%;
+  border-radius: 3px;
+  background: var(--ink);
+  opacity: 0.7;
+}
+.pa-ligne.court {
+  width: 50%;
+  background: var(--muted);
+  opacity: 1;
+}
+.pa-bouton {
+  margin-top: auto;
+  align-self: flex-end;
+  width: 46%;
+  height: 13px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+.palette-nom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.palette-nom small {
+  display: block;
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.palette-nom i {
+  margin-left: auto;
+  font-size: 17px;
+  color: var(--accent);
+  visibility: hidden;
+}
+.palette-carte:has(input:checked) .palette-nom i {
+  visibility: visible;
+}
+
 /* ===================== Responsive ===================== */
 .menu-toggle {
   display: none;
@@ -1344,10 +1734,11 @@ dialog h3 {
     z-index: 60;
     transform: translateX(-100%);
     transition: transform 0.25s ease;
-    box-shadow: 0 0 40px rgba(44, 35, 41, 0.28);
   }
+  /* Ombre seulement tiroir ouvert : repliée, elle débordait en bande grise sur le bord gauche. */
   body.nav-open .sidebar {
     transform: translateX(0);
+    box-shadow: 0 0 40px rgba(44, 35, 41, 0.28);
   }
   .nav-overlay {
     display: block;
@@ -1452,8 +1843,37 @@ dialog h3 {
   .form-grid {
     grid-template-columns: 1fr;
   }
+  /* Compteurs et sources : deux par ligne, plus compacts (une carte par ligne remplissait
+     tout l'écran avec quatre chiffres). */
   .kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    padding: 14px;
+  }
+  .kpi-ico {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .kpi-ico i {
+    font-size: 17px;
+  }
+  .kpi-value {
+    font-size: 26px;
+    margin-top: 10px;
+  }
+  .kpi-label {
+    font-size: 12.5px;
+  }
+  /* Bouton Captcha de la barre du haut : icône seule (le champ de recherche manquait de place). */
+  #btn-captcha-global {
+    font-size: 0;
+    gap: 0;
+  }
+  #btn-captcha-global i {
+    font-size: 18px;
   }
   dialog {
     min-width: auto;
@@ -1474,5 +1894,235 @@ dialog h3 {
   .subtab-btn {
     padding: 10px 12px;
     font-size: 13px;
+  }
+}
+
+/* ===================== Téléphone ===================== */
+@media (max-width: 640px) {
+  /* --- Tableaux en CARTES : une ligne = une carte (titre, champs sur deux colonnes,
+     boutons en bas). Cellules étiquetées par shared-ui.js (data-label, rôles carte-*).
+     Avant : défilement horizontal, seules 2-3 colonnes visibles, actions hors écran. --- */
+  table.cartes {
+    display: block;
+    overflow: visible;
+    white-space: normal;
+  }
+  table.cartes thead,
+  table.cartes tbody {
+    display: block;
+  }
+  /* En-tête réduit à ses commandes : « Tout sélectionner » et les tris, en pastilles. */
+  table.cartes thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 16px 12px;
+  }
+  table.cartes thead th {
+    display: none;
+  }
+  table.cartes thead th.triable,
+  table.cartes thead th:has(input[type='checkbox']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: static;
+    width: auto !important;
+    padding: 7px 12px !important;
+    border: 1px solid var(--border);
+    border-radius: var(--pill);
+    background: var(--card);
+    color: var(--ink-soft);
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  table.cartes thead th:has(input[type='checkbox'])::after {
+    content: 'Tout sélectionner';
+  }
+  table.cartes thead:not(:has(th.triable, input[type='checkbox'])) {
+    display: none;
+  }
+  table.cartes tbody tr:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    position: relative;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.cartes tbody tr:last-child {
+    border-bottom: none;
+  }
+  table.cartes tbody tr:has(> td.carte-check) {
+    padding-left: 52px;
+  }
+  table.cartes tbody td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  table.cartes td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-family:
+      'Hanken Grotesk',
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  table.cartes td.carte-titre {
+    grid-column: 1 / -1;
+    order: -1;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  table.cartes td.carte-large,
+  table.cartes td.carte-plein {
+    grid-column: 1 / -1;
+  }
+  table.cartes td.carte-actions {
+    grid-column: 1 / -1;
+    order: 99;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 2px !important;
+  }
+  /* Un seul bouton (« Ouvrir », corbeille…) : rangé dans la grille, à droite, plutôt
+     que sur une ligne à lui seul. */
+  table.cartes td.carte-actions:not(:has(> .row-actions, > :nth-child(2))) {
+    grid-column: auto;
+    align-self: end;
+    justify-content: flex-end;
+  }
+  table.cartes td.carte-masquer,
+  table.cartes td:empty {
+    display: none;
+  }
+  table.cartes td.carte-check {
+    position: absolute;
+    left: 16px;
+    top: 13px;
+  }
+  /* Petits liens des cartes (nombre de documents, ↻ d'une fiche) : zone de doigt élargie. */
+  table.cartes td > a:not(.btn),
+  table.cartes .btn-sync-un {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  table.cartes td > a:not(.btn) {
+    justify-content: flex-start;
+  }
+  table.cartes td select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+  }
+  /* Dans un panneau à marge intérieure, la carte s'aligne sur le contenu. */
+  .panel:not(.flush) table.cartes thead tr,
+  .panel:not(.flush) table.cartes tbody tr:not([hidden]) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .panel:not(.flush) table.cartes tbody tr:has(> td.carte-check) {
+    padding-left: 36px;
+  }
+  .panel:not(.flush) table.cartes td.carte-check {
+    left: 0;
+  }
+
+  /* --- Formulaire « Ajouter un client » SOUS la liste (il occupait tout le premier écran ;
+     « Modifier » fait défiler jusqu'à lui). Ordre : liste, formulaire, historique… --- */
+  .tab-pane > .panel-ajout {
+    order: 1;
+  }
+  .tab-pane > .panel-ajout ~ * {
+    order: 2;
+  }
+  .tab-pane > .panel-ajout + .panel {
+    order: 0;
+  }
+
+  /* --- Barres d'outils : deux listes par ligne ; boutons de formulaire qui passent à la
+     ligne au lieu de s'écraser (texte sur trois lignes, page plus large que l'écran). --- */
+  .toolbar select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .page-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .page-size select {
+    flex: none;
+  }
+  input[type='checkbox'] {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .form-actions {
+    flex-wrap: wrap;
+  }
+  .form-actions .btn {
+    white-space: nowrap;
+  }
+  .form-actions > .aide {
+    flex-basis: 100%;
+  }
+
+  /* --- Sous-onglets : un bandeau qui défile au doigt plutôt que trois rangées. --- */
+  .subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .subtabs::-webkit-scrollbar {
+    display: none;
+  }
+  .subtab-btn {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Pas de zoom automatique d'iOS sur les champs des tableaux (planification, droits). */
+  td select,
+  td input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+}
+
+/* Écran tactile : cibles assez grandes pour le doigt (cases de 13-16 px, petits boutons). */
+@media (pointer: coarse) {
+  input[type='checkbox'] {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .btn.small {
+    min-height: 36px;
   }
 }

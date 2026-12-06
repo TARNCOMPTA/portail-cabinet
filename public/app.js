@@ -21,11 +21,62 @@ function toast(msg, type = '') {
   setTimeout(() => el.remove(), 5500);
 }
 
-// ---- Thème ----
+// ---- Apparence : mode clair / sombre / automatique + jeu de couleurs ----
+// Retenus par CET appareil (localStorage) et posés avant l'affichage par le script en tête
+// de index.html et login.html ; ici on ne fait que les changer et tenir le panneau à jour.
+// Les palettes elles-mêmes sont dans style.css ([data-palette='...']).
+const apparence = (() => {
+  const racine = document.documentElement;
+  const systemeSombre = matchMedia('(prefers-color-scheme: dark)');
+  const lire = (cle, defaut) => {
+    try {
+      return localStorage.getItem(cle) || defaut;
+    } catch {
+      return defaut;
+    }
+  };
+  const ecrire = (cle, val) => {
+    try {
+      localStorage.setItem(cle, val);
+    } catch {
+      /* navigation privée stricte : le choix vaut pour la page ouverte */
+    }
+  };
+  const cocher = (nom, val) => {
+    const r = document.querySelector(`input[name="${nom}"][value="${val}"]`);
+    if (r) r.checked = true;
+  };
+  function appliquerMode(mode) {
+    racine.setAttribute('data-theme', mode === 'auto' ? (systemeSombre.matches ? 'dark' : 'light') : mode);
+    cocher('mode', mode);
+  }
+  function appliquerPalette(palette) {
+    racine.setAttribute('data-palette', palette);
+    cocher('palette', palette);
+  }
+  appliquerMode(lire('theme', 'light'));
+  appliquerPalette(lire('palette', 'bordeaux'));
+  // Mode automatique : suivre l'ordinateur/le téléphone quand il bascule.
+  systemeSombre.addEventListener('change', () => {
+    if (lire('theme', 'light') === 'auto') appliquerMode('auto');
+  });
+  document.addEventListener('change', (e) => {
+    const r = e.target;
+    if (r.name === 'mode' && r.closest('#panel-apparence')) {
+      ecrire('theme', r.value);
+      appliquerMode(r.value);
+    } else if (r.name === 'palette' && r.closest('#panel-apparence')) {
+      ecrire('palette', r.value);
+      appliquerPalette(r.value);
+    }
+  });
+  return { appliquerMode, ecrire };
+})();
+// Bouton soleil/lune de la barre du haut : bascule rapide (quitte le mode automatique).
 $('#btn-theme').addEventListener('click', () => {
   const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', t);
-  localStorage.setItem('theme', t);
+  apparence.ecrire('theme', t);
+  apparence.appliquerMode(t);
 });
 
 // ---- Comptes cabinet ------------------------------------------------------

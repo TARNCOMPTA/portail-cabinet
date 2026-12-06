@@ -6,9 +6,18 @@
     <title>Connexion — Portail Cabinet</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
+      // Apparence choisie sur cet appareil (Paramètres ▸ Mon compte), posée AVANT l'affichage.
       (function () {
-        var t = localStorage.getItem('theme') || 'light';
-        document.documentElement.setAttribute('data-theme', t);
+        var d = document.documentElement,
+          t = 'light',
+          p = '';
+        try {
+          t = localStorage.getItem('theme') || 'light';
+          p = localStorage.getItem('palette') || '';
+        } catch (e) {}
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        d.setAttribute('data-theme', t);
+        if (p) d.setAttribute('data-palette', p);
       })();
     </script>
     <link rel="stylesheet" href="vendor/hanken/hanken.css" />
