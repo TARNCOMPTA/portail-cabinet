@@ -1344,10 +1344,11 @@ dialog h3 {
     z-index: 60;
     transform: translateX(-100%);
     transition: transform 0.25s ease;
-    box-shadow: 0 0 40px rgba(44, 35, 41, 0.28);
   }
+  /* Ombre seulement tiroir ouvert : repliée, elle débordait en bande grise sur le bord gauche. */
   body.nav-open .sidebar {
     transform: translateX(0);
+    box-shadow: 0 0 40px rgba(44, 35, 41, 0.28);
   }
   .nav-overlay {
     display: block;
@@ -1452,8 +1453,37 @@ dialog h3 {
   .form-grid {
     grid-template-columns: 1fr;
   }
+  /* Compteurs et sources : deux par ligne, plus compacts (une carte par ligne remplissait
+     tout l'écran avec quatre chiffres). */
   .kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    padding: 14px;
+  }
+  .kpi-ico {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .kpi-ico i {
+    font-size: 17px;
+  }
+  .kpi-value {
+    font-size: 26px;
+    margin-top: 10px;
+  }
+  .kpi-label {
+    font-size: 12.5px;
+  }
+  /* Bouton Captcha de la barre du haut : icône seule (le champ de recherche manquait de place). */
+  #btn-captcha-global {
+    font-size: 0;
+    gap: 0;
+  }
+  #btn-captcha-global i {
+    font-size: 18px;
   }
   dialog {
     min-width: auto;
@@ -1474,5 +1504,235 @@ dialog h3 {
   .subtab-btn {
     padding: 10px 12px;
     font-size: 13px;
+  }
+}
+
+/* ===================== Téléphone ===================== */
+@media (max-width: 640px) {
+  /* --- Tableaux en CARTES : une ligne = une carte (titre, champs sur deux colonnes,
+     boutons en bas). Cellules étiquetées par shared-ui.js (data-label, rôles carte-*).
+     Avant : défilement horizontal, seules 2-3 colonnes visibles, actions hors écran. --- */
+  table.cartes {
+    display: block;
+    overflow: visible;
+    white-space: normal;
+  }
+  table.cartes thead,
+  table.cartes tbody {
+    display: block;
+  }
+  /* En-tête réduit à ses commandes : « Tout sélectionner » et les tris, en pastilles. */
+  table.cartes thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 16px 12px;
+  }
+  table.cartes thead th {
+    display: none;
+  }
+  table.cartes thead th.triable,
+  table.cartes thead th:has(input[type='checkbox']) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: static;
+    width: auto !important;
+    padding: 7px 12px !important;
+    border: 1px solid var(--border);
+    border-radius: var(--pill);
+    background: var(--card);
+    color: var(--ink-soft);
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  table.cartes thead th:has(input[type='checkbox'])::after {
+    content: 'Tout sélectionner';
+  }
+  table.cartes thead:not(:has(th.triable, input[type='checkbox'])) {
+    display: none;
+  }
+  table.cartes tbody tr:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    position: relative;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.cartes tbody tr:last-child {
+    border-bottom: none;
+  }
+  table.cartes tbody tr:has(> td.carte-check) {
+    padding-left: 52px;
+  }
+  table.cartes tbody td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  table.cartes td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-family:
+      'Hanken Grotesk',
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  table.cartes td.carte-titre {
+    grid-column: 1 / -1;
+    order: -1;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  table.cartes td.carte-large,
+  table.cartes td.carte-plein {
+    grid-column: 1 / -1;
+  }
+  table.cartes td.carte-actions {
+    grid-column: 1 / -1;
+    order: 99;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 2px !important;
+  }
+  /* Un seul bouton (« Ouvrir », corbeille…) : rangé dans la grille, à droite, plutôt
+     que sur une ligne à lui seul. */
+  table.cartes td.carte-actions:not(:has(> .row-actions, > :nth-child(2))) {
+    grid-column: auto;
+    align-self: end;
+    justify-content: flex-end;
+  }
+  table.cartes td.carte-masquer,
+  table.cartes td:empty {
+    display: none;
+  }
+  table.cartes td.carte-check {
+    position: absolute;
+    left: 16px;
+    top: 13px;
+  }
+  /* Petits liens des cartes (nombre de documents, ↻ d'une fiche) : zone de doigt élargie. */
+  table.cartes td > a:not(.btn),
+  table.cartes .btn-sync-un {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+  }
+  table.cartes td > a:not(.btn) {
+    justify-content: flex-start;
+  }
+  table.cartes td select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+  }
+  /* Dans un panneau à marge intérieure, la carte s'aligne sur le contenu. */
+  .panel:not(.flush) table.cartes thead tr,
+  .panel:not(.flush) table.cartes tbody tr:not([hidden]) {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .panel:not(.flush) table.cartes tbody tr:has(> td.carte-check) {
+    padding-left: 36px;
+  }
+  .panel:not(.flush) table.cartes td.carte-check {
+    left: 0;
+  }
+
+  /* --- Formulaire « Ajouter un client » SOUS la liste (il occupait tout le premier écran ;
+     « Modifier » fait défiler jusqu'à lui). Ordre : liste, formulaire, historique… --- */
+  .tab-pane > .panel-ajout {
+    order: 1;
+  }
+  .tab-pane > .panel-ajout ~ * {
+    order: 2;
+  }
+  .tab-pane > .panel-ajout + .panel {
+    order: 0;
+  }
+
+  /* --- Barres d'outils : deux listes par ligne ; boutons de formulaire qui passent à la
+     ligne au lieu de s'écraser (texte sur trois lignes, page plus large que l'écran). --- */
+  .toolbar select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .page-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .page-size select {
+    flex: none;
+  }
+  input[type='checkbox'] {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .form-actions {
+    flex-wrap: wrap;
+  }
+  .form-actions .btn {
+    white-space: nowrap;
+  }
+  .form-actions > .aide {
+    flex-basis: 100%;
+  }
+
+  /* --- Sous-onglets : un bandeau qui défile au doigt plutôt que trois rangées. --- */
+  .subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .subtabs::-webkit-scrollbar {
+    display: none;
+  }
+  .subtab-btn {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Pas de zoom automatique d'iOS sur les champs des tableaux (planification, droits). */
+  td select,
+  td input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+}
+
+/* Écran tactile : cibles assez grandes pour le doigt (cases de 13-16 px, petits boutons). */
+@media (pointer: coarse) {
+  input[type='checkbox'] {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .btn.small {
+    min-height: 36px;
   }
 }

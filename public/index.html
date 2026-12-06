@@ -223,7 +223,7 @@
 
           <section class="panel">
             <h2>Sources de récupération</h2>
-            <div class="kpi-grid" style="grid-template-columns: repeat(4, 1fr)">
+            <div class="kpi-grid sources-grid">
               <div class="kpi" style="border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); cursor: pointer" data-goto="impots">
                 <div class="kpi-top">
                   <div class="kpi-ico tone-accent"><i class="ph-fill ph-bank"></i></div>
@@ -284,7 +284,7 @@
             </div>
           </div>
 
-          <section class="panel">
+          <section class="panel panel-ajout">
             <h2>Ajouter un client</h2>
             <form id="form-client">
               <input type="hidden" name="id" />
@@ -540,7 +540,7 @@
             passe sont marqués <strong>🔒</strong> et ignorés par « Tout récupérer ». Le verrou se lève dès que tu corriges le client (Modifier).
           </p>
 
-          <section class="panel">
+          <section class="panel panel-ajout">
             <h2 id="cp-form-titre">Ajouter un client CARPIMKO</h2>
             <form id="form-carpimko">
               <input type="hidden" name="id" />
@@ -648,7 +648,7 @@
             Saisis l'<strong>identifiant CARMF</strong> et le <strong>mot de passe</strong> de chaque client (espace adhérent extranet.carmf.fr). Pas de
             captcha. Un client dont le mot de passe échoue est marqué 🔒 et ignoré par « Tout récupérer ».
           </p>
-          <section class="panel">
+          <section class="panel panel-ajout">
             <h2 id="cm-form-titre">Ajouter un client CARMF</h2>
             <form id="form-carmf">
               <input type="hidden" name="id" />
@@ -743,7 +743,7 @@
             >
             et le <strong>mot de passe</strong> de chaque client. Un client dont le mot de passe échoue est marqué 🔒 et ignoré par « Tout récupérer ».
           </p>
-          <section class="panel">
+          <section class="panel panel-ajout">
             <h2 id="cc-form-titre">Ajouter un client CARCDSF</h2>
             <form id="form-carcdsf">
               <input type="hidden" name="id" />
@@ -844,7 +844,7 @@
             Saisis l'<strong>identifiant</strong> et le <strong>mot de passe</strong> de l'espace adhérent CARPV de chaque client. Pas de captcha. Un client
             dont le mot de passe échoue est marqué 🔒 et ignoré par « Tout récupérer ».
           </p>
-          <section class="panel">
+          <section class="panel panel-ajout">
             <h2 id="cv-form-titre">Ajouter un client CARPV</h2>
             <form id="form-carpv">
               <input type="hidden" name="id" />
@@ -939,7 +939,7 @@
             se fait par courrier). Si impots.gouv demande un code de sécurité (envoyé au client), lance la récupération de ce client seul : le code se saisit
             dans le bandeau.
           </p>
-          <section class="panel">
+          <section class="panel panel-ajout">
             <h2 id="ir-form-titre">Ajouter un client (impôt sur le revenu)</h2>
             <form id="form-ir">
               <input type="hidden" name="id" />
@@ -1057,11 +1057,11 @@
               <thead>
                 <tr>
                   <th style="width: 34px"><input type="checkbox" id="docs-cocher-tout" title="Cocher / décocher tout le résultat filtré" /></th>
-                  <th>Année</th>
+                  <th data-carte="masquer">Année</th>
                   <th>Date</th>
                   <th>Client</th>
                   <th>Source</th>
-                  <th>Document</th>
+                  <th data-carte="titre">Document</th>
                   <th></th>
                 </tr>
               </thead>
@@ -1119,7 +1119,7 @@
               par une ancienne version du robot, qui pouvait lire la messagerie du dossier précédent. L'original est le premier enregistré.
               <strong>Retirer</strong> une copie la déplace en quarantaine (réintégrable) et l'enlève du client ; l'original n'est jamais touché.
             </p>
-            <div class="row-actions">
+            <div class="toolbar" style="margin-bottom: 0">
               <select id="q-doublons-source">
                 <option value="impots">Impôts (espace pro)</option>
                 <option value="urssaf">URSSAF</option>
@@ -1164,8 +1164,8 @@
                 <tr>
                   <th>Client</th>
                   <th>Organisme</th>
-                  <th>Document</th>
-                  <th>Motif du rejet</th>
+                  <th data-carte="large">Document</th>
+                  <th data-carte="large">Motif du rejet</th>
                   <th>Date</th>
                   <th>Actions</th>
                 </tr>
@@ -1201,7 +1201,7 @@
                 <tr>
                   <th>Date</th>
                   <th>Client</th>
-                  <th>Objet</th>
+                  <th data-carte="titre">Objet</th>
                   <th>PJ</th>
                 </tr>
               </thead>
@@ -1286,9 +1286,9 @@
             <table id="table-pc-docs">
               <thead>
                 <tr>
-                  <th>Année</th>
+                  <th data-carte="masquer">Année</th>
                   <th>Source</th>
-                  <th>Document</th>
+                  <th data-carte="titre">Document</th>
                   <th>Date</th>
                   <th></th>
                 </tr>
