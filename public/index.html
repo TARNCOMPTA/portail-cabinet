@@ -6,9 +6,18 @@
     <title>Portail de récupération</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script>
+      // Apparence choisie sur cet appareil (Paramètres ▸ Mon compte), posée AVANT l'affichage.
       (function () {
-        var t = localStorage.getItem('theme') || 'light';
-        document.documentElement.setAttribute('data-theme', t);
+        var d = document.documentElement,
+          t = 'light',
+          p = '';
+        try {
+          t = localStorage.getItem('theme') || 'light';
+          p = localStorage.getItem('palette') || '';
+        } catch (e) {}
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        d.setAttribute('data-theme', t);
+        if (p) d.setAttribute('data-palette', p);
       })();
     </script>
     <link rel="stylesheet" href="vendor/hanken/hanken.css" />
@@ -1468,6 +1477,115 @@
                   <button type="submit" class="btn">Changer mon mot de passe</button>
                 </div>
               </form>
+            </section>
+            <section class="panel" id="panel-apparence">
+              <h2>Apparence</h2>
+              <p class="aide" style="margin-top: -6px">Propre à cet appareil : chaque utilisateur choisit ses couleurs sur son poste ou son téléphone.</p>
+              <div class="apparence-groupe">
+                <div class="apparence-titre" id="titre-mode">Mode</div>
+                <div class="choix-mode" role="radiogroup" aria-labelledby="titre-mode">
+                  <label><input type="radio" name="mode" value="light" /><i class="ph ph-sun"></i> Clair</label>
+                  <label><input type="radio" name="mode" value="dark" /><i class="ph ph-moon"></i> Sombre</label>
+                  <label title="Suit le réglage clair / sombre de l'ordinateur ou du téléphone"
+                    ><input type="radio" name="mode" value="auto" /><i class="ph ph-monitor"></i> Automatique</label
+                  >
+                </div>
+              </div>
+              <div class="apparence-groupe">
+                <div class="apparence-titre" id="titre-palette">Couleurs (boutons, menu, fonds)</div>
+                <div class="choix-palette" role="radiogroup" aria-labelledby="titre-palette">
+                  <label class="palette-carte">
+                    <input type="radio" name="palette" value="bordeaux" />
+                    <span class="palette-apercu" data-palette="bordeaux" aria-hidden="true">
+                      <span class="pa-menu"
+                        ><span class="pa-logo"></span><span class="pa-lien actif"></span><span class="pa-lien"></span><span class="pa-lien"></span
+                      ></span>
+                      <span class="pa-page"
+                        ><span class="pa-carte"><span class="pa-ligne"></span><span class="pa-ligne court"></span><span class="pa-bouton"></span></span
+                      ></span>
+                    </span>
+                    <span class="palette-nom"
+                      ><span>Bordeaux<small>Tarn Compta</small></span
+                      ><i class="ph-fill ph-check-circle"></i
+                    ></span>
+                  </label>
+                  <label class="palette-carte">
+                    <input type="radio" name="palette" value="ocean" />
+                    <span class="palette-apercu" data-palette="ocean" aria-hidden="true">
+                      <span class="pa-menu"
+                        ><span class="pa-logo"></span><span class="pa-lien actif"></span><span class="pa-lien"></span><span class="pa-lien"></span
+                      ></span>
+                      <span class="pa-page"
+                        ><span class="pa-carte"><span class="pa-ligne"></span><span class="pa-ligne court"></span><span class="pa-bouton"></span></span
+                      ></span>
+                    </span>
+                    <span class="palette-nom"
+                      ><span>Océan<small>Bleu</small></span
+                      ><i class="ph-fill ph-check-circle"></i
+                    ></span>
+                  </label>
+                  <label class="palette-carte">
+                    <input type="radio" name="palette" value="lagon" />
+                    <span class="palette-apercu" data-palette="lagon" aria-hidden="true">
+                      <span class="pa-menu"
+                        ><span class="pa-logo"></span><span class="pa-lien actif"></span><span class="pa-lien"></span><span class="pa-lien"></span
+                      ></span>
+                      <span class="pa-page"
+                        ><span class="pa-carte"><span class="pa-ligne"></span><span class="pa-ligne court"></span><span class="pa-bouton"></span></span
+                      ></span>
+                    </span>
+                    <span class="palette-nom"
+                      ><span>Lagon<small>Bleu-vert</small></span
+                      ><i class="ph-fill ph-check-circle"></i
+                    ></span>
+                  </label>
+                  <label class="palette-carte">
+                    <input type="radio" name="palette" value="sapin" />
+                    <span class="palette-apercu" data-palette="sapin" aria-hidden="true">
+                      <span class="pa-menu"
+                        ><span class="pa-logo"></span><span class="pa-lien actif"></span><span class="pa-lien"></span><span class="pa-lien"></span
+                      ></span>
+                      <span class="pa-page"
+                        ><span class="pa-carte"><span class="pa-ligne"></span><span class="pa-ligne court"></span><span class="pa-bouton"></span></span
+                      ></span>
+                    </span>
+                    <span class="palette-nom"
+                      ><span>Sapin<small>Vert</small></span
+                      ><i class="ph-fill ph-check-circle"></i
+                    ></span>
+                  </label>
+                  <label class="palette-carte">
+                    <input type="radio" name="palette" value="lavande" />
+                    <span class="palette-apercu" data-palette="lavande" aria-hidden="true">
+                      <span class="pa-menu"
+                        ><span class="pa-logo"></span><span class="pa-lien actif"></span><span class="pa-lien"></span><span class="pa-lien"></span
+                      ></span>
+                      <span class="pa-page"
+                        ><span class="pa-carte"><span class="pa-ligne"></span><span class="pa-ligne court"></span><span class="pa-bouton"></span></span
+                      ></span>
+                    </span>
+                    <span class="palette-nom"
+                      ><span>Lavande<small>Violet</small></span
+                      ><i class="ph-fill ph-check-circle"></i
+                    ></span>
+                  </label>
+                  <label class="palette-carte">
+                    <input type="radio" name="palette" value="ardoise" />
+                    <span class="palette-apercu" data-palette="ardoise" aria-hidden="true">
+                      <span class="pa-menu"
+                        ><span class="pa-logo"></span><span class="pa-lien actif"></span><span class="pa-lien"></span><span class="pa-lien"></span
+                      ></span>
+                      <span class="pa-page"
+                        ><span class="pa-carte"><span class="pa-ligne"></span><span class="pa-ligne court"></span><span class="pa-bouton"></span></span
+                      ></span>
+                    </span>
+                    <span class="palette-nom"
+                      ><span>Ardoise<small>Gris sobre</small></span
+                      ><i class="ph-fill ph-check-circle"></i
+                    ></span>
+                  </label>
+                </div>
+              </div>
             </section>
             <p class="aide" style="text-align: right">Version <span id="pied-version">v1.0.0</span></p>
           </div>

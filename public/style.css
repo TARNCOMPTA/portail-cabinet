@@ -36,7 +36,6 @@
   --accent: #d06ba2;
   --accent-tint: color-mix(in srgb, var(--accent) 16%, #1e1620);
   --accent-soft: color-mix(in srgb, var(--accent) 24%, #1e1620);
-  --bg: #15101400;
   --bg: #161015;
   --card: #1e1620;
   --card-soft: #241b27;
@@ -54,6 +53,218 @@
   --warn-bg: #2e240f;
   --neutral: #b3a6ab;
   --neutral-bg: #241b27;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* ---- Jeux de couleurs (Paramètres ▸ Mon compte ▸ Apparence) ------------------
+   L'utilisateur choisit une palette : data-palette sur <html>, retenu par le navigateur
+   (localStorage, posé avant l'affichage par le script en tête de index.html/login.html).
+   Sans attribut, :root ci-dessus = Bordeaux. Les sélecteurs ne sont PAS limités à :root :
+   une vignette d'aperçu portant data-palette montre sa palette quelle que soit celle de
+   la page. Chaque palette redéfinit TOUS ses jetons en clair ET en sombre — sinon une
+   valeur claire, déclarée plus bas que [data-theme='dark'], passerait en mode sombre.
+   Contraste vérifié : texte blanc sur l'accent >= 5,8:1 en clair, >= 3,2:1 en sombre
+   (comme le Bordeaux d'origine) ; accent sur fond >= 4,9:1 dans les deux modes.
+   Éviter rouge/orange (confusion avec --err et --warn). */
+[data-palette] {
+  --accent-tint: color-mix(in srgb, var(--accent) 11%, #fff);
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, #fff);
+  --shadow-accent: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+[data-theme='dark'][data-palette],
+[data-theme='dark'] [data-palette] {
+  --accent-tint: color-mix(in srgb, var(--accent) 16%, var(--card));
+  --accent-soft: color-mix(in srgb, var(--accent) 24%, var(--card));
+}
+/* Bordeaux — charte Tarn Compta (par défaut) */
+[data-palette='bordeaux'] {
+  --accent: #7c2d5e;
+  --bg: #f7f3f0;
+  --card: #ffffff;
+  --card-soft: #faf7f5;
+  --border: #ece5e0;
+  --border-strong: #ddd3cd;
+  --ink: #2c2329;
+  --ink-soft: #5c5258;
+  --muted: #9a8d92;
+  --faint: #b3a6ab;
+  --neutral: #7a6f74;
+  --neutral-bg: #f0ebe8;
+  --shadow: 0 1px 2px rgba(44, 35, 41, 0.04), 0 8px 24px rgba(44, 35, 41, 0.06);
+}
+[data-theme='dark'][data-palette='bordeaux'],
+[data-theme='dark'] [data-palette='bordeaux'] {
+  --accent: #d06ba2;
+  --bg: #161015;
+  --card: #1e1620;
+  --card-soft: #241b27;
+  --border: #2e2430;
+  --border-strong: #3d3040;
+  --ink: #f3ecf0;
+  --ink-soft: #cabfc6;
+  --muted: #9a8d92;
+  --faint: #7c6f76;
+  --neutral: #b3a6ab;
+  --neutral-bg: #241b27;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Ocean — bleu */
+[data-palette='ocean'] {
+  --accent: #1f5f99;
+  --bg: #f2f5f9;
+  --card: #ffffff;
+  --card-soft: #f7f9fc;
+  --border: #e2e8f0;
+  --border-strong: #d0d9e4;
+  --ink: #1f2937;
+  --ink-soft: #4b5563;
+  --muted: #8a94a3;
+  --faint: #a9b2bf;
+  --neutral: #6b7480;
+  --neutral-bg: #edf1f5;
+  --shadow: 0 1px 2px rgba(31, 41, 55, 0.04), 0 8px 24px rgba(31, 41, 55, 0.06);
+}
+[data-theme='dark'][data-palette='ocean'],
+[data-theme='dark'] [data-palette='ocean'] {
+  --accent: #4f8fd0;
+  --bg: #0f141b;
+  --card: #161d27;
+  --card-soft: #1b2330;
+  --border: #26303d;
+  --border-strong: #334050;
+  --ink: #eef2f7;
+  --ink-soft: #c2cad5;
+  --muted: #8d97a5;
+  --faint: #6c7684;
+  --neutral: #a9b2bf;
+  --neutral-bg: #1b2330;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Lagon — bleu-vert */
+[data-palette='lagon'] {
+  --accent: #0e6f7a;
+  --bg: #f0f6f6;
+  --card: #ffffff;
+  --card-soft: #f6fafa;
+  --border: #dfeaea;
+  --border-strong: #cbdcdc;
+  --ink: #1d2b2c;
+  --ink-soft: #4a5b5c;
+  --muted: #879797;
+  --faint: #a6b4b4;
+  --neutral: #687a7a;
+  --neutral-bg: #e9f1f1;
+  --shadow: 0 1px 2px rgba(29, 43, 44, 0.04), 0 8px 24px rgba(29, 43, 44, 0.06);
+}
+[data-theme='dark'][data-palette='lagon'],
+[data-theme='dark'] [data-palette='lagon'] {
+  --accent: #2b9aa6;
+  --bg: #0d1516;
+  --card: #141e20;
+  --card-soft: #192527;
+  --border: #233234;
+  --border-strong: #2f4144;
+  --ink: #ecf4f4;
+  --ink-soft: #bfcfd0;
+  --muted: #8a9b9c;
+  --faint: #6a7b7c;
+  --neutral: #a6b5b6;
+  --neutral-bg: #192527;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Sapin — vert */
+[data-palette='sapin'] {
+  --accent: #2d6a4f;
+  --bg: #f2f6f3;
+  --card: #ffffff;
+  --card-soft: #f7faf8;
+  --border: #e1e9e3;
+  --border-strong: #cfdbd2;
+  --ink: #1f2b24;
+  --ink-soft: #4b5a50;
+  --muted: #87968c;
+  --faint: #a7b3aa;
+  --neutral: #6a7a6f;
+  --neutral-bg: #ebf1ed;
+  --shadow: 0 1px 2px rgba(31, 43, 36, 0.04), 0 8px 24px rgba(31, 43, 36, 0.06);
+}
+[data-theme='dark'][data-palette='sapin'],
+[data-theme='dark'] [data-palette='sapin'] {
+  --accent: #479a73;
+  --bg: #0f1512;
+  --card: #161e1a;
+  --card-soft: #1b2520;
+  --border: #25312b;
+  --border-strong: #314038;
+  --ink: #edf4ef;
+  --ink-soft: #c1cfc6;
+  --muted: #8b9b91;
+  --faint: #6b7b71;
+  --neutral: #a7b5ac;
+  --neutral-bg: #1b2520;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Lavande — violet */
+[data-palette='lavande'] {
+  --accent: #5b4bb7;
+  --bg: #f5f4fa;
+  --card: #ffffff;
+  --card-soft: #f9f8fd;
+  --border: #e6e3f1;
+  --border-strong: #d6d1e8;
+  --ink: #25223a;
+  --ink-soft: #534f68;
+  --muted: #8f8aa5;
+  --faint: #aca8bf;
+  --neutral: #726d88;
+  --neutral-bg: #eeecf6;
+  --shadow: 0 1px 2px rgba(37, 34, 58, 0.04), 0 8px 24px rgba(37, 34, 58, 0.06);
+}
+[data-theme='dark'][data-palette='lavande'],
+[data-theme='dark'] [data-palette='lavande'] {
+  --accent: #8f80e0;
+  --bg: #121019;
+  --card: #1a1723;
+  --card-soft: #201c2b;
+  --border: #2b2638;
+  --border-strong: #3a3449;
+  --ink: #f1effa;
+  --ink-soft: #c8c3dc;
+  --muted: #958fab;
+  --faint: #746e8a;
+  --neutral: #aea9c2;
+  --neutral-bg: #201c2b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+/* Ardoise — gris bleuté, sobre */
+[data-palette='ardoise'] {
+  --accent: #3f4d5f;
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --card-soft: #f8f9fa;
+  --border: #e4e7eb;
+  --border-strong: #d3d8de;
+  --ink: #22272e;
+  --ink-soft: #4e5661;
+  --muted: #8b929c;
+  --faint: #aab0b8;
+  --neutral: #6d7480;
+  --neutral-bg: #eceff2;
+  --shadow: 0 1px 2px rgba(34, 39, 46, 0.04), 0 8px 24px rgba(34, 39, 46, 0.06);
+}
+[data-theme='dark'][data-palette='ardoise'],
+[data-theme='dark'] [data-palette='ardoise'] {
+  --accent: #7b8ca5;
+  --bg: #111317;
+  --card: #191c22;
+  --card-soft: #1e2229;
+  --border: #292e36;
+  --border-strong: #363c46;
+  --ink: #eef0f3;
+  --ink-soft: #c3c8cf;
+  --muted: #8f96a0;
+  --faint: #6f7680;
+  --neutral: #aab0b8;
+  --neutral-bg: #1e2229;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.55);
 }
 * {
@@ -1318,6 +1529,185 @@ dialog h3 {
     transform: translateY(0);
     opacity: 1;
   }
+}
+
+/* ===================== Apparence (Paramètres ▸ Mon compte) ===================== */
+.apparence-groupe + .apparence-groupe {
+  margin-top: 20px;
+}
+.apparence-titre {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+/* Radios masquées mais focalisables : le libellé entier est la cible. */
+.choix-mode input,
+.palette-carte input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.choix-mode {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--card-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+}
+.choix-mode label {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--pill);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.choix-mode label:hover {
+  color: var(--ink);
+}
+.choix-mode label:has(input:checked) {
+  background: var(--card);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+.choix-mode label:has(input:focus-visible),
+.palette-carte:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.choix-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+}
+.palette-carte {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.palette-carte:hover {
+  border-color: var(--border-strong);
+}
+.palette-carte:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* Mini-maquette du portail : porte data-palette, donc ses jetons sont ceux de SA palette. */
+.palette-apercu {
+  display: flex;
+  height: 84px;
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.pa-menu {
+  width: 32%;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pa-logo {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+  margin-bottom: 3px;
+}
+.pa-lien {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-strong);
+}
+.pa-lien.actif {
+  height: 8px;
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.pa-page {
+  flex: 1;
+  padding: 8px;
+  display: flex;
+}
+.pa-carte {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pa-ligne {
+  height: 5px;
+  width: 80%;
+  border-radius: 3px;
+  background: var(--ink);
+  opacity: 0.7;
+}
+.pa-ligne.court {
+  width: 50%;
+  background: var(--muted);
+  opacity: 1;
+}
+.pa-bouton {
+  margin-top: auto;
+  align-self: flex-end;
+  width: 46%;
+  height: 13px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+.palette-nom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.palette-nom small {
+  display: block;
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.palette-nom i {
+  margin-left: auto;
+  font-size: 17px;
+  color: var(--accent);
+  visibility: hidden;
+}
+.palette-carte:has(input:checked) .palette-nom i {
+  visibility: visible;
 }
 
 /* ===================== Responsive ===================== */
