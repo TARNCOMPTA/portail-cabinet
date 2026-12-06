@@ -1,10 +1,9 @@
 // Routes de la quarantaine (documents rejetés par la vérification d'appartenance) : liste,
 // tri automatique, réintégration, suppression ; documents en double entre clients.
 import { basename } from 'node:path';
-import { existsSync } from 'node:fs';
 import { listClients, documentsPourDoublons, deleteDocument } from '../db.js';
 import { resumerDoublons, regrouperDoublons, retirerCopies } from '../doublons.js';
-import { listerQuarantaine, cheminSur, reintegrer, supprimerQuarantaine, supprimerLot } from '../quarantaine.js';
+import { listerQuarantaine, cheminSur, documentSur, reintegrer, supprimerQuarantaine, supprimerLot } from '../quarantaine.js';
 import { indexerPortefeuille, analyserEntree } from '../quarantaine-tri.js';
 import * as carpimko from '../carpimko-db.js';
 import * as carmf from '../carmf-db.js';
@@ -226,8 +225,8 @@ export function installerQuarantaine(app) {
 
   // Sert le PDF pour verification visuelle (chemin verrouille dans le dossier de quarantaine).
   app.get('/api/quarantaine/file', (req, res) => {
-    const p = cheminSur(String(req.query.id || ''));
-    if (!p || !existsSync(p) || p.endsWith('.json')) return res.status(404).json({ error: 'Document introuvable.' });
+    const p = documentSur(String(req.query.id || ''));
+    if (!p) return res.status(404).json({ error: 'Document introuvable.' });
     envoyerFichierSite(res, p);
   });
   app.get('/api/doublons', (req, res) => {
@@ -279,6 +278,7 @@ export function installerQuarantaine(app) {
 
   app.delete('/api/quarantaine', (req, res) => {
     const id = String(req.body?.id || req.query.id || '');
+    if (!id) return res.status(400).json({ error: 'Aucun document indiqué.' });
     const r = supprimerQuarantaine(id);
     if (!r.ok) return res.status(400).json({ error: r.error });
     tri.verdicts.delete(id);
