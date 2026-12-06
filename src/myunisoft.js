@@ -27,6 +27,21 @@ export function enregistrerMyunisoft({ base_url, token, secret_tiers, effacer } 
   if (typeof base_url === 'string') {
     const b = base_url.trim();
     if (b && !/^https:\/\/[^\s/]+/i.test(b)) throw new Error("L'URL de l'API doit commencer par https://");
+    // Nouvel hôte : le jeton et le secret enregistrés ne le suivent PAS (il faut les
+    // ressaisir). Sinon changer l'URL suffisait à faire envoyer les secrets MyUnisoft du
+    // cabinet à un serveur quelconque au premier appel.
+    const hote = (u) => {
+      try {
+        return new URL(u).host.toLowerCase();
+      } catch {
+        return '';
+      }
+    };
+    const avant = getSetting('myunisoft_base_url', '') || BASE_PAR_DEFAUT;
+    if (hote(b || BASE_PAR_DEFAUT) !== hote(avant)) {
+      if (!(typeof token === 'string' && token.trim())) setSetting('myunisoft_token_enc', '');
+      if (!(typeof secret_tiers === 'string' && secret_tiers.trim())) setSetting('myunisoft_secret_tiers_enc', '');
+    }
     setSetting('myunisoft_base_url', b);
   }
   if (typeof token === 'string' && token.trim()) setSetting('myunisoft_token_enc', encrypt(token.trim()));

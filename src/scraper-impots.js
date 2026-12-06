@@ -713,7 +713,7 @@ export async function recupererMessagerie(page, context, client, clientDir, navT
         } else {
           if (!texte) {
             // Diagnostic : capture de l'ecran pour comprendre l'affichage de ce type de message.
-            await gaia.screenshot({ path: resolve(dir, `_diag_msg_${e.num}.png`), fullPage: true }).catch(() => {});
+            await gaia.screenshot({ path: resolve(dir, `_diag_msg_${sanitize(String(e.num))}.png`), fullPage: true }).catch(() => {});
           }
           // Filet de securite : MEME sans texte extrait, on enregistre le message (sinon
           // il n'apparait pas dans l'onglet Messages alors que ses PJ sont recuperees).
@@ -737,7 +737,8 @@ export async function recupererMessagerie(page, context, client, clientDir, navT
         const pjConnues = listDocuments(client.id)
           .filter((d) => String(d.eventid || '').startsWith(`${eid}_PJ`))
           .map((d) => basename(String(d.fichier || '')));
-        const prefixeDate = `${(e.date || '').replace(/\//g, '-')}_`;
+        // Date lue sur le site : nettoyee comme un nom de fichier (pas de « \ » ni « .. »).
+        const prefixeDate = `${sanitize((e.date || '').replace(/\//g, '-'))}_`;
         // PJ de CET echange deja en quarantaine, par NOM de fichier (manifestes) : jamais
         // retelechargees. Pas par rang : une reponse ajoutee a l'echange decale les rangs
         // (l'attestation prenait le rang d'une PJ en quarantaine et n'etait jamais telechargee).
@@ -963,7 +964,7 @@ export async function telechargerTvaDeclarations(page, client, clientDir, siren,
     //    l'entree « déclarations TVA » (#menuForm:tva_declarations -> declarations_tva.xhtml
     //    ?emetteur=ADELIE_2&num_ocfi=<dossier>) et on y va directement (le num_ocfi varie par
     //    client -> impossible a figer, on le recupere sur la page).
-    log(`TVA : page compte fiscal = ${cf.url()}`);
+    log(`TVA : page compte fiscal = ${cf.url().split('?')[0]}`); // sans le jeton de session de l'URL
     const lienDecl = cf.locator('a#menu_form\\:tva_declarations, a[id$="tva_declarations"]').first();
     if (!(await lienDecl.count().catch(() => 0))) {
       // Sur ADELIE mais pas d'entree TVA = dossier non assujetti (asso, SCI a l'IR...) : cas normal.
@@ -983,7 +984,7 @@ export async function telechargerTvaDeclarations(page, client, clientDir, siren,
     }
     await cf.goto(new URL(hrefDecl, cf.url()).href, { waitUntil: 'domcontentloaded' }).catch(() => {});
     await cf.waitForTimeout(2500);
-    log(`TVA : page déclarations = ${cf.url()}`);
+    log(`TVA : page déclarations = ${cf.url().split('?')[0]}`);
     await dumpDiag(cf, clientDir, 'tva_declarations');
     // 4. Telechargement du tableau des declarations (sur declarations_tva.xhtml).
     const clic = cliquerParTexte(cf, [/télécharger le tableau/i, /telecharger le tableau/i, /exporter le tableau/i, /exporter/i, /télécharger/i]);

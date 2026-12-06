@@ -42,7 +42,17 @@ const ATTENTE_CODE_MS = Number(process.env.IR_ATTENTE_CODE_MS || 10 * 60 * 1000)
 // Hote de la page de connexion (IdP) et domaine des pages de l'espace : surchargeables
 // pour les tests contre un site factice local.
 const HOTE_IDP = process.env.IR_HOTE_IDP || 'cfspart-idp.impots.gouv.fr';
-const DOMAINE = new RegExp(process.env.IR_DOMAINE || 'impots\\.gouv\\.fr');
+const DOMAINE = new RegExp(process.env.IR_DOMAINE || '(^|\\.)impots\\.gouv\\.fr$');
+// Lien du site des impots ? Teste sur le NOM D'HOTE (pas sur l'URL entiere : un lien
+// « http://169.254.169.254/…?impots.gouv.fr » passait, et le robot le telechargeait).
+const lienDuSite = (href) => {
+  try {
+    const u = new URL(href);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && DOMAINE.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
 export const NOM_DIAGNOSTIC = '_diagnostic_ir.json';
 
 // ---- Appareil memorise (etat du navigateur : cookies « se souvenir de moi ») ----------
@@ -345,10 +355,10 @@ export async function scrapeClient(client, opts = {}) {
     // Pages a explorer : l'accueil puis les pages « Documents » qu'il propose.
     const accueil = await relever(page);
     diagnostic.pages.push(accueil);
-    const aVisiter = [...new Set((accueil.liens || []).filter((l) => MOTIF_PAGE_DOCS.test(l.texte) && DOMAINE.test(l.href)).map((l) => l.href))].slice(0, 4);
+    const aVisiter = [...new Set((accueil.liens || []).filter((l) => MOTIF_PAGE_DOCS.test(l.texte) && lienDuSite(l.href)).map((l) => l.href))].slice(0, 4);
     const candidats = new Map(); // href -> texte
     const noter = (rel) => {
-      for (const l of rel.liens || []) if (DOMAINE.test(l.href) && (estLienFichier(l) || MOTIF_DOC.test(l.texte))) candidats.set(l.href, l.texte);
+      for (const l of rel.liens || []) if (lienDuSite(l.href) && (estLienFichier(l) || MOTIF_DOC.test(l.texte))) candidats.set(l.href, l.texte);
     };
     noter(accueil);
     for (const url of aVisiter) {

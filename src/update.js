@@ -70,11 +70,29 @@ export async function verifierMaj() {
   }
 }
 
+/**
+ * L'archive doit venir du MEME dossier que le manifeste (meme depot, meme branche) : un
+ * manifeste modifie ne peut pas faire telecharger et installer du code venu d'ailleurs.
+ * (L'empreinte SHA-256 du manifeste ne protege pas de ce cas : elle est fournie avec l'URL.)
+ */
+export function urlArchiveAutorisee(url, manifeste = MANIFEST_URL) {
+  const dossier = manifeste.slice(0, manifeste.lastIndexOf('/') + 1);
+  let href;
+  try {
+    href = new URL(String(url), manifeste).href;
+  } catch {
+    href = '';
+  }
+  if (!href || !href.startsWith(dossier)) throw new Error('Archive hors du depot de mise a jour - maj annulee.');
+  return href;
+}
+
 export async function appliquerMaj(onLog = () => {}) {
   const etat = await verifierMaj();
   if (!etat.updateAvailable || !etat.url) throw new Error('Aucune mise a jour disponible.');
+  const url = urlArchiveAutorisee(etat.url);
   onLog(`Telechargement de la version ${etat.latest}...`);
-  const res = await fetch(etat.url, { cache: 'no-store' });
+  const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Telechargement echoue (HTTP ${res.status}).`);
   const buf = Buffer.from(await res.arrayBuffer());
 

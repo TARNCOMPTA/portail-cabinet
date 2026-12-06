@@ -3,7 +3,7 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { pipeline } from 'node:stream';
 import { fluxZip, entreesZip } from './src/zip-flux.js';
-import { dirname, resolve, basename, sep } from 'node:path';
+import { dirname, resolve, basename, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, statSync, readFileSync } from 'node:fs';
 import {
@@ -75,7 +75,7 @@ import * as fusions from './src/fusions-db.js';
 import * as planif from './src/planif-db.js';
 import { rythme } from './src/rythme.js';
 import { verifierMaj, appliquerMaj, versionLocale } from './src/update.js';
-import { installAuthRoutes, requireAuth, requireAdmin, requireSessionHumaine, hashPassword, verifyPassword, apiKeyDefinie } from './src/auth.js';
+import { installAuthRoutes, requireAuth, requireAdmin, requireSessionHumaine, hashPassword, verifierIdentifiants, apiKeyDefinie } from './src/auth.js';
 import { installOAuth, requireAccesMcp, baseUrl, CALLBACK_HOSTE } from './src/oauth.js';
 import { installMcp } from './src/mcp-http.js';
 import * as captchaRelais from './src/captcha-relais.js';
@@ -129,6 +129,26 @@ app.use((req, res, next) => bannissementIp.porte(req, res, next));
 const jsonStandard = express.json();
 const jsonZip = express.json({ limit: '5mb' });
 app.use((req, res, next) => (req.path.startsWith('/api/documents/zip') ? next() : jsonStandard(req, res, next)));
+// Anti-CSRF : une requête qui MODIFIE (POST, PUT, PATCH, DELETE) l'API doit venir d'une page
+// du portail lui-même. Le navigateur dit d'où vient la requête (Sec-Fetch-Site, à défaut
+// Origin). SameSite=Lax seul laissait passer un formulaire posté depuis un autre
+// sous-domaine du cabinet (même « site ») : lancement de récupérations, mise à jour,
+// révocation de clés… Les logiciels connectés (clé API, n8n, MCP) n'envoient pas ces
+// en-têtes de navigateur : ils ne sont pas concernés.
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  const refus = () => res.status(403).json({ error: 'Requête venue d’un autre site refusée.' });
+  const site = req.get('sec-fetch-site');
+  if (site) return site === 'same-origin' || site === 'none' ? next() : refus();
+  const origine = req.get('origin');
+  if (!origine) return next();
+  try {
+    if (new URL(origine).host === req.get('host')) return next();
+  } catch {
+    /* Origin illisible (« null »…) : refus */
+  }
+  return refus();
+});
 
 // --- Marque blanche : nom du cabinet configurable (Paramètres ▸ Collaborateurs) ---
 const nomCabinet = () => (getSetting('nom_cabinet', '') || 'Portail Cabinet').trim();
@@ -188,6 +208,20 @@ app.get('/dl/:token', (req, res) => {
 // --- Porte d'authentification : tout le reste exige une session valide ---
 purgerSessionsExpirees();
 app.use(requireAuth);
+// Dossier d'enregistrement propre à un client (champ « dossier ») : chemin LIBRE sur le
+// disque du serveur, utilisé tel quel par les robots. Réservé aux administrateurs : un
+// collaborateur (ou une clé « collaborateur ») pouvait sinon faire écrire les documents d'un
+// client n'importe où — y compris dans un dossier servi sans authentification. L'interface
+// ne propose pas ce champ ; il reste ouvert aux administrateurs par l'API.
+// (Test du chemin DANS le middleware : app.use(/regex/) d'Express 4 ne reconnaît pas
+// /api/clients/:id.)
+app.use((req, res, next) => {
+  if (req.user?.role !== 'admin' && /^\/api\/(?:[a-z]+\/)?clients(?:\/|$)/.test(req.path) && req.body && typeof req.body === 'object') {
+    delete req.body.dossier;
+    if (Array.isArray(req.body.clients)) for (const c of req.body.clients) if (c && typeof c === 'object') delete c.dossier;
+  }
+  next();
+});
 
 // --- Statique protege (index.html, app.js, ...) ---
 app.use(express.static(PUBLIC_DIR));
@@ -379,7 +413,16 @@ async function envoyerWebhook(evenement, data) {
 }
 
 // ---- Utilisateurs (collaborateurs) ----------------------------------------
-app.get('/api/me', (req, res) => res.json({ user: req.user }));
+// /api/me sert aussi de porte à la vue du navigateur du serveur (noVNC) : Caddy l'interroge
+// (forward_auth, avec l'en-tête X-Forwarded-Method) avant d'ouvrir /vnc/. Cette vue donne le
+// clavier et la souris du robot, sur des pages où les mots de passe du cabinet sont saisis :
+// une personne connectée au portail seulement, jamais une clé API (une clé en lecture seule
+// passait jusqu'ici).
+app.get('/api/me', (req, res) => {
+  if (req.get('x-forwarded-method') && req.user.viaApiKey)
+    return res.status(403).json({ error: 'Vue du navigateur du serveur réservée à une session ouverte dans le portail.' });
+  res.json({ user: req.user });
+});
 
 app.post('/api/me/password', (req, res) => {
   const np = String(req.body?.nouveau || '');
@@ -389,17 +432,30 @@ app.post('/api/me/password', (req, res) => {
   // changer le mot de passe sans connaitre l'ancien — donc de verrouiller le compte
   // legitime. L'acces par cle API (viaApiKey) n'a pas de mot de passe : on le refuse ici.
   if (req.user.viaApiKey) return res.status(403).json({ error: 'Changement de mot de passe indisponible via clé API.' });
-  const actuel = String(req.body?.actuel || '');
-  const u = getUserByEmail(req.user.email);
-  if (!u || !verifyPassword(actuel, u.password_hash)) return res.status(403).json({ error: 'Mot de passe actuel incorrect.' });
+  // Tentatives comptées comme une connexion (blocage puis bannissement de l'IP) : une session
+  // détournée ne peut pas deviner le mot de passe actuel à volonté.
+  const v = verifierIdentifiants(req, req.user.email, String(req.body?.actuel || ''));
+  if (v.bloque) return res.status(429).json({ error: 'Trop de tentatives. Réessaie dans 15 minutes.' });
+  if (!v.user || v.user.id !== req.user.id) return res.status(403).json({ error: 'Mot de passe actuel incorrect.' });
   updateUserPassword(req.user.id, hashPassword(np));
-  deleteUserSessions(req.user.id);
+  couperAcces(req.user.id);
   res.json({ ok: true });
 });
 
-app.get('/api/users', requireAdmin, (req, res) => res.json(listUsers()));
+// Mot de passe changé, compte désactivé, supprimé ou rétrogradé : on ferme les sessions ET
+// les connecteurs (jetons OAuth : Claude, ChatGPT…). Sans ça, un mot de passe volé puis
+// changé laissait au voleur un connecteur renouvelable indéfiniment.
+function couperAcces(userId) {
+  deleteUserSessions(userId);
+  oauthDb.revoquerJetonsUtilisateur(userId);
+}
 
-app.post('/api/users', requireAdmin, (req, res) => {
+// Gestion des comptes : administrateur connecté au portail, jamais une clé API. Une clé admin
+// volée pouvait sinon créer un compte administrateur (ou changer le mot de passe du vrai
+// administrateur), s'y connecter, puis se fabriquer clés et connecteurs.
+app.get('/api/users', requireAdmin, requireSessionHumaine, (req, res) => res.json(listUsers()));
+
+app.post('/api/users', requireAdmin, requireSessionHumaine, (req, res) => {
   const email = String(req.body?.email || '')
     .trim()
     .toLowerCase();
@@ -412,31 +468,33 @@ app.post('/api/users', requireAdmin, (req, res) => {
   res.status(201).json(createUser({ email, nom, password_hash: hashPassword(pwd), role }));
 });
 
-app.put('/api/users/:id', requireAdmin, (req, res) => {
+app.put('/api/users/:id', requireAdmin, requireSessionHumaine, (req, res) => {
   const id = Number(req.params.id);
   const u = getUserById(id);
   if (!u) return res.status(404).json({ error: 'Utilisateur introuvable.' });
   if (typeof req.body?.role === 'string') {
     if (u.id === req.user.id && req.body.role !== 'admin') return res.status(400).json({ error: 'Tu ne peux pas retirer ton propre rôle admin.' });
-    setUserRole(id, req.body.role === 'admin' ? 'admin' : 'membre');
+    const role = req.body.role === 'admin' ? 'admin' : 'membre';
+    setUserRole(id, role);
+    if (u.role === 'admin' && role !== 'admin') oauthDb.revoquerJetonsUtilisateur(id);
   }
   if (typeof req.body?.actif === 'boolean') {
     if (u.id === req.user.id && !req.body.actif) return res.status(400).json({ error: 'Tu ne peux pas désactiver ton propre compte.' });
     setUserActif(id, req.body.actif);
-    if (!req.body.actif) deleteUserSessions(id);
+    if (!req.body.actif) couperAcces(id);
   }
   if (req.body?.password) {
     if (String(req.body.password).length < 8) return res.status(400).json({ error: 'Mot de passe trop court (8 caractères minimum).' });
     updateUserPassword(id, hashPassword(String(req.body.password)));
-    deleteUserSessions(id);
+    couperAcces(id);
   }
   res.json(getUserById(id));
 });
 
-app.delete('/api/users/:id', requireAdmin, (req, res) => {
+app.delete('/api/users/:id', requireAdmin, requireSessionHumaine, (req, res) => {
   const id = Number(req.params.id);
   if (id === req.user.id) return res.status(400).json({ error: 'Tu ne peux pas supprimer ton propre compte.' });
-  deleteUserSessions(id);
+  couperAcces(id);
   deleteUser(id);
   res.json({ ok: true });
 });
@@ -726,11 +784,22 @@ app.get('/api/clients/:id/documents', (req, res) => res.json(listDocuments(Numbe
 // Tous les documents (tous clients), pour l'onglet « Documents ».
 app.get('/api/documents', (req, res) => res.json(listAllDocuments()));
 
+// Fichiers venus des sites (pièces jointes de messagerie, avis…) : seuls les PDF, textes et
+// images s'affichent dans le navigateur ; tout le reste est TÉLÉCHARGÉ. Une pièce jointe
+// .html ou .svg déposée par un tiers dans la messagerie d'un client s'exécutait sinon comme
+// une page du portail, avec la session de la personne qui l'ouvrait.
+const AFFICHABLES = new Set(['.pdf', '.txt', '.png', '.jpg', '.jpeg', '.gif']);
+function envoyerFichierSite(res, chemin) {
+  if (AFFICHABLES.has(extname(chemin).toLowerCase())) return res.sendFile(chemin);
+  res.set('Content-Security-Policy', 'sandbox');
+  return res.download(chemin);
+}
+
 app.get('/api/documents/file', (req, res) => {
   const f = String(req.query.path || '');
   // Ne sert que des chemins correspondant a un document impots enregistre (anti-LFI).
   if (!f || !documentAvecChemin(f) || !existsSync(f)) return res.status(404).end();
-  res.sendFile(f);
+  envoyerFichierSite(res, f);
 });
 
 // ---- Messagerie impots (Mes echanges) : messages recuperes en .txt --------
@@ -997,7 +1066,7 @@ app.post('/api/quarantaine/appliquer', (req, res) => {
 app.get('/api/quarantaine/file', (req, res) => {
   const p = cheminSur(String(req.query.id || ''));
   if (!p || !existsSync(p) || p.endsWith('.json')) return res.status(404).json({ error: 'Document introuvable.' });
-  res.sendFile(p);
+  envoyerFichierSite(res, p);
 });
 
 // ---- Documents en double entre clients (impots, URSSAF) ----
@@ -1159,7 +1228,7 @@ app.get('/api/integration', requireAdmin, (req, res) =>
     cle_api_definie: apiKeyDefinie(),
   }),
 );
-app.post('/api/integration', requireAdmin, (req, res) => {
+app.post('/api/integration', requireAdmin, requireSessionHumaine, (req, res) => {
   if (typeof req.body?.webhook_url === 'string') setSetting('webhook_url', req.body.webhook_url.trim());
   if (typeof req.body?.webhook_secret === 'string' && req.body.webhook_secret !== '') setSetting('webhook_secret', req.body.webhook_secret.trim());
   if (req.body?.effacer_secret === true) setSetting('webhook_secret', '');
@@ -1171,7 +1240,9 @@ app.post('/api/integration/test', requireAdmin, async (req, res) => {
 
 // ---- Connexion API MyUnisoft (jeton chiffre, jamais renvoye) ----------------
 app.get('/api/myunisoft', requireAdmin, (req, res) => res.json(etatMyunisoft()));
-app.post('/api/myunisoft', requireAdmin, (req, res) => {
+// Ces réglages décident OÙ partent des secrets (jeton MyUnisoft, secret du webhook) :
+// administrateur connecté au portail, jamais une clé API.
+app.post('/api/myunisoft', requireAdmin, requireSessionHumaine, (req, res) => {
   try {
     res.json({ ok: true, ...enregistrerMyunisoft(req.body || {}) });
   } catch (e) {
@@ -1210,7 +1281,7 @@ app.post('/api/branding', requireAdmin, (req, res) => {
   res.json({ nom: nomCabinet(), initiales: initialesCabinet() });
 });
 app.get('/api/settings', (req, res) => res.json({ destinationFolder: getSetting('destination_folder', '') }));
-app.post('/api/settings', (req, res) => {
+app.post('/api/settings', requireAdmin, (req, res) => {
   if (typeof req.body?.destinationFolder === 'string') setSetting('destination_folder', req.body.destinationFolder.trim());
   res.json({ destinationFolder: getSetting('destination_folder', '') });
 });
@@ -1952,6 +2023,17 @@ if (HEARTBEAT_MIN > 0) {
   setInterval(battre, HEARTBEAT_MIN * 60000);
   setTimeout(battre, 30000); // premier battement 30 s apres le demarrage
 }
+
+// Dernier filet : une erreur non rattrapée (JSON mal formé, exception dans une route…) répond
+// en JSON, SANS la pile d'appels ni les chemins du serveur (la page d'erreur d'Express les
+// affiche hors NODE_ENV=production, y compris avant la connexion).
+// Express reconnaît un gestionnaire d'erreur à ses 4 paramètres (next inclus).
+app.use((err, req, res, next) => {
+  const status = Number(err?.status || err?.statusCode) || 500;
+  if (status >= 500) console.error('  [erreur]', req.method, req.path, err?.message || err);
+  if (res.headersSent) return res.end();
+  res.status(status).json({ error: status >= 500 ? 'Erreur interne du serveur.' : err?.expose && err?.message ? err.message : 'Requête invalide.' });
+});
 
 const PORT = Number(process.env.PORT || 3003);
 

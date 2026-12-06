@@ -337,7 +337,7 @@ export async function connecterCabinet(page, cabinet, navTimeout, log) {
       }
       const shot = resolve(dbg, `dashboard_${Date.now()}.png`);
       await page.screenshot({ path: shot, fullPage: true });
-      log(`Tableau de bord introuvable (${page.url()}) — capture : ${shot}`);
+      log(`Tableau de bord introuvable (${page.url().split('?')[0]}) — capture : ${shot}`);
     } catch {
       /* ignore */
     }

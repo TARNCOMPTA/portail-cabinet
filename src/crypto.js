@@ -2,7 +2,7 @@
 // La cle est generee automatiquement au premier lancement et stockee dans data/secret.key
 // (jamais commitee). Pas de configuration manuelle requise.
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,7 @@ const TEMOIN = 'portail-cabinet/cle-ok';
 function getKey() {
   mkdirSync(DATA_DIR, { recursive: true });
   if (!existsSync(KEY_FILE)) {
-    writeFileSync(KEY_FILE, randomBytes(32).toString('hex'), 'utf8');
+    writeFileSync(KEY_FILE, randomBytes(32).toString('hex'), { encoding: 'utf8', mode: 0o600 });
   }
   return Buffer.from(readFileSync(KEY_FILE, 'utf8').trim(), 'hex');
 }
@@ -34,7 +34,9 @@ export function decrypt(stored) {
   try {
     const [ivH, tagH, dataH] = String(stored).split(':');
     const key = getKey();
-    const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(ivH, 'hex'));
+    // Tag de 16 octets exigé : Node accepte sinon un tag tronqué (4 octets), bien plus
+    // facile à forger.
+    const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(ivH, 'hex'), { authTagLength: 16 });
     decipher.setAuthTag(Buffer.from(tagH, 'hex'));
     return Buffer.concat([decipher.update(Buffer.from(dataH, 'hex')), decipher.final()]).toString('utf8');
   } catch {
@@ -55,6 +57,13 @@ export function decrypt(stored) {
  */
 export function verifierCle() {
   getKey();
+  // La cle ne doit etre lisible que par le compte qui fait tourner le portail (elle etait
+  // creee lisible par tous : 0644). Sans effet notable sous Windows.
+  try {
+    chmodSync(KEY_FILE, 0o600);
+  } catch {
+    /* systeme de fichiers sans droits Unix */
+  }
   if (!existsSync(CHECK_FILE)) {
     writeFileSync(CHECK_FILE, encrypt(TEMOIN), 'utf8');
     return { ok: true, initialise: true };
