@@ -335,6 +335,16 @@ db.exec(`
   );
 `);
 
+// Migration : apparence choisie par le collaborateur (JSON { theme, palette }, voir
+// src/apparence.js ; NULL = jamais choisie, le navigateur garde son propre réglage).
+{
+  const cols = db
+    .prepare('PRAGMA table_info(users)')
+    .all()
+    .map((c) => c.name);
+  if (!cols.includes('apparence')) db.exec('ALTER TABLE users ADD COLUMN apparence TEXT');
+}
+
 export function countUsers() {
   return db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
 }
@@ -368,6 +378,18 @@ export function setUserActif(id, actif) {
 }
 export function setUserRole(id, role) {
   db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+}
+/** Apparence enregistrée ({ theme, palette }) ou null. Non validée ici : voir src/apparence.js. */
+export function getUserApparence(id) {
+  const r = db.prepare('SELECT apparence FROM users WHERE id = ?').get(id);
+  try {
+    return r?.apparence ? JSON.parse(r.apparence) : null;
+  } catch {
+    return null;
+  }
+}
+export function setUserApparence(id, apparence) {
+  db.prepare('UPDATE users SET apparence = ? WHERE id = ?').run(apparence ? JSON.stringify(apparence) : null, id);
 }
 export function deleteUser(id) {
   db.prepare('DELETE FROM users WHERE id = ?').run(id);

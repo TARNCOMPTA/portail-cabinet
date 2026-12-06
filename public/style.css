@@ -456,14 +456,27 @@ body {
   font-size: 13px;
   flex: 0 0 36px;
 }
-.userbox .u-name {
-  font-weight: 600;
-  font-size: 13.5px;
-  line-height: 1.1;
-  max-width: 130px;
+/* Bloc nom + rôle : prend la place libre et rétrécit avant le bouton « Quitter ». Le nom
+   doit être en display:block, sinon la coupure « … » ne s'applique pas (un élément en ligne
+   ignore largeur et débordement) et une adresse longue passait sous le bouton. */
+.userbox .u-texte {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.userbox .btn {
+  flex: none;
+}
+.userbox .u-name,
+.userbox .u-role {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.userbox .u-name {
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.2;
 }
 .userbox .u-role {
   font-size: 11.5px;

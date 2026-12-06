@@ -11,6 +11,7 @@ import { verifierEtClasser } from '../src/validation-pdf.js';
 import {
   listerQuarantaine,
   cheminSur,
+  documentSur,
   reintegrer,
   supprimerQuarantaine,
   supprimerLot,
@@ -125,6 +126,21 @@ test('supprimer retire le document et son manifeste', async () => {
   assert.ok(!existsSync(p));
   assert.ok(!existsSync(`${p}.json`));
   assert.equal(supprimerQuarantaine(entree.id).ok, false, 'seconde suppression refusée proprement');
+});
+
+test("supprimer/réintégrer refusent proprement ce qui n'est pas un document (vide, dossier, manifeste)", async () => {
+  await mettreEnQuarantaine('garde.pdf', { libelle: 'G', dateDoc: '2026' });
+  const entree = listerQuarantaine().find((q) => q.fichier === 'garde.pdf');
+  const p = cheminSur(entree.id);
+  const dossier = entree.id.split('/').slice(0, -1).join('/');
+  for (const id of ['', '.', dossier, `${entree.id}.json`, '../escape.pdf']) {
+    assert.equal(documentSur(id), null, `documentSur(${JSON.stringify(id)})`);
+    assert.deepEqual(supprimerQuarantaine(id), { ok: false, error: 'Document introuvable.' }, `supprimer ${JSON.stringify(id)}`);
+    assert.equal(reintegrer(id).ok, false, `réintégrer ${JSON.stringify(id)}`);
+  }
+  assert.ok(existsSync(p) && existsSync(`${p}.json`), 'le document et son manifeste sont intacts');
+  assert.equal(documentSur(entree.id), p);
+  assert.equal(supprimerQuarantaine(entree.id).ok, true);
 });
 
 test('supprimerLot vide un lot et retire les dossiers devenus vides', async () => {
