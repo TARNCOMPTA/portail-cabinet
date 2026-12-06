@@ -1,6 +1,6 @@
 {
-  "version": "1.13.35",
-  "notes": "Audit-de-securite-acces-noVNC-connecteurs-pieces-jointes-dependances",
+  "version": "1.13.36",
+  "notes": "Refactorisation-server.js-decoupe-en-modules-de-routes-sans-changement-de-comportement",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "0af5b3b616dbbbc47c1376cd4eca368be03ca2a977ed00da440a491924c3b958"
+  "sha256": "5e72120f7ee50d575dee30a4ae2a1d79c1d9253301dc57489e39929e72a2ba74"
 }
