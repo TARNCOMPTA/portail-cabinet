@@ -1356,10 +1356,7 @@ function hrefDoc(source, d) {
   const s = SOURCES.find((x) => x.label === source);
   return s ? s.hrefDoc(d) : '#';
 }
-// Clients de toutes les sources, regroupés par nom (ou par fusion manuelle) : un groupe =
-// un client réel, avec ses fiches (refs) dans chaque source. `source` = libellé (clé des
-// fusions), `src` = clé technique (impots, urssaf…). Partagé avec l'onglet Pièces clients.
-async function clientsUnifies() {
+async function chargerParClient() {
   let listes = SOURCES.map(() => []);
   let fus = [];
   try {
@@ -1371,7 +1368,7 @@ async function clientsUnifies() {
   }
   const units = [];
   SOURCES.forEach((s, i) => {
-    for (const c of listes[i]) units.push({ source: s.label, src: s.key, id: c.id, nom: c.nom, ident: c[s.cleId] || '', nb: c.nb_docs || 0 });
+    for (const c of listes[i]) units.push({ source: s.label, id: c.id, nom: c.nom, ident: c[s.cleId] || '', nb: c.nb_docs || 0 });
   });
   // Une fusion manuelle prime sur le regroupement par nom.
   const fusionDe = new Map();
@@ -1382,14 +1379,10 @@ async function clientsUnifies() {
     const key = f ? `fusion:${f.id}` : `nom:${norm(u.nom)}`;
     if (!groups.has(key)) groups.set(key, { nom: f ? f.nom : u.nom, key, fusionId: f ? f.id : null, refs: [], nbDocs: 0, sources: new Set() });
     const g = groups.get(key);
-    g.refs.push({ source: u.source, src: u.src, id: u.id, ident: u.ident, nom: u.nom });
+    g.refs.push({ source: u.source, id: u.id, ident: u.ident, nom: u.nom });
     g.nbDocs += u.nb;
     g.sources.add(u.source);
   }
-  return groups;
-}
-async function chargerParClient() {
-  const groups = await clientsUnifies();
   pcClients = [...groups.values()].sort((a, b) => a.nom.localeCompare(b.nom));
   const navc = document.getElementById('nav-parclient-count');
   if (navc) navc.textContent = pcClients.length || '';
@@ -1426,7 +1419,6 @@ function rendreParClient() {
       <td>${c.nbDocs}</td>
       <td><span class="row-actions">
         <button class="btn small primary" data-pc="${esc(c.key)}">Documents</button>
-        <button class="btn small" data-pc-pieces="${esc(c.key)}" title="RIB, pièce d'identité, Kbis… de ce client">Pièces</button>
         ${c.fusionId ? `<button class="btn small" data-pc-sep="${c.fusionId}">Séparer</button>` : ''}
       </span></td>
     </tr>`,
@@ -1478,8 +1470,6 @@ async function voirDocsClient(key) {
 $('#table-par-client')?.addEventListener('click', (e) => {
   const doc = e.target.closest('button[data-pc]');
   if (doc) return voirDocsClient(doc.dataset.pc);
-  const pieces = e.target.closest('button[data-pc-pieces]');
-  if (pieces) return ouvrirPiecesClient(pieces.dataset.pcPieces); // pieces-ui.js
   const sep = e.target.closest('button[data-pc-sep]');
   if (sep) {
     if (!confirm('Séparer ce client fusionné en fiches distinctes ?')) return;
@@ -1535,7 +1525,6 @@ function activerOnglet(nom) {
   if (nom === 'messages') chargerMessages();
   if (nom === 'documents') chargerDocuments();
   if (nom === 'quarantaine') chargerQuarantaine();
-  if (nom === 'pieces' && typeof chargerPieces === 'function') chargerPieces(); // pieces-ui.js
 }
 document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => activerOnglet(b.dataset.tab)));
 activerOnglet('dashboard');

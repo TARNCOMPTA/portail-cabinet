@@ -44,9 +44,7 @@ function dateDos(d) {
 
 /**
  * Archive ZIP en flux.
- * @param {{nom:string, fichier?:string, lire?:() => Buffer, date?:Date}[]} entrees  nom dans l'archive
- *   (chemin « Client/fichier.pdf ») + fichier sur disque, OU `lire` qui fournit le contenu en
- *   mémoire (pièces chiffrées, déchiffrées une à une au moment de les écrire)
+ * @param {{nom:string, fichier:string}[]} entrees  nom dans l'archive (chemin « Client/fichier.pdf ») + fichier sur disque
  * @param {{forcerZip64?:boolean}} [opts]  forcerZip64 : ecrit les structures ZIP64 meme si inutiles (tests)
  * @returns {Readable}
  * Un fichier disparu entre-temps est saute ; une erreur de lecture en cours de fichier
@@ -57,24 +55,15 @@ export function fluxZip(entrees, { forcerZip64 = false } = {}) {
     let position = 0; // octets deja emis (Number : exact jusqu'a 9 Po)
     const central = [];
     for (const e of entrees) {
-      let st = null;
-      let memoire = null;
-      if (e.lire) {
-        try {
-          memoire = e.lire();
-        } catch {
-          continue; // supprime ou illisible depuis la preparation
-        }
-      } else {
-        try {
-          st = statSync(e.fichier);
-        } catch {
-          continue; // supprime depuis la preparation
-        }
-        if (!st.isFile()) continue;
+      let st;
+      try {
+        st = statSync(e.fichier);
+      } catch {
+        continue; // supprime depuis la preparation
       }
+      if (!st.isFile()) continue;
       const nom = Buffer.from(String(e.nom), 'utf8');
-      const { heure, jour } = dateDos(e.date || st?.mtime || new Date());
+      const { heure, jour } = dateDos(st.mtime);
       const debut = position;
       // En-tete local : CRC et tailles a 0, donnes par le descripteur qui suit les donnees
       // (bit 3) ; noms en UTF-8 (bit 11).
@@ -91,7 +80,7 @@ export function fluxZip(entrees, { forcerZip64 = false } = {}) {
       position += 30 + nom.length;
       let crc = 0;
       let taille = 0;
-      for await (const morceau of memoire ? [memoire] : createReadStream(e.fichier)) {
+      for await (const morceau of createReadStream(e.fichier)) {
         crc = crc32(morceau, crc);
         taille += morceau.length;
         yield morceau;

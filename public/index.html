@@ -48,9 +48,6 @@
         <button type="button" class="tab-btn nav-item" data-tab="par-client">
           <i class="ph ph-user-list"></i> Clients <span class="nav-tag count" id="nav-parclient-count"></span>
         </button>
-        <button type="button" class="tab-btn nav-item" data-tab="pieces" title="RIB, pièces d'identité, cartes Vitale, Kbis, statuts, documents fiscaux…">
-          <i class="ph ph-identification-card"></i> Pièces clients <span class="nav-tag count" id="nav-pieces-count"></span>
-        </button>
         <button type="button" class="tab-btn nav-item" data-tab="quarantaine">
           <i class="ph ph-shield-warning"></i> Quarantaine <span class="nav-tag count" id="nav-quarantaine-count"></span>
         </button>
@@ -1311,122 +1308,6 @@
           </section>
         </div>
 
-        <!-- ===================== Pièces clients ===================== -->
-        <div class="tab-pane" id="tab-pieces" hidden>
-          <div class="page-head">
-            <div>
-              <h1>Pièces clients</h1>
-              <p>
-                RIB, pièces d'identité, cartes Vitale, Kbis, statuts, documents fiscaux… rangés par client et <strong>chiffrés</strong> sur le serveur. Le
-                dossier d'un client montre aussi ce que les robots ont récupéré pour lui.
-              </p>
-            </div>
-            <div class="row-actions">
-              <button type="button" class="btn" id="pi-nouveau-libre" title="Client qui n'a aucune fiche dans les robots (impôts, URSSAF, caisses)">
-                <i class="ph ph-user-plus"></i> Client sans robot
-              </button>
-            </div>
-          </div>
-
-          <section class="panel pi-choix">
-            <label class="pi-cherche">
-              <i class="ph ph-magnifying-glass"></i>
-              <input
-                type="search"
-                id="pi-recherche"
-                placeholder="Ouvrir un dossier client (nom, SIREN…)"
-                title="Nom du client, SIREN ou n° de dossier"
-                autocomplete="off"
-                role="combobox"
-                aria-expanded="false"
-                aria-controls="pi-suggestions"
-              />
-            </label>
-            <ul class="pi-suggestions" id="pi-suggestions" role="listbox" hidden></ul>
-          </section>
-
-          <section class="panel flush" id="pi-dossier" hidden>
-            <div class="panel-head pi-dossier-tete">
-              <div class="pi-dossier-titre">
-                <h2 id="pi-dossier-nom"></h2>
-                <div class="pi-dossier-sources" id="pi-dossier-sources"></div>
-              </div>
-              <div class="row-actions">
-                <button type="button" class="btn primary" id="pi-deposer"><i class="ph ph-upload-simple"></i> Déposer des pièces</button>
-                <button type="button" class="btn" id="pi-lien"><i class="ph ph-link-simple"></i> Lien de dépôt pour le client</button>
-                <a class="btn" id="pi-zip" href="#" title="Toutes les pièces du dossier, rangées par type"><i class="ph ph-download-simple"></i> ZIP</a>
-                <button type="button" class="btn ghost icon-btn" id="pi-fermer" aria-label="Fermer le dossier" title="Fermer le dossier">
-                  <i class="ph ph-x"></i>
-                </button>
-              </div>
-            </div>
-            <div class="pi-types" id="pi-types"></div>
-            <div class="pi-robots">
-              <h3><i class="ph ph-robot"></i> Récupérés par les robots</h3>
-              <table id="table-pi-robots">
-                <thead>
-                  <tr>
-                    <th data-carte="masquer">Année</th>
-                    <th>Source</th>
-                    <th data-carte="titre">Document</th>
-                    <th>Date</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-              <p class="vide" id="pi-robots-vide" hidden>Aucun document récupéré par les robots pour ce client.</p>
-            </div>
-          </section>
-
-          <section class="panel flush">
-            <div class="panel-head"><h2>Toutes les pièces</h2></div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="pi-filtre" placeholder="🔍 Filtrer (client, document)…" autocomplete="off" />
-              <select id="pi-filtre-type" title="Type de pièce">
-                <option value="">Tous les types</option>
-              </select>
-              <select id="pi-filtre-statut" title="État de la pièce">
-                <option value="">Tous les états</option>
-                <option value="a_classer">À classer (déposées par le client)</option>
-                <option value="alerte">Expirées ou à renouveler</option>
-              </select>
-            </div>
-            <table id="table-pieces">
-              <thead>
-                <tr>
-                  <th>Client</th>
-                  <th>Type</th>
-                  <th data-carte="titre">Document</th>
-                  <th>Date</th>
-                  <th>État</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" id="pi-vide" style="padding: 0 22px 16px" hidden>Aucune pièce pour l'instant : ouvre le dossier d'un client pour en déposer.</p>
-            <div class="pagination" id="pi-pagination" style="padding-bottom: 16px"></div>
-          </section>
-
-          <section class="panel flush" id="pi-liens-panel" hidden>
-            <div class="panel-head"><h2>Liens de dépôt envoyés</h2></div>
-            <table id="table-liens">
-              <thead>
-                <tr>
-                  <th data-carte="titre">Client</th>
-                  <th>Documents demandés</th>
-                  <th>Reçus</th>
-                  <th>Valable jusqu'au</th>
-                  <th>État</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </section>
-        </div>
-
         <!-- ===================== Paramètres ===================== -->
         <div class="tab-pane" id="tab-parametres" hidden>
           <div class="page-head">
@@ -2062,105 +1943,6 @@
       <div class="form-actions"><button class="btn" id="docs-fermer">Fermer</button></div>
     </dialog>
 
-    <!-- Pièces clients : dépôt / modification d'une pièce -->
-    <dialog id="dialog-piece" class="pi-dialog">
-      <form method="dialog" id="form-piece">
-        <h3 id="piece-titre">Déposer des pièces</h3>
-        <p class="aide" id="piece-client"></p>
-        <div class="form-grid">
-          <label
-            >Type de pièce
-            <select name="type" id="piece-type" required></select>
-          </label>
-          <label
-            >Libellé (facultatif)
-            <input name="libelle" maxlength="200" placeholder="ex. CNI recto-verso du gérant" />
-          </label>
-          <label
-            >Date du document
-            <input name="date_document" type="date" />
-          </label>
-          <label id="piece-expire-champ"
-            >Valable jusqu'au
-            <input name="expire_le" type="date" />
-          </label>
-          <div class="full pi-zone-champ" id="piece-zone-champ">
-            <label class="pi-zone" id="piece-zone">
-              <i class="ph ph-upload-simple"></i>
-              <strong>Choisir des fichiers</strong>
-              <span>ou les glisser ici · PDF, JPEG, PNG, WebP</span>
-              <input type="file" id="piece-fichiers" multiple accept="application/pdf,image/jpeg,image/png,image/webp" />
-            </label>
-            <ul class="pi-envois" id="piece-envois"></ul>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn" id="piece-annuler">Fermer</button>
-          <button type="submit" class="btn primary" id="piece-valider">Déposer</button>
-        </div>
-      </form>
-    </dialog>
-
-    <!-- Pièces clients : lien de dépôt à envoyer au client -->
-    <dialog id="dialog-lien" class="pi-dialog">
-      <form method="dialog" id="form-lien">
-        <h3>Lien de dépôt pour le client</h3>
-        <p class="aide" id="lien-client"></p>
-        <div id="lien-reglages">
-          <p class="pi-sous-titre">Documents à demander</p>
-          <div class="pi-cases" id="lien-types"></div>
-          <div class="form-grid" style="margin-top: 14px">
-            <label
-              >Lien valable
-              <select name="jours" id="lien-jours"></select>
-            </label>
-          </div>
-          <p class="aide" style="margin: 12px 0 0">
-            Le client ouvre le lien sans compte et ne peut que <strong>déposer</strong> : il ne voit ni le reste du dossier, ni les autres clients. Tu peux
-            désactiver le lien à tout moment.
-          </p>
-        </div>
-        <div id="lien-resultat" hidden>
-          <p class="pi-sous-titre">Lien à envoyer au client</p>
-          <div class="pi-lien-copie">
-            <input id="lien-url" readonly />
-            <button type="button" class="btn" id="lien-copier"><i class="ph ph-copy"></i> Copier</button>
-          </div>
-          <p class="aide" style="margin: 10px 0 0">
-            Ce lien n'est affiché <strong>qu'une fois</strong> (le portail n'en garde qu'une empreinte). Envoie-le par e-mail ou SMS ; les pièces déposées
-            arrivent « à classer » dans le dossier.
-          </p>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn" id="lien-annuler">Fermer</button>
-          <a class="btn" id="lien-mail" href="#" hidden><i class="ph ph-envelope-simple"></i> Préparer l'e-mail</a>
-          <button type="submit" class="btn primary" id="lien-creer"><i class="ph ph-link-simple"></i> Créer le lien</button>
-        </div>
-      </form>
-    </dialog>
-
-    <!-- Pièces clients : client sans robot -->
-    <dialog id="dialog-client-libre" class="pi-dialog">
-      <form method="dialog" id="form-client-libre">
-        <h3>Client sans robot</h3>
-        <p class="aide">Pour ranger les pièces d'un client qui n'a aucune fiche dans les robots (impôts, URSSAF, caisses).</p>
-        <div class="form-grid">
-          <label class="full"
-            >Nom du client
-            <input name="nom" maxlength="120" required placeholder="ex. SCI DES COTEAUX" />
-          </label>
-          <label class="full"
-            >SIREN ou SIRET (facultatif)
-            <input name="siren" inputmode="numeric" maxlength="20" />
-          </label>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn" id="client-libre-annuler">Annuler</button>
-          <button type="submit" class="btn primary">Créer le client</button>
-        </div>
-      </form>
-    </dialog>
-
     <div id="toast"></div>
     <script src="app.js"></script>
     <script src="shared-ui.js"></script>
@@ -2171,6 +1953,5 @@
     <script src="carcdsf.js"></script>
     <script src="carpv.js"></script>
     <script src="ir.js"></script>
-    <script src="pieces-ui.js"></script>
   </body>
 </html>
