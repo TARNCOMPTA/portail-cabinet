@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Dépôt de documents</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Page ouverte par le client (pas de compte, pas de préférence enregistrée) : on suit
+      // simplement le réglage clair/sombre de son appareil.
+      (function () {
+        var sombre = false;
+        try {
+          sombre = matchMedia('(prefers-color-scheme: dark)').matches;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', sombre ? 'dark' : 'light');
+      })();
+    </script>
+    <!-- Chemins absolus : la page est servie sous /depot/<jeton>. -->
+    <link rel="stylesheet" href="/vendor/hanken/hanken.css" />
+    <link rel="stylesheet" href="/vendor/phosphor/regular/style.css" />
+    <link rel="stylesheet" href="/vendor/phosphor/fill/style.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <style>
+      body {
+        display: block;
+      }
+      .depot-wrap {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        padding: 32px 16px 40px;
+      }
+      .depot-col {
+        width: 100%;
+        max-width: 560px;
+      }
+      .depot-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 4px 18px;
+      }
+      .depot-brand .logo-dot {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        flex: none;
+        background: var(--accent);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 16px;
+        letter-spacing: 0.5px;
+        box-shadow: var(--shadow-accent);
+      }
+      .depot-brand .brand-name {
+        font-weight: 800;
+        font-size: 17px;
+        letter-spacing: -0.2px;
+        line-height: 1.15;
+      }
+      .depot-brand .brand-sub {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .depot-card {
+        padding: 24px 24px 22px;
+        box-shadow: var(--shadow);
+        margin-bottom: 16px;
+      }
+      .depot-card h1 {
+        font-size: 20px;
+        margin: 0 0 6px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+      }
+      .depot-card h2 {
+        font-size: 14.5px;
+        margin: 0 0 12px;
+        font-weight: 800;
+      }
+      .depot-card .sub {
+        margin: 0;
+        color: var(--ink-soft);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .depot-expire {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .demandes {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .demandes li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .demandes li i {
+        font-size: 20px;
+        color: var(--faint);
+      }
+      .demandes li.recu i {
+        color: var(--ok);
+      }
+      .demandes li .etat {
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .demandes li.recu .etat {
+        color: var(--ok);
+      }
+      .champ {
+        display: block;
+        margin-bottom: 14px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .champ select {
+        width: 100%;
+        margin-top: 6px;
+        padding: 11px 13px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        font-size: 15px;
+        font-family: inherit;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      .zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+        padding: 26px 16px;
+        border: 2px dashed var(--border-strong);
+        border-radius: var(--radius);
+        background: var(--card-soft);
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .zone:hover,
+      .zone.survol {
+        border-color: var(--accent);
+        background: var(--accent-tint);
+      }
+      .zone i {
+        font-size: 34px;
+        color: var(--accent);
+      }
+      .zone strong {
+        font-size: 15px;
+      }
+      .zone span {
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+      .zone input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .envois {
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .envois li {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        font-size: 13.5px;
+      }
+      .envois li .nom {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .envois li .detail {
+        grid-column: 2 / 4;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .envois li .etat {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .envois li.ok .etat,
+      .envois li.ok > i {
+        color: var(--ok);
+      }
+      .envois li.err .etat,
+      .envois li.err > i,
+      .envois li.err .detail {
+        color: var(--err);
+      }
+      .barre {
+        grid-column: 1 / 4;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--border);
+        overflow: hidden;
+      }
+      .barre > div {
+        height: 100%;
+        width: 0;
+        background: var(--accent);
+        transition: width 0.2s;
+      }
+      .recus {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 6px;
+      }
+      .recus li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13.5px;
+        min-width: 0;
+      }
+      .recus li i {
+        color: var(--ok);
+        font-size: 18px;
+        flex: none;
+      }
+      .recus li .nom {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .recus li .type {
+        margin-left: auto;
+        flex: none;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .depot-note {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        margin: 4px 6px 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      .depot-note i {
+        font-size: 17px;
+        flex: none;
+        margin-top: 1px;
+      }
+      .depot-erreur {
+        text-align: center;
+        padding: 34px 24px;
+      }
+      .depot-erreur i {
+        font-size: 42px;
+        color: var(--err);
+      }
+      .depot-erreur p {
+        margin: 10px 0 0;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--ink-soft);
+      }
+      .chargement {
+        text-align: center;
+        color: var(--muted);
+        padding: 40px 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 480px) {
+        .depot-wrap {
+          padding-top: 20px;
+        }
+        .depot-card {
+          padding: 20px 18px 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="depot-wrap">
+      <div class="depot-col">
+        <div class="depot-brand">
+          <div class="logo-dot" id="brand-initiales">PC</div>
+          <div>
+            <div class="brand-name" id="brand-nom">Cabinet</div>
+            <div class="brand-sub">Dépôt sécurisé de documents</div>
+          </div>
+        </div>
+
+        <p class="chargement" id="chargement">Chargement…</p>
+
+        <div class="panel depot-card depot-erreur" id="erreur" hidden>
+          <i class="ph ph-link-break"></i>
+          <p id="erreur-texte"></p>
+        </div>
+
+        <div id="contenu" hidden>
+          <div class="panel depot-card">
+            <h1>Vos documents pour le cabinet</h1>
+            <p class="sub">
+              Dossier <strong id="client"></strong>. Choisissez le type de document puis ajoutez vos fichiers : ils sont transmis directement au cabinet.
+            </p>
+            <span class="depot-expire"><i class="ph ph-clock"></i><span id="expire"></span></span>
+          </div>
+
+          <div class="panel depot-card" id="bloc-demandes" hidden>
+            <h2>Documents demandés</h2>
+            <ul class="demandes" id="demandes"></ul>
+          </div>
+
+          <form class="panel depot-card" id="form-depot">
+            <h2>Ajouter des documents</h2>
+            <label class="champ"
+              >Type de document
+              <select id="type"></select>
+            </label>
+            <label class="zone" id="zone">
+              <i class="ph ph-upload-simple"></i>
+              <strong>Choisir des fichiers</strong>
+              <span>ou les glisser ici · photo, PDF, JPEG, PNG</span>
+              <input type="file" id="fichiers" multiple accept="application/pdf,image/jpeg,image/png,image/webp" />
+            </label>
+            <ul class="envois" id="envois"></ul>
+          </form>
+
+          <div class="panel depot-card" id="bloc-recus" hidden>
+            <h2>Déjà reçus par le cabinet</h2>
+            <ul class="recus" id="recus"></ul>
+          </div>
+
+          <p class="depot-note">
+            <i class="ph ph-lock-simple"></i>
+            <span id="note"
+              >Vos fichiers sont chiffrés dès leur réception et ne sont visibles que par le cabinet. Formats acceptés : PDF, JPEG, PNG, WebP.</span
+            >
+          </p>
+        </div>
+      </div>
+    </div>
+    <script src="/depot.js"></script>
+  </body>
+</html>

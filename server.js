@@ -37,6 +37,8 @@ import { installerPlanification } from './src/routes/planification.js';
 import { installerDiagnostic } from './src/routes/diagnostic.js';
 import { installerCaisses, routeursSources } from './src/routes/caisses.js';
 import { installerUrssaf, lancerUrssafTous } from './src/routes/urssaf.js';
+import { installerPieces } from './src/routes/pieces.js';
+import { installerDepotPublic } from './src/routes/depot.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(__dirname, 'public');
@@ -131,7 +133,7 @@ app.get('/favicon.svg', (req, res) => {
 });
 
 // --- Assets accessibles SANS connexion (page de login) ---
-for (const f of ['login.html', 'login.js', 'style.css', 'favicon.ico']) {
+for (const f of ['login.html', 'login.js', 'depot.js', 'style.css', 'favicon.ico']) {
   app.get('/' + f, (req, res) =>
     res.sendFile(resolve(PUBLIC_DIR, f), (e) => {
       if (e) res.status(404).end();
@@ -156,6 +158,10 @@ app.get('/dl/:token', (req, res) => {
   if (!r || r.expires_at < Date.now() || !existsSync(r.path)) return res.status(404).send('Lien invalide ou expiré.');
   res.download(r.path, r.filename);
 });
+
+// --- Lien de dépôt de pièces envoyé à un client (PUBLIC, autorisé par son seul jeton :
+//     dépôt et accusé de réception, rien d'autre ; src/routes/depot.js). ---
+installerDepotPublic(app);
 
 // --- Porte d'authentification : tout le reste exige une session valide ---
 purgerSessionsExpirees();
@@ -195,6 +201,7 @@ installerPlanification(app);
 installerDiagnostic(app);
 installerCaisses(app);
 installerUrssaf(app);
+installerPieces(app);
 
 // ---- Planificateur des recuperations automatiques (config en base, par organisme) ----
 // Tourne sur le serveur (active par une variable SCHEDULE*). Lit chaque minute la config

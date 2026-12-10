@@ -1,6 +1,6 @@
 {
-  "version": "1.13.38",
-  "notes": "Jeux-de-couleurs-au-choix-(6-palettes-clair-et-sombre)-mode-automatique-experience-telephone-et-refactorisation-server.js",
+  "version": "1.13.40",
+  "notes": "Onglet-Pieces-clients-(RIB-pieces-d-identite-Kbis-documents-fiscaux)-chiffrees-avec-lien-de-depot-securise-pour-le-client",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "702cc901fc803fdf1743a80a577608c90913bd8bc97958969450e6fcd50d3f79"
+  "sha256": "ca082199854af363a7b3b725a5deada17c7a48fb3434a97dcd7f583d8b03b0a5"
 }

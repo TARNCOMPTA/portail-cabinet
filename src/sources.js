@@ -1,6 +1,6 @@
 // Tables par source (impots, urssaf, caisses, ir) : listes de documents, résolution d'un
 // document par id, enregistrement d'un document.
-import { listAllDocuments, getDocument, addDocument as addDocumentImpots } from './db.js';
+import { listAllDocuments, getDocument, addDocument as addDocumentImpots, getClient as getClientImpots } from './db.js';
 import * as carpimko from './carpimko-db.js';
 import * as carmf from './carmf-db.js';
 import * as carcdsf from './carcdsf-db.js';
@@ -40,4 +40,15 @@ export const AJOUT_PAR_SOURCE = {
   carcdsf: (clientId, m) => carcdsf.addDocument(clientId, { libelle: m.libelle, fichier: m.fichier, date_doc: m.dateDoc }),
   carpv: (clientId, m) => carpv.addDocument(clientId, { libelle: m.libelle, fichier: m.fichier, date_doc: m.dateDoc }),
   ir: (clientId, m) => ir.addDocument(clientId, { libelle: m.libelle, fichier: m.fichier, date_doc: m.dateDoc }),
+};
+
+// Fiche client par id, par source (rattachement des pièces clients, src/routes/pieces.js).
+export const CLIENT_PAR_SOURCE = {
+  impots: getClientImpots,
+  urssaf: urssafDb.getClient,
+  carpimko: carpimko.getClient,
+  carmf: carmf.getClient,
+  carcdsf: carcdsf.getClient,
+  carpv: carpv.getClient,
+  ir: ir.getClient,
 };

@@ -1,5 +1,5 @@
 /* Sous-ensemble Phosphor — GÉNÉRÉ par scripts/subset-phosphor.mjs, ne pas éditer à la main.
- * 31 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
+ * 52 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
  * l'utiliser dans public/ (class="ph ph-...") puis relancer `npm run icons`.
  * font-display: swap (et non block) : une icône en retard n'empêche plus l'affichage. */
 @font-face {
@@ -32,8 +32,17 @@
 .ph.ph-buildings:before {
   content: "\e102";
 }
+.ph.ph-certificate:before {
+  content: "\e766";
+}
 .ph.ph-chat-text:before {
   content: "\e17a";
+}
+.ph.ph-check-circle:before {
+  content: "\e184";
+}
+.ph.ph-circle:before {
+  content: "\e18a";
 }
 .ph.ph-clock:before {
   content: "\e19a";
@@ -41,11 +50,23 @@
 .ph.ph-clock-counter-clockwise:before {
   content: "\e1a0";
 }
+.ph.ph-copy:before {
+  content: "\e1ca";
+}
 .ph.ph-download-simple:before {
   content: "\e20c";
 }
+.ph.ph-envelope-simple:before {
+  content: "\e218";
+}
+.ph.ph-file:before {
+  content: "\e230";
+}
 .ph.ph-file-pdf:before {
   content: "\e702";
+}
+.ph.ph-first-aid-kit:before {
+  content: "\e570";
 }
 .ph.ph-folders:before {
   content: "\e260";
@@ -53,14 +74,32 @@
 .ph.ph-gear-six:before {
   content: "\e272";
 }
+.ph.ph-handshake:before {
+  content: "\e582";
+}
 .ph.ph-heartbeat:before {
   content: "\e2ac";
+}
+.ph.ph-hourglass:before {
+  content: "\e2b2";
 }
 .ph.ph-house-line:before {
   content: "\e2c4";
 }
+.ph.ph-identification-card:before {
+  content: "\e2c8";
+}
+.ph.ph-link-break:before {
+  content: "\e2e4";
+}
+.ph.ph-link-simple:before {
+  content: "\e2e6";
+}
 .ph.ph-list:before {
   content: "\e2f0";
+}
+.ph.ph-lock-simple:before {
+  content: "\e308";
 }
 .ph.ph-magic-wand:before {
   content: "\e6b6";
@@ -80,11 +119,23 @@
 .ph.ph-paw-print:before {
   content: "\e648";
 }
+.ph.ph-pencil-simple:before {
+  content: "\e3b4";
+}
 .ph.ph-plugs-connected:before {
   content: "\eb5a";
 }
 .ph.ph-plus:before {
   content: "\e3d4";
+}
+.ph.ph-receipt:before {
+  content: "\e3ec";
+}
+.ph.ph-robot:before {
+  content: "\e762";
+}
+.ph.ph-scroll:before {
+  content: "\eb7a";
 }
 .ph.ph-shield-warning:before {
   content: "\e412";
@@ -104,15 +155,27 @@
 .ph.ph-trash:before {
   content: "\e4a6";
 }
+.ph.ph-upload-simple:before {
+  content: "\e4c0";
+}
 .ph.ph-user:before {
   content: "\e4c2";
 }
 .ph.ph-user-list:before {
   content: "\e73c";
 }
+.ph.ph-user-plus:before {
+  content: "\e4d0";
+}
 .ph.ph-users:before {
   content: "\e4d6";
 }
 .ph.ph-users-three:before {
   content: "\e68e";
+}
+.ph.ph-x:before {
+  content: "\e4f6";
+}
+.ph.ph-x-circle:before {
+  content: "\e4f8";
 }

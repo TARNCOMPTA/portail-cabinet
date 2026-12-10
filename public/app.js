@@ -22,8 +22,9 @@ function toast(msg, type = '') {
 }
 
 // ---- Apparence : mode clair / sombre / automatique + jeu de couleurs ----
-// Retenus par CET appareil (localStorage) et posés avant l'affichage par le script en tête
-// de index.html et login.html ; ici on ne fait que les changer et tenir le panneau à jour.
+// Enregistrée avec le COMPTE (PUT /api/me/apparence, relue par /api/me dans chargerMoi) pour
+// suivre le collaborateur d'un poste à l'autre. Le navigateur en garde une copie
+// (localStorage), posée avant l'affichage par le script en tête de index.html et login.html.
 // Les palettes elles-mêmes sont dans style.css ([data-palette='...']).
 const apparence = (() => {
   const racine = document.documentElement;
@@ -39,44 +40,75 @@ const apparence = (() => {
     try {
       localStorage.setItem(cle, val);
     } catch {
-      /* navigation privée stricte : le choix vaut pour la page ouverte */
+      /* navigation privée stricte : le choix vaut pour la page ouverte (et le compte) */
     }
   };
   const cocher = (nom, val) => {
     const r = document.querySelector(`input[name="${nom}"][value="${val}"]`);
     if (r) r.checked = true;
   };
-  function appliquerMode(mode) {
-    racine.setAttribute('data-theme', mode === 'auto' ? (systemeSombre.matches ? 'dark' : 'light') : mode);
-    cocher('mode', mode);
+  const actuel = { theme: lire('theme', 'light'), palette: lire('palette', 'bordeaux') };
+  let compte = null; // id du collaborateur, connu une fois /api/me lu
+  let envoi = null;
+  function appliquer() {
+    racine.setAttribute('data-theme', actuel.theme === 'auto' ? (systemeSombre.matches ? 'dark' : 'light') : actuel.theme);
+    racine.setAttribute('data-palette', actuel.palette);
+    cocher('mode', actuel.theme);
+    cocher('palette', actuel.palette);
   }
-  function appliquerPalette(palette) {
-    racine.setAttribute('data-palette', palette);
-    cocher('palette', palette);
+  // Copie locale, marquée du compte qui l'a choisie (voir depuisCompte).
+  function retenir() {
+    ecrire('theme', actuel.theme);
+    ecrire('palette', actuel.palette);
+    if (compte !== null) ecrire('apparence_compte', String(compte));
   }
-  appliquerMode(lire('theme', 'light'));
-  appliquerPalette(lire('palette', 'bordeaux'));
+  // Envoi au compte, regroupé : plusieurs clics rapides ne font qu'un enregistrement.
+  function enregistrer() {
+    if (compte === null) return;
+    clearTimeout(envoi);
+    envoi = setTimeout(async () => {
+      try {
+        await api('/api/me/apparence', { method: 'PUT', body: JSON.stringify(actuel) });
+      } catch (e) {
+        toast(`Apparence non enregistrée sur ton compte : ${e.message}`, 'err');
+      }
+    }, 400);
+  }
+  function changer(modif) {
+    Object.assign(actuel, modif);
+    appliquer();
+    retenir();
+    enregistrer();
+  }
+  // Appelée par chargerMoi() : l'apparence du compte l'emporte sur celle de l'appareil.
+  // Compte sans apparence enregistrée : on garde celle de l'appareil — sauf si un AUTRE
+  // collaborateur l'a choisie sur ce poste (retour aux couleurs par défaut) ; un choix fait
+  // ici avant la 1.13.39 (non marqué) est repris sur le compte, pour le suivre ailleurs.
+  function depuisCompte(id, duCompte) {
+    const auteur = lire('apparence_compte', '');
+    compte = id;
+    if (duCompte) Object.assign(actuel, duCompte);
+    else if (auteur && auteur !== String(id)) Object.assign(actuel, { theme: 'light', palette: 'bordeaux' });
+    else if (lire('theme', '') || lire('palette', '')) enregistrer();
+    appliquer();
+    retenir();
+  }
+  appliquer();
   // Mode automatique : suivre l'ordinateur/le téléphone quand il bascule.
   systemeSombre.addEventListener('change', () => {
-    if (lire('theme', 'light') === 'auto') appliquerMode('auto');
+    if (actuel.theme === 'auto') appliquer();
   });
   document.addEventListener('change', (e) => {
     const r = e.target;
-    if (r.name === 'mode' && r.closest('#panel-apparence')) {
-      ecrire('theme', r.value);
-      appliquerMode(r.value);
-    } else if (r.name === 'palette' && r.closest('#panel-apparence')) {
-      ecrire('palette', r.value);
-      appliquerPalette(r.value);
-    }
+    if (!r.closest?.('#panel-apparence')) return;
+    if (r.name === 'mode') changer({ theme: r.value });
+    else if (r.name === 'palette') changer({ palette: r.value });
   });
-  return { appliquerMode, ecrire };
+  return { changer, depuisCompte };
 })();
 // Bouton soleil/lune de la barre du haut : bascule rapide (quitte le mode automatique).
 $('#btn-theme').addEventListener('click', () => {
-  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  apparence.ecrire('theme', t);
-  apparence.appliquerMode(t);
+  apparence.changer({ theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark' });
 });
 
 // ---- Comptes cabinet ------------------------------------------------------
@@ -1324,7 +1356,10 @@ function hrefDoc(source, d) {
   const s = SOURCES.find((x) => x.label === source);
   return s ? s.hrefDoc(d) : '#';
 }
-async function chargerParClient() {
+// Clients de toutes les sources, regroupés par nom (ou par fusion manuelle) : un groupe =
+// un client réel, avec ses fiches (refs) dans chaque source. `source` = libellé (clé des
+// fusions), `src` = clé technique (impots, urssaf…). Partagé avec l'onglet Pièces clients.
+async function clientsUnifies() {
   let listes = SOURCES.map(() => []);
   let fus = [];
   try {
@@ -1336,7 +1371,7 @@ async function chargerParClient() {
   }
   const units = [];
   SOURCES.forEach((s, i) => {
-    for (const c of listes[i]) units.push({ source: s.label, id: c.id, nom: c.nom, ident: c[s.cleId] || '', nb: c.nb_docs || 0 });
+    for (const c of listes[i]) units.push({ source: s.label, src: s.key, id: c.id, nom: c.nom, ident: c[s.cleId] || '', nb: c.nb_docs || 0 });
   });
   // Une fusion manuelle prime sur le regroupement par nom.
   const fusionDe = new Map();
@@ -1347,10 +1382,14 @@ async function chargerParClient() {
     const key = f ? `fusion:${f.id}` : `nom:${norm(u.nom)}`;
     if (!groups.has(key)) groups.set(key, { nom: f ? f.nom : u.nom, key, fusionId: f ? f.id : null, refs: [], nbDocs: 0, sources: new Set() });
     const g = groups.get(key);
-    g.refs.push({ source: u.source, id: u.id, ident: u.ident, nom: u.nom });
+    g.refs.push({ source: u.source, src: u.src, id: u.id, ident: u.ident, nom: u.nom });
     g.nbDocs += u.nb;
     g.sources.add(u.source);
   }
+  return groups;
+}
+async function chargerParClient() {
+  const groups = await clientsUnifies();
   pcClients = [...groups.values()].sort((a, b) => a.nom.localeCompare(b.nom));
   const navc = document.getElementById('nav-parclient-count');
   if (navc) navc.textContent = pcClients.length || '';
@@ -1387,6 +1426,7 @@ function rendreParClient() {
       <td>${c.nbDocs}</td>
       <td><span class="row-actions">
         <button class="btn small primary" data-pc="${esc(c.key)}">Documents</button>
+        <button class="btn small" data-pc-pieces="${esc(c.key)}" title="RIB, pièce d'identité, Kbis… de ce client">Pièces</button>
         ${c.fusionId ? `<button class="btn small" data-pc-sep="${c.fusionId}">Séparer</button>` : ''}
       </span></td>
     </tr>`,
@@ -1438,6 +1478,8 @@ async function voirDocsClient(key) {
 $('#table-par-client')?.addEventListener('click', (e) => {
   const doc = e.target.closest('button[data-pc]');
   if (doc) return voirDocsClient(doc.dataset.pc);
+  const pieces = e.target.closest('button[data-pc-pieces]');
+  if (pieces) return ouvrirPiecesClient(pieces.dataset.pcPieces); // pieces-ui.js
   const sep = e.target.closest('button[data-pc-sep]');
   if (sep) {
     if (!confirm('Séparer ce client fusionné en fiches distinctes ?')) return;
@@ -1493,6 +1535,7 @@ function activerOnglet(nom) {
   if (nom === 'messages') chargerMessages();
   if (nom === 'documents') chargerDocuments();
   if (nom === 'quarantaine') chargerQuarantaine();
+  if (nom === 'pieces' && typeof chargerPieces === 'function') chargerPieces(); // pieces-ui.js
 }
 document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => activerOnglet(b.dataset.tab)));
 activerOnglet('dashboard');
@@ -1710,13 +1753,17 @@ async function afficherVersion() {
 // ---- Compte connecté & administration des collaborateurs ------------------
 let moi = null;
 async function chargerMoi() {
+  let r;
   try {
-    const r = await api('/api/me');
+    r = await api('/api/me');
     moi = r.user;
   } catch {
     return;
   }
+  if (!moi.viaApiKey) apparence.depuisCompte(moi.id, r.apparence);
   $('#user-email').textContent = moi.email;
+  $('#user-email').title = moi.email;
+  $('#user-role').textContent = moi.role === 'admin' ? 'Administrateur' : 'Collaborateur';
   const av = $('#user-avatar');
   if (av) av.textContent = (moi.email || '?').replace(/@.*/, '').slice(0, 2).toUpperCase();
   $('#user-chip').hidden = false;

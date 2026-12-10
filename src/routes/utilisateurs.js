@@ -11,9 +11,12 @@ import {
   setUserActif,
   deleteUser,
   bannissementIp,
+  getUserApparence,
+  setUserApparence,
 } from '../db.js';
 import { verifierIdentifiants, hashPassword, requireAdmin, requireSessionHumaine } from '../auth.js';
 import * as oauthDb from '../oauth-db.js';
+import { validerApparence } from '../apparence.js';
 
 // Mot de passe changé, compte désactivé, supprimé ou rétrogradé : on ferme les sessions ET
 // les connecteurs (jetons OAuth : Claude, ChatGPT…). Sans ça, un mot de passe volé puis
@@ -33,7 +36,18 @@ export function installerUtilisateurs(app) {
   app.get('/api/me', (req, res) => {
     if (req.get('x-forwarded-method') && req.user.viaApiKey)
       return res.status(403).json({ error: 'Vue du navigateur du serveur réservée à une session ouverte dans le portail.' });
-    res.json({ user: req.user });
+    // apparence : celle du compte (null si jamais choisie, ou valeur devenue inconnue).
+    const ap = req.user.viaApiKey ? null : validerApparence(getUserApparence(req.user.id)).apparence || null;
+    res.json({ user: req.user, apparence: ap });
+  });
+
+  // Mode et jeu de couleurs du collaborateur (Paramètres ▸ Mon compte ▸ Apparence).
+  app.put('/api/me/apparence', (req, res) => {
+    if (req.user.viaApiKey) return res.status(403).json({ error: 'Apparence réservée à une session ouverte dans le portail.' });
+    const v = validerApparence(req.body);
+    if (v.error) return res.status(400).json({ error: v.error });
+    setUserApparence(req.user.id, v.apparence);
+    res.json({ ok: true, apparence: v.apparence });
   });
 
   app.post('/api/me/password', (req, res) => {

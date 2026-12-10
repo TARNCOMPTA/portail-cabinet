@@ -84,6 +84,27 @@ fois par jour et par ligne de planification.
 
 Workflow n8n : envoyer un mail. C'est le signal qu'il faut aller voir le portail.
 
+### Événement `pieces_deposees`
+
+Envoyé quand un client a déposé des pièces par un **lien de dépôt** (onglet Pièces
+clients) : une seule notification par série, 2 minutes après le dernier fichier reçu.
+Seuls le nom du client, le type et le nom des fichiers sont transmis, jamais leur contenu.
+
+```json
+{
+  "evenement": "pieces_deposees",
+  "client": "SARL EXEMPLE",
+  "nombre": 2,
+  "pieces": [
+    { "type": "RIB", "nom": "rib.pdf" },
+    { "type": "Pièce d'identité", "nom": "cni.jpg" }
+  ]
+}
+```
+
+Workflow n8n : prévenir le collaborateur du dossier (mail, Teams…) qu'il y a des pièces
+« à classer ».
+
 ### Événement `portail_vivant` (battement de cœur)
 
 Envoyé toutes les heures (`HEARTBEAT_MINUTES`, `0` pour désactiver), avec la version, la
@@ -144,6 +165,9 @@ Sources : `impots` (préfixe `/api`), `urssaf` (`/api/urssaf`), caisses
 | GET     | `/api/runs` · `/api/urssaf/runs` · `/api/<caisse>/runs`                   | Historique des récupérations                                     |
 | GET     | `/api/messages`                                                           | Messages de la messagerie impôts                                 |
 | GET     | `/api/liste-noire` · `/api/urssaf/liste-noire`                            | Clients en liste noire                                           |
+
+Les **pièces clients** (RIB, pièces d'identité, cartes Vitale…) ne sont **pas** accessibles
+par clé API : elles exigent un collaborateur connecté au portail.
 
 Notes : la récupération **impôts** exige la saisie manuelle d'une captcha dans le
 portail — un `POST /api/scrape-all` impôts démarre la session mais attend un humain ;

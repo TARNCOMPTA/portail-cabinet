@@ -21,6 +21,19 @@ export function cheminSur(rel) {
   return cible;
 }
 
+/** Comme cheminSur, mais seulement pour un DOCUMENT : un fichier ordinaire, hors manifeste.
+ *  Écarte la racine (identifiant vide), les dossiers (identifiant tronqué) et les .json :
+ *  sans ça, supprimer « rien » tentait d'effacer le dossier de quarantaine (erreur 500). */
+export function documentSur(rel) {
+  const p = cheminSur(rel);
+  if (!p || p.endsWith('.json')) return null;
+  try {
+    return statSync(p).isFile() ? p : null;
+  } catch {
+    return null;
+  }
+}
+
 const relatif = (abs) => relative(QUARANTAINE_DIR, abs).split(sep).join('/');
 
 /** Liste les documents en quarantaine, du plus récent au plus ancien. */
@@ -171,8 +184,8 @@ export function deplacerFichier(de, vers) {
 
 /** Supprime définitivement un document en quarantaine (et son manifeste). */
 export function supprimerQuarantaine(id) {
-  const p = cheminSur(id);
-  if (!p || !existsSync(p)) return { ok: false, error: 'Document introuvable.' };
+  const p = documentSur(id);
+  if (!p) return { ok: false, error: 'Document introuvable.' };
   unlinkSync(p);
   if (existsSync(`${p}.json`)) unlinkSync(`${p}.json`);
   return { ok: true };
@@ -231,8 +244,8 @@ export function supprimerLot(ids) {
  * @returns {{ok:true, destination:string, meta:object, annuler:Function}|{ok:false,error:string}}
  */
 export function reintegrer(id) {
-  const p = cheminSur(id);
-  if (!p || !existsSync(p)) return { ok: false, error: 'Document introuvable.' };
+  const p = documentSur(id);
+  if (!p) return { ok: false, error: 'Document introuvable.' };
   let meta = {};
   try {
     meta = JSON.parse(readFileSync(`${p}.json`, 'utf8'));
