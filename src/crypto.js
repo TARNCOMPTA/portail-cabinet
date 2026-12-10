@@ -1,7 +1,7 @@
 // Chiffrement du mot de passe du compte cabinet (AES-256-GCM).
 // La cle est generee automatiquement au premier lancement et stockee dans data/secret.key
 // (jamais commitee). Pas de configuration manuelle requise.
-import { createCipheriv, createDecipheriv, randomBytes, hkdfSync } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,28 +42,6 @@ export function decrypt(stored) {
   } catch {
     return '';
   }
-}
-
-// ---- Fichiers chiffrés (pièces des clients : identité, RIB, Sécurité sociale…) ----
-// Clé propre à cet usage, dérivée (HKDF) de la clé maîtresse : la perte ou le changement de
-// data/secret.key les rend illisibles, exactement comme les mots de passe (voir verifierCle).
-// Format : « PCE1 » + IV (12 octets) + tag d'authentification (16) + données chiffrées.
-const ENTETE_FICHIER = Buffer.from('PCE1', 'latin1');
-const cleFichiers = () => Buffer.from(hkdfSync('sha256', getKey(), Buffer.alloc(0), 'portail-cabinet/pieces-clients', 32));
-
-export function chiffrerOctets(donnees) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', cleFichiers(), iv);
-  const enc = Buffer.concat([cipher.update(donnees), cipher.final()]);
-  return Buffer.concat([ENTETE_FICHIER, iv, cipher.getAuthTag(), enc]);
-}
-
-/** Déchiffre un fichier produit par chiffrerOctets ; lève une erreur s'il a été altéré. */
-export function dechiffrerOctets(stocke) {
-  if (!Buffer.isBuffer(stocke) || stocke.length < 32 || !stocke.subarray(0, 4).equals(ENTETE_FICHIER)) throw new Error('Fichier chiffré illisible.');
-  const decipher = createDecipheriv('aes-256-gcm', cleFichiers(), stocke.subarray(4, 16), { authTagLength: 16 });
-  decipher.setAuthTag(stocke.subarray(16, 32));
-  return Buffer.concat([decipher.update(stocke.subarray(32)), decipher.final()]);
 }
 
 /**
