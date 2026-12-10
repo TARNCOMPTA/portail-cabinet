@@ -1,6 +1,6 @@
 {
-  "version": "1.13.40",
-  "notes": "Onglet-Pieces-clients-(RIB-pieces-d-identite-Kbis-documents-fiscaux)-chiffrees-avec-lien-de-depot-securise-pour-le-client",
+  "version": "1.13.41",
+  "notes": "Retrait-de-l-onglet-Pieces-clients-(deplace-dans-CRM-CABINET)-et-corrections-1.13.39",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "ca082199854af363a7b3b725a5deada17c7a48fb3434a97dcd7f583d8b03b0a5"
+  "sha256": "569914efb9c17dc68f61a59a048aa88c808b4e4c44735a02c00e48c3a79db243"
 }
