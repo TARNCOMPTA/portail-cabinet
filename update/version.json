@@ -1,6 +1,6 @@
 {
-  "version": "1.13.39",
-  "notes": "Couleurs-enregistrees-avec-le-compte-barre-laterale-(adresse-longue-et-role)-et-suppression-en-quarantaine-sans-document",
+  "version": "1.13.40",
+  "notes": "Onglet-Pieces-clients-(RIB-pieces-d-identite-Kbis-documents-fiscaux)-chiffrees-avec-lien-de-depot-securise-pour-le-client",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "331358064a624a2916b5f09a8c91a78d840c9157009ff7e7a1de7b3e21d6930e"
+  "sha256": "ca082199854af363a7b3b725a5deada17c7a48fb3434a97dcd7f583d8b03b0a5"
 }
