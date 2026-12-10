@@ -174,6 +174,29 @@ entre-temps disparu du site de l'organisme serait réellement perdu.
 
 ---
 
+## Pièces clients — RIB, pièces d'identité, Kbis…
+
+L'onglet **Pièces clients** range les documents que les robots ne récupèrent pas :
+pièces d'identité, cartes Vitale / attestations de sécurité sociale, RIB, Kbis, statuts et
+actes, documents fiscaux et sociaux, contrats et baux.
+
+- **Dossier d'un client** : on le cherche par nom, SIREN ou n° de dossier (ou bouton
+  « Pièces » de l'onglet Clients). Une carte par type montre d'un coup d'œil ce qui
+  manque ; le dossier affiche aussi les documents **récupérés par les robots** pour ce
+  client. Alertes : pièce d'identité expirée ou expirant dans les 60 jours, Kbis de plus
+  de 3 mois. Bouton **ZIP** : tout le dossier, rangé par type.
+- **Client sans robot** : pour un client qui n'a aucune fiche impôts / URSSAF / caisse.
+- **Lien de dépôt pour le client** : on coche les documents à demander et la durée (7, 14
+  ou 30 jours) ; le portail donne un lien à envoyer par e-mail ou SMS (e-mail prérempli).
+  Le client l'ouvre **sans compte**, sur ordinateur ou téléphone, et ne peut que
+  **déposer** : il ne voit ni le reste du dossier, ni les autres clients. Ses pièces
+  arrivent « à classer » (compteur dans la barre latérale, webhook `pieces_deposees`).
+  Le lien n'est affiché qu'une fois et se désactive à tout moment.
+
+Sécurité : fichiers **chiffrés** sur le disque (AES-256-GCM, clé dérivée de
+`data/secret.key`), formats limités à PDF, JPEG, PNG et WebP (vérifiés sur le contenu,
+pas sur le nom), 25 Mo par fichier, 40 fichiers par lien. Aucun accès par clé API.
+
 ## Paramètres
 
 La configuration du serveur tient dans un fichier **`.env`** à côté de
@@ -220,8 +243,9 @@ Les données (clients, documents, clés) ne sont jamais touchées.
 
 Tout l'état du portail tient dans **deux dossiers** du VPS (`/opt/portail`) :
 
-- `data/` — bases SQLite **et la clé de chiffrement `secret.key`** (sans elle, les mots
-  de passe clients stockés sont irrécupérables) ;
+- `data/` — bases SQLite, **pièces clients chiffrées** (`data/pieces/`) **et la clé de
+  chiffrement `secret.key`** (sans elle, les mots de passe clients et les pièces sont
+  irrécupérables) ;
 - `downloads/` — les documents récupérés.
 
 ```bash
@@ -273,7 +297,10 @@ puis `npm install` dans le dossier du projet, et double-clic sur **`Démarrer.ba
 - `src/routes/` : une famille de routes par fichier (`installerXxx(app)`) — collaborateurs,
   logiciels connectés, comptes cabinet, clients, documents, quarantaine, réglages,
   récupérations impots, tableau de bord, planification, diagnostic, caisses (routeur
-  générique `source-login.js`), URSSAF.
+  générique `source-login.js`), URSSAF, pièces clients (`pieces.js`) et page publique du
+  lien de dépôt (`depot.js`, montée avant la porte d'authentification).
+- `src/pieces.js` : pièces clients (base `data/pieces.db`, fichiers chiffrés dans
+  `data/pieces/`, liens de dépôt dont seule l'empreinte du jeton est conservée).
 - `src/suivi.js` : état partagé des récupérations (en cours, avancement, journal, arrêts,
   clients réservés) ; `src/webhook.js`, `src/sources.js`, `src/marque.js`.
 - `src/*-db.js` : une base SQLite par organisme ; `src/scraper-*.js` : les robots.
@@ -281,8 +308,8 @@ puis `npm install` dans le dossier du projet, et double-clic sur **`Démarrer.ba
 ## Confidentialité
 
 Chaque installation est **totalement autonome** : identifiants, documents et bases restent
-sur le serveur du cabinet. Les mots de passe des clients sont chiffrés (AES-256) avec une
-clé générée localement. Aucune donnée ne remonte vers l'éditeur.
+sur le serveur du cabinet. Les mots de passe des clients et les pièces clients (RIB,
+pièces d'identité…) sont chiffrés (AES-256) avec une clé générée localement. Aucune donnée ne remonte vers l'éditeur.
 
 ## Licence
 
