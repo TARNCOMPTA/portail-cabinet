@@ -1,6 +1,6 @@
 {
-  "version": "1.13.44",
-  "notes": "Apparence : trois nouveaux jeux de couleurs (olive, prune, taupe)",
+  "version": "1.13.45",
+  "notes": "Quarantaine : réintégration en masse plus rapide (une transaction par source) et analyse des PDF qui ne fige plus le portail",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "2712170f234b9a36f7d51604e4a64be1973cfe07e59c98f3dd01a88e176438b7"
+  "sha256": "df413d08bceac81feb7ca03152c7812c3485d1fb3a5382a3ca5bd58ca25b1bc7"
 }
