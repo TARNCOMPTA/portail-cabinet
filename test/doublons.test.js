@@ -194,6 +194,68 @@ test('base qui refuse la suppression : le fichier revient à sa place', () => {
   assert.deepEqual(readdirSync(resolve(quarantaineDir, 'impots', '439_M_DIALLO_MAMADOU')), [], 'ni fichier ni manifeste en quarantaine');
 });
 
+test('lot : un identifiant répété n’est retiré qu’une fois, un fichier partagé n’est jamais déplacé', () => {
+  const { docs, quarantaineDir } = preparer('lot');
+  // Deux copies d'un meme original pointent vers le MEME fichier : la 1re ne le deplace pas
+  // (l'autre ligne le reference encore), la 2e non plus (l'original le reference toujours).
+  const original = docs.find((d) => d.id === 1272);
+  const c1 = { ...DIAS, id: 7001, eventid: original.eventid, libelle: 'x', fichier: original.fichier, recupere_le: '2026-07-03 10:00:00' };
+  const c2 = { ...DIALLO, id: 7002, eventid: original.eventid, libelle: 'x', fichier: original.fichier, recupere_le: '2026-07-03 11:00:00' };
+  const supprimees = [];
+  const bilan = retirerCopies({
+    source: 'impots',
+    ids: [7001, 7001, 7002],
+    docs: [...docs, c1, c2],
+    supprimerLigne: (id) => supprimees.push(id),
+    quarantaineDir,
+  });
+  assert.equal(bilan.retires, 2);
+  assert.deepEqual(supprimees, [7001, 7002]);
+  assert.deepEqual(
+    bilan.echecs.map((e) => e.document_id),
+    [7001],
+  ); // le doublon d'identifiant est refuse
+  assert.ok(bilan.details.every((d) => d.fichier_partage && !d.en_quarantaine));
+  assert.ok(existsSync(original.fichier));
+});
+
+test('volume : 300 copies parmi 25 000 documents en moins de 2 s (était quadratique, ~3 s)', () => {
+  const docs = [];
+  let id = 1;
+  for (let c = 1; c <= 634; c++)
+    for (let d = 0; d < 40; d++)
+      docs.push({
+        id: id++,
+        client_id: c,
+        client_nom: `S${c}`,
+        client_siret: String(100000000 + c),
+        eventid: `E_${c}_${d}`,
+        libelle: 'L',
+        fichier: `/inexistant/${c}/${d}.pdf`,
+        recupere_le: '2026-01-01',
+      });
+  const ids = [];
+  for (let k = 0; k < 300; k++) {
+    const orig = docs[k * 10];
+    docs.push({
+      id: id++,
+      client_id: orig.client_id + 1,
+      client_nom: 'COPIE',
+      client_siret: '999999999',
+      eventid: orig.eventid,
+      libelle: 'L',
+      fichier: `/inexistant/copie/${k}.pdf`,
+      recupere_le: '2026-02-01',
+    });
+    ids.push(id - 1);
+  }
+  const t = Date.now();
+  const bilan = retirerCopies({ source: 'impots', ids, docs, supprimerLigne: () => {}, quarantaineDir: resolve(tmp, 'volume') });
+  assert.equal(bilan.retires, 300);
+  assert.equal(bilan.echecs.length, 0);
+  assert.ok(Date.now() - t < 2000, `${Date.now() - t} ms`);
+});
+
 // ---- Outil documents_en_double du connecteur ----
 let srv;
 let client;
