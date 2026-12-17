@@ -13,7 +13,7 @@
     "icons": "node scripts/subset-phosphor.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test"
+    "test": "node --test --test-concurrency=1"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

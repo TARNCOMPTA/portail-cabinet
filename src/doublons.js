@@ -96,19 +96,30 @@ export function resumerDoublons(groupes) {
  * @returns {{retires:number, echecs:Array<{document_id:number, error:string}>, details:object[]}}
  */
 export function retirerCopies({ source, ids, docs, supprimerLigne, quarantaineDir = QUARANTAINE_DIR }) {
-  const restants = [...(docs || [])];
+  // Un seul regroupement pour tout le lot : le refaire a chaque copie (et chercher
+  // `restants` en lineaire) rendait le retrait quadratique — ~3 s, serveur fige, pour 300
+  // copies parmi 25 000 documents. Retirer une copie ne change ni l'original de son groupe
+  // ni ses autres copies : les groupes restent valides tout au long du lot.
+  const parId = new Map();
+  const nbParFichier = new Map(); // chemin -> nombre de lignes qui le referencent
+  for (const d of docs || []) {
+    parId.set(d.id, d);
+    const f = String(d.fichier || '');
+    if (f) nbParFichier.set(f, (nbParFichier.get(f) || 0) + 1);
+  }
+  const groupeDeCopie = new Map(); // id de la copie -> groupe
+  for (const g of regrouperDoublons(docs)) for (const c of g.copies) groupeDeCopie.set(c.document_id, g);
   const bilan = { retires: 0, echecs: [], details: [] };
   for (const brut of ids || []) {
     const id = Number(brut);
     try {
-      const groupe = regrouperDoublons(restants).find((g) => g.copies.some((c) => c.document_id === id));
+      const groupe = groupeDeCopie.get(id);
       if (!groupe) throw new Error('pas une copie détectée (original, ou plus en double)');
-      const i = restants.findIndex((d) => d.id === id);
-      const doc = restants[i];
+      const doc = parId.get(id);
       const fichier = String(doc.fichier || '');
       // Meme chemin reference par une autre ligne (l'original, en general) : on ne deplace
       // surtout pas le fichier, seule la ligne de la copie est supprimee.
-      const partage = !!fichier && restants.some((d) => d.id !== id && String(d.fichier || '') === fichier);
+      const partage = !!fichier && nbParFichier.get(fichier) > 1;
       let dest = null;
       if (fichier && !partage && existsSync(fichier)) {
         dest = mettreEnQuarantaine(fichier, resolve(quarantaineDir, source, sanitize(`${doc.client_id}_${doc.client_nom || ''}`)));
@@ -146,7 +157,9 @@ export function retirerCopies({ source, ids, docs, supprimerLigne, quarantaineDi
         }
         throw e;
       }
-      restants.splice(i, 1);
+      groupeDeCopie.delete(id);
+      parId.delete(id);
+      if (fichier) nbParFichier.set(fichier, nbParFichier.get(fichier) - 1);
       bilan.retires++;
       bilan.details.push({
         document_id: id,
