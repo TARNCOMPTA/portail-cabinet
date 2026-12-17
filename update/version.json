@@ -1,6 +1,6 @@
 {
-  "version": "1.13.41",
-  "notes": "Retrait-de-l-onglet-Pieces-clients-(deplace-dans-CRM-CABINET)-et-corrections-1.13.39",
+  "version": "1.13.42",
+  "notes": "Messagerie impôts : onglet Messagerie beaucoup plus rapide sur un gros portefeuille (/api/messages)",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "569914efb9c17dc68f61a59a048aa88c808b4e4c44735a02c00e48c3a79db243"
+  "sha256": "de7209cc470b55aa3fe8153f215ef4cf73f5bff76aed3c559d242c5917703f4d"
 }
