@@ -1,6 +1,6 @@
 {
-  "version": "1.13.43",
-  "notes": "Doublons : retrait de copies beaucoup plus rapide sur un gros portefeuille ; tests plus stables",
+  "version": "1.13.44",
+  "notes": "Apparence : trois nouveaux jeux de couleurs (olive, prune, taupe)",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "ef8b4e386406ada70d7ca000a1df57e301b28c03409468207c945d881ec8d36a"
+  "sha256": "2712170f234b9a36f7d51604e4a64be1973cfe07e59c98f3dd01a88e176438b7"
 }
