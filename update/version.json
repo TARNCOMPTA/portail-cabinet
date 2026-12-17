@@ -1,6 +1,6 @@
 {
-  "version": "1.13.42",
-  "notes": "Messagerie impôts : onglet Messagerie beaucoup plus rapide sur un gros portefeuille (/api/messages)",
+  "version": "1.13.43",
+  "notes": "Doublons : retrait de copies beaucoup plus rapide sur un gros portefeuille ; tests plus stables",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "de7209cc470b55aa3fe8153f215ef4cf73f5bff76aed3c559d242c5917703f4d"
+  "sha256": "ef8b4e386406ada70d7ca000a1df57e301b28c03409468207c945d881ec8d36a"
 }
