@@ -44,6 +44,35 @@ function envoyerZip(res, entrees) {
   });
 }
 
+// Messages de la messagerie impots avec leurs pieces jointes. Les PJ sont indexees par
+// message en UNE passe : le rapprochement message par message relisait toute la liste des
+// documents a chaque fois (messages x documents ; ~9 s, serveur fige, sur 6 000 messages
+// et 25 000 documents). Meme resultat : PJ dans l'ordre de `docs`, messages du plus recent
+// au plus ancien.
+export function construireMessages(docs) {
+  const pjParMessage = new Map();
+  for (const d of docs) {
+    const m = /^(MSG_\d+)_PJ/.exec(d.eventid || '');
+    if (!m) continue;
+    const nom = (d.fichier || '').split(/[\\/]/).pop();
+    const liste = pjParMessage.get(m[1]);
+    if (liste) liste.push({ id: d.id, nom, fichier: d.fichier });
+    else pjParMessage.set(m[1], [{ id: d.id, nom, fichier: d.fichier }]);
+  }
+  return docs
+    .filter((d) => /^MSG_\d+$/.test(d.eventid || ''))
+    .map((m) => ({
+      id: m.id,
+      client_id: m.client_id,
+      client_nom: m.client_nom,
+      libelle: m.libelle,
+      recupere_le: m.recupere_le,
+      fichier: m.fichier,
+      pieces: pjParMessage.get(m.eventid) || [],
+    }))
+    .sort((a, b) => String(b.recupere_le || '').localeCompare(String(a.recupere_le || '')));
+}
+
 export function installerDocuments(app) {
   app.get('/api/clients/:id/documents', (req, res) => res.json(listDocuments(Number(req.params.id))));
 
@@ -59,20 +88,7 @@ export function installerDocuments(app) {
 
   // ---- Messagerie impots (Mes echanges) : messages recuperes en .txt --------
   // Un message = document impots dont l'eventid vaut MSG_<num> ; ses PJ = MSG_<num>_PJ<k>.
-  app.get('/api/messages', (req, res) => {
-    const docs = listAllDocuments();
-    const messages = docs.filter((d) => /^MSG_\d+$/.test(d.eventid || ''));
-    const out = messages
-      .map((m) => {
-        const prefixe = `${m.eventid}_PJ`;
-        const pjs = docs
-          .filter((d) => (d.eventid || '').startsWith(prefixe))
-          .map((p) => ({ id: p.id, nom: (p.fichier || '').split(/[\\/]/).pop(), fichier: p.fichier }));
-        return { id: m.id, client_id: m.client_id, client_nom: m.client_nom, libelle: m.libelle, recupere_le: m.recupere_le, fichier: m.fichier, pieces: pjs };
-      })
-      .sort((a, b) => String(b.recupere_le || '').localeCompare(String(a.recupere_le || '')));
-    res.json(out);
-  });
+  app.get('/api/messages', (req, res) => res.json(construireMessages(listAllDocuments())));
   app.get('/api/messages/:id/texte', (req, res) => {
     const doc = getDocument(req.params.id);
     if (!doc || !doc.fichier || !existsSync(doc.fichier)) return res.status(404).json({ error: 'Message introuvable.' });
