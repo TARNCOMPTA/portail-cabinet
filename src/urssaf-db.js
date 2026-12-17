@@ -2,6 +2,7 @@
 // comptes cabinet (login/mdp chiffre) + clients par SIRET, documents, runs.
 // Fichier SEPARE (urssaf.db). Reutilise le chiffrement du portail (data/secret.key).
 
+import { enLot } from './lot-sql.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -225,5 +226,8 @@ export function stats() {
     runs: db.prepare('SELECT COUNT(*) AS n FROM runs').get().n,
   };
 }
+
+// Plusieurs ecritures en une transaction (voir src/lot-sql.js).
+export const enTransaction = (fn) => enLot(db, fn);
 
 export default db;

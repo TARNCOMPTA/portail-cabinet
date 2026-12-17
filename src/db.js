@@ -9,6 +9,7 @@ import { creerListeNoire } from './liste-noire.js';
 import { creerBannissementIp } from './securite-ip.js';
 import { creerCabinets } from './cabinets-db.js';
 import { filtreRuns } from './filtre-runs.js';
+import { enLot } from './lot-sql.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '..', 'data');
@@ -70,6 +71,9 @@ try {
 } catch {
   /* colonne deja presente */
 }
+
+// Plusieurs ecritures en une transaction (voir src/lot-sql.js).
+export const enTransaction = (fn) => enLot(db, fn);
 
 // ---- Reglages -------------------------------------------------------------
 export function getSetting(cle, def = null) {

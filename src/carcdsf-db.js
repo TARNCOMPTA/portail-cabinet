@@ -5,6 +5,7 @@ import { creerSourceDb, PROFESSIONS } from './creer-source-db.js';
 
 export { PROFESSIONS };
 export const {
+  enTransaction,
   listClients,
   clientVerrouille,
   getClient,

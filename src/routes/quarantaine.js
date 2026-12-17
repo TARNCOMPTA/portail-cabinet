@@ -4,7 +4,8 @@ import { basename } from 'node:path';
 import { listClients, documentsPourDoublons, deleteDocument } from '../db.js';
 import { resumerDoublons, regrouperDoublons, retirerCopies } from '../doublons.js';
 import { listerQuarantaine, cheminSur, documentSur, reintegrer, supprimerQuarantaine, supprimerLot } from '../quarantaine.js';
-import { indexerPortefeuille, analyserEntree } from '../quarantaine-tri.js';
+import { indexerPortefeuille, analyserEntree, creerPause } from '../quarantaine-tri.js';
+import { reintegrerEnLot } from '../quarantaine-lot.js';
 import * as carpimko from '../carpimko-db.js';
 import * as carmf from '../carmf-db.js';
 import * as carcdsf from '../carcdsf-db.js';
@@ -12,7 +13,7 @@ import * as carpv from '../carpv-db.js';
 import * as ir from '../ir-db.js';
 import * as urssafDb from '../urssaf-db.js';
 import { requireAdmin } from '../auth.js';
-import { AJOUT_PAR_SOURCE } from '../sources.js';
+import { AJOUT_PAR_SOURCE, LOT_PAR_SOURCE } from '../sources.js';
 import { envoyerFichierSite } from './documents.js';
 
 // ---- Quarantaine (documents rejetes par la verification d'appartenance) -----
@@ -103,6 +104,7 @@ async function analyserQuarantaine() {
     }
     return portefeuilles.get(source);
   };
+  const pause = creerPause();
   try {
     for (const e of liste) {
       if (triArret) break;
@@ -113,9 +115,9 @@ async function analyserQuarantaine() {
       tri.verdicts.set(e.id, r);
       tri.compte[r.verdict] = (tri.compte[r.verdict] || 0) + 1;
       tri.fait++;
-      // L'extraction PDF est gourmande : on rend la main regulierement pour que le
-      // portail reste reactif pendant les longues analyses.
-      if (tri.fait % 20 === 0) await new Promise((suite) => setImmediate(suite));
+      // L'extraction PDF est gourmande : on rend la main des que 40 ms de calcul se sont
+      // ecoulees (et non tous les N fichiers) pour que le portail reste reactif.
+      await pause();
     }
   } catch (e) {
     tri.erreur = e.message;
@@ -182,39 +184,38 @@ export function installerQuarantaine(app) {
     const demandes = Array.isArray(req.body?.verdicts) ? req.body.verdicts.filter((v) => v === 'client' || v === 'autre') : [];
     if (!demandes.length) return res.status(400).json({ error: 'Aucun verdict à appliquer.' });
     const bilan = { reintegres: 0, supprimes: 0, echecs: 0, details: [] };
-    for (const e of quarantaineListe()) {
+    const echec = (e, message) => {
+      bilan.echecs++;
+      if (bilan.details.length < 20) bilan.details.push(`${e.clientNom} — ${e.fichier} : ${message}`);
+    };
+    const aTraiter = quarantaineListe().filter((e) => {
       const v = tri.verdicts.get(e.id);
-      if (!v || !demandes.includes(v.verdict)) continue;
+      return v && demandes.includes(v.verdict);
+    });
+    const aReintegrer = aTraiter.filter((e) => tri.verdicts.get(e.id).verdict === 'client' && e.reintegrable);
+    // Reintegrations : une transaction PAR SOURCE (chacune a sa base), donc un seul COMMIT
+    // par source au lieu d'un par document (src/quarantaine-lot.js).
+    const parSourceLot = new Map();
+    for (const e of aReintegrer) parSourceLot.set(e.source, [...(parSourceLot.get(e.source) || []), e]);
+    for (const [source, entrees] of parSourceLot) {
+      const { faits, echecs } = reintegrerEnLot(entrees, { lot: LOT_PAR_SOURCE[source], ajouterPour: (src) => AJOUT_PAR_SOURCE[src], reintegrer });
+      for (const e of faits) {
+        bilan.reintegres++;
+        tri.verdicts.delete(e.id);
+      }
+      for (const f of echecs) echec(f.entree, f.erreur);
+    }
+    // Les autres (documents d'un autre client, ou sans manifeste) : suppression.
+    const reintegres = new Set(aReintegrer);
+    for (const e of aTraiter) {
+      if (reintegres.has(e)) continue;
       try {
-        if (v.verdict === 'client' && e.reintegrable) {
-          const r = reintegrer(e.id);
-          if (!r.ok) throw new Error(r.error);
-          const ajouter = AJOUT_PAR_SOURCE[r.meta.source];
-          if (!ajouter) {
-            r.annuler();
-            throw new Error(`Source inconnue : ${r.meta.source}`);
-          }
-          try {
-            ajouter(r.meta.clientId, {
-              libelle: r.meta.libelle || basename(r.destination),
-              fichier: r.destination,
-              eventid: r.meta.eventid || null,
-              dateDoc: r.meta.dateDoc || null,
-            });
-          } catch (err) {
-            r.annuler();
-            throw err;
-          }
-          bilan.reintegres++;
-        } else {
-          const r = supprimerQuarantaine(e.id);
-          if (!r.ok) throw new Error(r.error);
-          bilan.supprimes++;
-        }
+        const r = supprimerQuarantaine(e.id);
+        if (!r.ok) throw new Error(r.error);
+        bilan.supprimes++;
         tri.verdicts.delete(e.id);
       } catch (err) {
-        bilan.echecs++;
-        if (bilan.details.length < 20) bilan.details.push(`${e.clientNom} — ${e.fichier} : ${err.message}`);
+        echec(e, err.message);
       }
     }
     invaliderQuarantaine();
