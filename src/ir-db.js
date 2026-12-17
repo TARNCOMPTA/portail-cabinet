@@ -4,6 +4,7 @@
 import { creerSourceDb } from './creer-source-db.js';
 
 export const {
+  enTransaction,
   listClients,
   clientVerrouille,
   getClient,

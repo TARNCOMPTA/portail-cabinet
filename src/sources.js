@@ -1,6 +1,6 @@
 // Tables par source (impots, urssaf, caisses, ir) : listes de documents, résolution d'un
 // document par id, enregistrement d'un document.
-import { listAllDocuments, getDocument, addDocument as addDocumentImpots } from './db.js';
+import { listAllDocuments, getDocument, addDocument as addDocumentImpots, enTransaction as enTransactionImpots } from './db.js';
 import * as carpimko from './carpimko-db.js';
 import * as carmf from './carmf-db.js';
 import * as carcdsf from './carcdsf-db.js';
@@ -40,4 +40,15 @@ export const AJOUT_PAR_SOURCE = {
   carcdsf: (clientId, m) => carcdsf.addDocument(clientId, { libelle: m.libelle, fichier: m.fichier, date_doc: m.dateDoc }),
   carpv: (clientId, m) => carpv.addDocument(clientId, { libelle: m.libelle, fichier: m.fichier, date_doc: m.dateDoc }),
   ir: (clientId, m) => ir.addDocument(clientId, { libelle: m.libelle, fichier: m.fichier, date_doc: m.dateDoc }),
+};
+// Plusieurs ecritures d'une meme source en UNE transaction (reintegration en masse depuis la
+// quarantaine : un COMMIT pour tout le lot). Chaque source a sa propre base.
+export const LOT_PAR_SOURCE = {
+  impots: enTransactionImpots,
+  urssaf: urssafDb.enTransaction,
+  carpimko: carpimko.enTransaction,
+  carmf: carmf.enTransaction,
+  carcdsf: carcdsf.enTransaction,
+  carpv: carpv.enTransaction,
+  ir: ir.enTransaction,
 };

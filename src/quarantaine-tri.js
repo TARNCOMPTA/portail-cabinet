@@ -88,6 +88,22 @@ export async function analyserEntree({ chemin, source, client, index }) {
   return { verdict: 'indetermine', motif: 'Ni le client attendu ni un autre client du cabinet n’est identifiable dans ce document.' };
 }
 
+/**
+ * Pause a rendre a la boucle d'evenements pendant une longue analyse : l'extraction PDF est
+ * du calcul sur le fil principal, et une pause tous les N fichiers laissait passer des blocs
+ * de duree imprevisible (un PDF lourd = un portail fige). La pause se prend des que `budgetMs`
+ * de calcul se sont ecoules depuis la precedente, quel que soit le nombre de fichiers.
+ */
+export function creerPause(budgetMs = 40, maintenant = Date.now) {
+  let derniere = maintenant();
+  return async function pause() {
+    if (maintenant() - derniere < budgetMs) return false;
+    await new Promise((suite) => setImmediate(suite));
+    derniere = maintenant();
+    return true;
+  };
+}
+
 /** Libellés des verdicts, pour l'interface et les journaux. */
 export const LIB_VERDICT = {
   client: 'Appartient bien à ce client',

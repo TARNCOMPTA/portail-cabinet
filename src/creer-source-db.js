@@ -8,6 +8,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encrypt, decrypt } from './crypto.js';
 import { filtreRuns } from './filtre-runs.js';
+import { enLot } from './lot-sql.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '..', 'data');
@@ -262,8 +263,12 @@ export function creerSourceDb(fichier, { profession = false } = {}) {
     };
   }
 
+  // Plusieurs ecritures en une transaction (voir src/lot-sql.js).
+  const enTransaction = (fn) => enLot(db, fn);
+
   return {
     db,
+    enTransaction,
     listClients,
     clientVerrouille,
     getClient,
