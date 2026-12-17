@@ -5,7 +5,7 @@
 // Les palettes sont dessinées dans public/style.css ([data-palette='…']) et proposées dans
 // public/index.html : test/apparence.test.js vérifie que ces listes concordent avec celle-ci.
 export const MODES = ['light', 'dark', 'auto'];
-export const PALETTES = ['bordeaux', 'ocean', 'lagon', 'sapin', 'lavande', 'ardoise'];
+export const PALETTES = ['bordeaux', 'ocean', 'lagon', 'sapin', 'lavande', 'ardoise', 'olive', 'prune', 'taupe'];
 
 /** { apparence: { theme, palette } } si les deux valeurs sont connues, sinon { error }. */
 export function validerApparence(v) {
