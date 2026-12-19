@@ -704,7 +704,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // dans la liste des messages : on les recupere directement, sans ouvrir
     // chaque message (apercuMsg soumet un formulaire et recharge la page).
     // On lit le DOM affiche + la pagination RicoFil.action.
-    const docsTrouves = await msg.evaluate(async () => {
+    const { liste: docsTrouves, incomplet: listeIncomplete } = await msg.evaluate(async () => {
       // Extrait, par message, {href, eid, objet, date}. Chaque message est un
       // bloc « div.row.urssaf-message » porteur de l'onclick apercuMsg, contenant
       // l'objet (.col-lg-5 / .col-md-6), la date (.urssaf_date_echange) et le
@@ -742,18 +742,34 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
 
       // b) pagination SEQUENTIELLE (RicoFil garde un etat de session cote serveur :
       // des requetes paralleles se perturbent -> pages incoherentes, documents rates).
-      for (let p = 1; p <= 30; p++) {
-        let html;
-        try {
-          const r = await fetch(`/messagerie/RicoFil.action?pageEnCours=${p}&timestamp=${Date.now()}`, { credentials: 'include' });
-          html = await r.text();
-        } catch {
+      // Une page illisible (erreur reseau, HTTP non OK, redirection hors messagerie)
+      // est retentee une fois ; si elle reste illisible, ou si le plafond de pages est
+      // atteint alors qu'il en reste, la liste est declaree INCOMPLETE (jamais un faux
+      // « fin de liste » silencieux).
+      const PAGES_MAX = 30;
+      let incomplet = null;
+      for (let p = 1; p <= PAGES_MAX; p++) {
+        let html = null;
+        let cause = '';
+        for (let essai = 0; essai < 2 && html === null; essai++) {
+          try {
+            const r = await fetch(`/messagerie/RicoFil.action?pageEnCours=${p}&timestamp=${Date.now()}`, { credentials: 'include' });
+            if (!r.ok) cause = `HTTP ${r.status}`;
+            else if (r.redirected && !/\/messagerie\//.test(new URL(r.url).pathname)) cause = 'redirigee hors de la messagerie';
+            else html = await r.text();
+          } catch (e) {
+            cause = e.message || 'erreur reseau';
+          }
+        }
+        if (html === null) {
+          incomplet = `page ${p} de la liste illisible (${cause})`;
           break;
         }
         if (!html || !/apercuMsg|showAttachement/i.test(html)) break;
         const doc = new DOMParser().parseFromString(html, 'text/html');
         items = items.concat(extraire(doc));
         if (!/apercuMsg/i.test(html)) break;
+        if (p === PAGES_MAX) incomplet = `plafond de ${PAGES_MAX} pages atteint (des messages plus anciens peuvent manquer)`;
       }
 
       // Deduplication par lien (chaque piece jointe une seule fois).
@@ -765,10 +781,11 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
           out.push(it);
         }
       }
-      return out;
+      return { liste: out, incomplet };
     });
 
     log(`${docsTrouves.length} document(s) detecte(s) dans la messagerie.`);
+    if (listeIncomplete) log(`⚠️ Liste des messages INCOMPLETE : ${listeIncomplete} — documents manquants possibles, reverifie au prochain passage.`);
 
     // Session dcl COLLANTE : la redirection a jeton vers la messagerie echoue
     // parfois silencieusement et la page affiche la messagerie du client
@@ -901,6 +918,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       log('Aucun document (piece jointe) dans la messagerie de ce client.');
       message = 'Aucun document disponible';
     } else message = `${docs.length} nouveau(x) document(s), ${existants} deja present(s) sur ${total} piece(s) jointe(s)`;
+    if (listeIncomplete) message = `⚠️ Liste des messages incomplete (${listeIncomplete}) — documents possiblement manquants. ${message}`;
     if (nonVerifiables > 0) message += ` (${nonVerifiables} non verifiable(s) : PDF sans texte)`;
     if (dejaQuarantaine > 0) message += ` (${dejaQuarantaine} deja en quarantaine, ignore(s))`;
     if (isoles.length > 0 && quarantaines.length === 0)
