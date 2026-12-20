@@ -182,8 +182,8 @@ que pour changer quelque chose). Modèle : [.env.exemple](.env.exemple).
 
 | Variable     | Rôle                                                   | Défaut                          |
 | ------------ | ------------------------------------------------------ | ------------------------------- |
-| `DOMAIN`     | Nom de domaine du portail (certificat HTTPS)           | `portail.tarncompta.fr`         |
-| `PUBLIC_URL` | URL publique complète (connecteur Claude/MCP)          | `https://portail.tarncompta.fr` |
+| `DOMAIN`     | Nom de domaine du portail (certificat HTTPS)           | `portail.exemple.fr`         |
+| `PUBLIC_URL` | URL publique complète (connecteur Claude/MCP)          | `https://portail.exemple.fr` |
 | `ACME_EMAIL` | E-mail Let's Encrypt (avis d'expiration du certificat) | `aymeric@tarncompta.fr`         |
 
 Après modification : `cd /opt/portail && sudo docker compose up -d` pour appliquer.

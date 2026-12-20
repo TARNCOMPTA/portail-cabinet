@@ -1,12 +1,12 @@
 # Déploiement du Portail Cabinet sur le VPS (Ubuntu 24.04, UE)
 
-Mise en ligne avec **HTTPS automatique** (Caddy + Let's Encrypt) sur `portail.tarncompta.fr`.
+Mise en ligne avec **HTTPS automatique** (Caddy + Let's Encrypt) sur `portail.exemple.fr`.
 
 ## Prérequis
 
 - VPS **Ubuntu 24.04**, tu as l'**IP** et l'accès **root** (ou un utilisateur sudo).
-- DNS : enregistrement **A** `portail` → IP du VPS, créé chez OVH (zone DNS de `tarncompta.fr`).
-  Vérifie depuis ton PC : `nslookup portail.tarncompta.fr` doit renvoyer l'IP du VPS.
+- DNS : enregistrement **A** `portail` → IP du VPS, créé chez OVH (zone DNS de ton domaine).
+  Vérifie depuis ton PC : `nslookup portail.exemple.fr` doit renvoyer l'IP du VPS.
 - Le code est poussé sur GitHub (`TARNCOMPTA/portail-cabinet`) **dans sa version avec authentification + Docker**.
 
 ---
@@ -68,7 +68,7 @@ docker compose exec app node creer-admin.js "aymeric@tarncompta.fr" "Aymeric HAN
 
 ## 7. Ouvrir le portail
 
-Dans le navigateur : **https://portail.tarncompta.fr**
+Dans le navigateur : **https://portail.exemple.fr**
 Connexion avec le compte admin → panneau **Collaborateurs** pour ajouter les 7 autres.
 
 ---

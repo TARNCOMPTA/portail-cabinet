@@ -27,7 +27,7 @@ affichée qu'une fois. Chaque poste ou logiciel a sa propre clé, révocable san
 aux autres — c'est la méthode recommandée.
 
 > Plus simple encore : sans ce dossier, Claude Code se branche directement sur le serveur
-> MCP du portail : `claude mcp add --transport http portail-cabinet https://portail.tarncompta.fr/mcp --header "Authorization: Bearer <la clé>"`.
+> MCP du portail : `claude mcp add --transport http portail-cabinet https://portail.exemple.fr/mcp --header "Authorization: Bearer <la clé>"`.
 
 ## Configuration du client Claude
 
@@ -40,7 +40,7 @@ Ajouter ce serveur dans la config MCP (ex. Claude Desktop : `claude_desktop_conf
       "command": "node",
       "args": ["X:/portail-cabinet/mcp-portail/index.mjs"],
       "env": {
-        "PORTAIL_URL": "https://portail.tarncompta.fr",
+        "PORTAIL_URL": "https://portail.exemple.fr",
         "PORTAIL_API_KEY": "la-cle-generee-dans-le-portail"
       }
     }
@@ -51,7 +51,7 @@ Ajouter ce serveur dans la config MCP (ex. Claude Desktop : `claude_desktop_conf
 - `PORTAIL_API_KEY` = clé générée dans le portail (en-tete `X-API-Key`).
 - Repli possible sans clé : `PORTAIL_EMAIL` + `PORTAIL_PASSWORD` (compte collaborateur).
 - Redémarrer le client Claude après modification de la config.
-- Pour **Claude Code** : `claude mcp add portail-cabinet -s user -e PORTAIL_URL=https://portail.tarncompta.fr -e PORTAIL_API_KEY=la-cle -- node X:/portail-cabinet/mcp-portail/index.mjs`
+- Pour **Claude Code** : `claude mcp add portail-cabinet -s user -e PORTAIL_URL=https://portail.exemple.fr -e PORTAIL_API_KEY=la-cle -- node X:/portail-cabinet/mcp-portail/index.mjs`
 
 ## Exemples d'usage (dans le chat)
 

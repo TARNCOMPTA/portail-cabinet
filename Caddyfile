@@ -5,7 +5,7 @@
 	email {$ACME_EMAIL:aymeric@tarncompta.fr}
 }
 
-{$DOMAIN:portail.tarncompta.fr} {
+{$DOMAIN:portail.exemple.fr} {
 	# Compression : Caddy ne compresse RIEN par defaut. Sans cette directive, le
 	# chargement de l'interface transferait 390 Ko de HTML/CSS/JS au lieu de 73 Ko,
 	# et les reponses JSON de l'API (listes de documents) partaient brutes.

@@ -3,7 +3,7 @@
 // récupérations directement depuis un chat Claude. Il parle à l'API HTTP du portail.
 //
 // Variables d'environnement :
-//   PORTAIL_URL       (def. https://portail.tarncompta.fr)
+//   PORTAIL_URL       (def. https://portail.exemple.fr)
 //   PORTAIL_API_KEY   (recommandé — clé créée dans Paramètres ▸ Logiciels connectés)
 //   PORTAIL_EMAIL     (repli : compte collaborateur du portail)
 //   PORTAIL_PASSWORD
@@ -11,7 +11,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const BASE = (process.env.PORTAIL_URL || 'https://portail.tarncompta.fr').replace(/\/$/, '');
+const BASE = (process.env.PORTAIL_URL || 'https://portail.exemple.fr').replace(/\/$/, '');
 const API_KEY = process.env.PORTAIL_API_KEY || '';
 const EMAIL = process.env.PORTAIL_EMAIL || '';
 const PASSWORD = process.env.PORTAIL_PASSWORD || '';
