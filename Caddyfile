@@ -2,10 +2,10 @@
 # Domaine et e-mail injectés par docker-compose (variables DOMAIN / ACME_EMAIL du .env),
 # avec repli sur les valeurs par défaut ci-dessous.
 {
-	email {$ACME_EMAIL:aymeric@tarncompta.fr}
+	email {$ACME_EMAIL:aymeric@exemple.fr}
 }
 
-{$DOMAIN:portail.tarncompta.fr} {
+{$DOMAIN:portail.exemple.fr} {
 	# Compression : Caddy ne compresse RIEN par defaut. Sans cette directive, le
 	# chargement de l'interface transferait 390 Ko de HTML/CSS/JS au lieu de 73 Ko,
 	# et les reponses JSON de l'API (listes de documents) partaient brutes.

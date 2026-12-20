@@ -1,4 +1,4 @@
-// Boite mail des codes de double authentification (Microsoft 365, ex. caisses@tarncompta.fr).
+// Boite mail des codes de double authentification (Microsoft 365, ex. caisses@exemple.fr).
 // Le portail la lit via Microsoft Graph avec une application Entra ID (flux « client
 // credentials », permission applicative Mail.Read restreinte a CETTE boite par l'admin
 // Exchange). Lecture seule : rien n'est deplace ni marque lu ; on ne retient que les mails
@@ -8,7 +8,7 @@ import { encrypt, decrypt } from './crypto.js';
 
 const LOGIN = process.env.GRAPH_LOGIN_URL || 'https://login.microsoftonline.com';
 const GRAPH = process.env.GRAPH_API_URL || 'https://graph.microsoft.com/v1.0';
-export const BOITE_PAR_DEFAUT = 'caisses@tarncompta.fr';
+export const BOITE_PAR_DEFAUT = 'caisses@exemple.fr';
 
 function config() {
   const s = getSetting('boite_codes_secret_enc', '') || '';
@@ -127,7 +127,7 @@ export async function codesCarcdsfDepuis(depuisIso) {
 }
 
 // Adresse du cabinet vers laquelle router le code de securite de l'espace particulier
-// impots.gouv (alias de la boite des codes, ex. otp@tarncompta.fr). Reglage facultatif ;
+// impots.gouv (alias de la boite des codes, ex. otp@exemple.fr). Reglage facultatif ;
 // a defaut on utilise l'adresse de la boite elle-meme.
 export function adresseCodesImpots() {
   return (getSetting('boite_codes_adresse_impots', '') || config().boite || '').trim().toLowerCase();

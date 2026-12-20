@@ -30,7 +30,7 @@ function demarrerSiteFactice() {
     if (p === '/InternetWebServicesNonConnectes/0/internaute/connexion/V1') {
       const b = JSON.parse(corps || '{}');
       if (b.pwd !== 'secret') return json({ codeRetour: 1, codeInterne: 103, libelle: '' });
-      if (b.da !== ID2FA) return json({ codeRetour: 0, codeInterne: 0, infos2FA: { email: 'c***@tarncompta.fr', telephone: '', identifiant: ID2FA } });
+      if (b.da !== ID2FA) return json({ codeRetour: 0, codeInterne: 0, infos2FA: { email: 'c***@exemple.fr', telephone: '', identifiant: ID2FA } });
       return json(
         { codeRetour: 0, codeInterne: 0, signaletiqueAccueil: { matricule: 9, nature: 0, modeDelegataire: true, refDelegataire: 4242 } },
         { authorization: 'Bearer T1' },
@@ -42,7 +42,7 @@ function demarrerSiteFactice() {
     }
     // Faux Microsoft Graph : jeton applicatif + boite des codes.
     if (p === '/00000000-1111-2222-3333-444444444444/oauth2/v2.0/token') return json({ access_token: 'G1', expires_in: 3600 });
-    if (p === '/graph/users/caisses%40tarncompta.fr/messages') {
+    if (p === '/graph/users/caisses%40exemple.fr/messages') {
       if (req.headers.authorization !== 'Bearer G1') return json({ error: { message: 'jeton' } });
       return json({
         value: codeEnvoye

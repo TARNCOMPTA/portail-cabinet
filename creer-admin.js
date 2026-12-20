@@ -1,6 +1,6 @@
 // Cree le premier compte administrateur (a lancer une seule fois).
 //   node creer-admin.js <email> <nom> <motdepasse>
-// Exemple : node creer-admin.js aymeric@tarncompta.fr "Aymeric HANGARD" MonMotDePasse123
+// Exemple : node creer-admin.js aymeric@exemple.fr "Aymeric HANGARD" MonMotDePasse123
 import { getUserByEmail, createUser, countUsers } from './src/db.js';
 import { hashPassword } from './src/auth.js';
 
