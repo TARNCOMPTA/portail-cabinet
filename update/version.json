@@ -1,6 +1,6 @@
 {
-  "version": "1.13.45",
-  "notes": "Quarantaine : réintégration en masse plus rapide (une transaction par source) et analyse des PDF qui ne fige plus le portail",
+  "version": "1.13.46",
+  "notes": "Messagerie URSSAF : liste de messages tronquée signalée (page illisible retentée, plafond de 30 pages) ; adresse du portail et e-mails du cabinet retirés du dépôt (DOMAIN, PUBLIC_URL, PORTAIL_URL, ACME_EMAIL à définir dans le .env)",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "df413d08bceac81feb7ca03152c7812c3485d1fb3a5382a3ca5bd58ca25b1bc7"
+  "sha256": "d888f90b090d71a85de759cc163ce2d8ba2a1692e302d35ca06412a280afd0b7"
 }
