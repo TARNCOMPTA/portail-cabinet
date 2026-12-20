@@ -50,6 +50,27 @@ async function fermerCookies(page) {
   }
 }
 
+// Plafond de pages de la liste des documents (au-dela, la liste est declaree incomplete).
+const PAGES_MAX = 30;
+
+// Page « Mes documents » reellement affichee (et non la page de connexion, une page
+// d'erreur ou un ecran vide) : sans cela une liste vide passait pour « aucun document ».
+async function pageDocumentsAtteinte(page) {
+  if (/Comptes\/Connexion/i.test(page.url())) return false;
+  if (
+    (await page
+      .locator('table')
+      .count()
+      .catch(() => 0)) > 0
+  )
+    return true;
+  return /mes documents/i.test(await page.evaluate(() => document.body?.innerText || '').catch(() => ''));
+}
+
+// Lien « page suivante » desactive (derniere page) : fin normale de la liste.
+const lienDesactive = (lien) =>
+  lien.evaluate((el) => el.getAttribute('aria-disabled') === 'true' || el.classList.contains('disabled') || !!el.closest('li.disabled')).catch(() => false);
+
 async function extraireDocuments(page) {
   return page.$$eval('table tr', (rows) =>
     rows
@@ -215,6 +236,7 @@ export async function scrapeClient(client, opts = {}) {
   let dejaPresents = 0;
   let dejaQuarantaine = 0;
   const quarantaines = [];
+  const echecs = []; // telechargements rates (apres une reprise)
   let nonVerifiables = 0;
   try {
     await connecterCarpimko(page, client, { navTimeout, headless, clientDir, log });
@@ -225,7 +247,9 @@ export async function scrapeClient(client, opts = {}) {
 
     const tous = [];
     const vus = new Set();
-    for (let p = 0; p < 30; p++) {
+    // Liste incomplete : jamais de « fin de liste » silencieuse (clic rate, page lente, plafond).
+    let listeIncomplete = null;
+    for (let p = 0; p < PAGES_MAX; p++) {
       const lot = await extraireDocuments(page);
       for (const d of lot) {
         const cle = d.fileName || d.downloadHref || `${d.date}|${d.nom}`;
@@ -235,19 +259,35 @@ export async function scrapeClient(client, opts = {}) {
         }
       }
       const suivant = page.locator('a[aria-label="Next"], a:has-text("›"), li:not(.disabled) > a[rel="next"]').first();
-      if (await suivant.isVisible().catch(() => false)) {
-        // Etat de la page (adresse + texte du tableau), lu sans attente implicite : pendant
-        // un changement de page le tableau peut manquer un instant.
-        const etatPage = () => page.evaluate(() => location.href + (document.querySelector('table')?.innerText || '')).catch(() => '');
-        const avant = await etatPage();
+      if (!(await suivant.isVisible().catch(() => false)) || (await lienDesactive(suivant))) break;
+      if (p === PAGES_MAX - 1) {
+        listeIncomplete = `plafond de ${PAGES_MAX} pages atteint (des documents plus anciens peuvent manquer)`;
+        break;
+      }
+      // Etat de la page (adresse + texte du tableau), lu sans attente implicite : pendant
+      // un changement de page le tableau peut manquer un instant.
+      const etatPage = () => page.evaluate(() => location.href + (document.querySelector('table')?.innerText || '')).catch(() => '');
+      const avant = await etatPage();
+      let change = false;
+      for (let essai = 0; essai < 2 && !change; essai++) {
         await suivant.click().catch(() => {});
         // Page suivante affichee = tableau CHANGE et porteur de documents (un etat
         // intermediaire vide ou « chargement » ne suffit pas).
         await rythme.patienter(page, 'carpimko', 1500, { pret: async () => (await etatPage()) !== avant && (await listePrete(page)) });
         await page.waitForLoadState('domcontentloaded').catch(() => {}); // changement de page en cours a l'expiration
-        if (avant === (await etatPage())) break;
-      } else break;
+        change = avant !== (await etatPage());
+      }
+      if (!change) {
+        listeIncomplete = `la page ${p + 2} de la liste ne s'affiche pas`;
+        break;
+      }
     }
+    if (tous.length === 0 && !(await pageDocumentsAtteinte(page))) {
+      throw new Error(
+        'Page « Mes documents » non atteinte (session expirée, page de connexion ou page d’erreur) — documents NON verifies, nouvel essai au prochain passage.',
+      );
+    }
+    if (listeIncomplete) log(`⚠️ Liste des documents INCOMPLETE : ${listeIncomplete} — documents manquants possibles, reverifie au prochain passage.`);
     log(`${tous.length} document(s) liste(s) au total.`);
 
     const dansFenetre = tous.filter((d) => dansPeriode(d.date));
@@ -310,10 +350,21 @@ export async function scrapeClient(client, opts = {}) {
           continue;
         }
         try {
-          const resp = await context.request.get(d.downloadHref, { timeout: navTimeout });
-          if (!resp.ok()) throw new Error(`HTTP ${resp.status()}`);
-          const buf = await resp.body();
-          if (buf.length < 100 || buf.subarray(0, 4).toString() !== '%PDF') throw new Error('reponse non-PDF (lien expire ou page HTML)');
+          // Une reprise : un lien lent ou une reponse HTML passagere ne doit pas laisser
+          // le document de cote jusqu'au passage suivant.
+          let buf;
+          for (let essai = 1; ; essai++) {
+            try {
+              const resp = await context.request.get(d.downloadHref, { timeout: navTimeout });
+              if (!resp.ok()) throw new Error(`HTTP ${resp.status()}`);
+              buf = await resp.body();
+              if (buf.length < 100 || buf.subarray(0, 4).toString() !== '%PDF') throw new Error('reponse non-PDF (lien expire ou page HTML)');
+              break;
+            } catch (e) {
+              if (essai >= 2) throw e;
+              log(`Echec "${d.nom}" (${d.date}) : ${e.message} — nouvel essai`);
+            }
+          }
           writeFileSync(dest, buf);
           // Vérification d'appartenance : le PDF doit mentionner le n° d'adhérent ou le nom.
           const verif = await verifierEtClasser({
@@ -333,6 +384,7 @@ export async function scrapeClient(client, opts = {}) {
           log(`OK : ${dest.split(/[\\/]/).pop()} (${Math.round(buf.length / 1024)} Ko)`);
         } catch (e) {
           log(`Echec "${d.nom}" (${d.date}) : ${e.message}`);
+          echecs.push(`${d.date} ${d.nom} (${e.message})`);
         }
       }
     }
@@ -344,9 +396,16 @@ export async function scrapeClient(client, opts = {}) {
       ` — ${cibles.length} detecte(s)`;
     if (nonVerifiables > 0) bilan += ` (${nonVerifiables} non verifiable(s) : PDF sans texte)`;
     if (dejaQuarantaine > 0) bilan += ` (${dejaQuarantaine} deja en quarantaine, ignore(s))`;
+    if (echecs.length > 0) bilan = `⚠️ ${echecs.length} telechargement(s) en echec — ${echecs.join(' ; ').slice(0, 300)}. ${bilan}`;
+    if (listeIncomplete) bilan = `⚠️ Liste des documents incomplete (${listeIncomplete}) — documents possiblement manquants. ${bilan}`;
     if (quarantaines.length > 0) bilan = `⚠️ ${quarantaines.length} PDF mis en quarantaine — ${quarantaines.join(' ; ').slice(0, 300)}. ${bilan}`;
     addRunSafe(client.id, {
-      statut: quarantaines.length > 0 ? 'echec' : docsRecuperes.length + dejaPresents + dejaQuarantaine > 0 || cibles.length === 0 ? 'succes' : 'echec',
+      statut:
+        quarantaines.length > 0 || echecs.length > 0
+          ? 'echec'
+          : docsRecuperes.length + dejaPresents + dejaQuarantaine > 0 || cibles.length === 0
+            ? 'succes'
+            : 'echec',
       message: bilan,
       nb_docs: docsRecuperes.length,
     });
