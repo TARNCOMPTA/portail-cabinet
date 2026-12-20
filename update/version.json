@@ -1,6 +1,6 @@
 {
-  "version": "1.13.46",
-  "notes": "Messagerie URSSAF : liste de messages tronquée signalée (page illisible retentée, plafond de 30 pages) ; adresse du portail et e-mails du cabinet retirés du dépôt (DOMAIN, PUBLIC_URL, PORTAIL_URL, ACME_EMAIL à définir dans le .env)",
+  "version": "1.13.47",
+  "notes": "CARPIMKO : liste de documents fiabilisée (page non atteinte = échec, téléchargement raté repris puis signalé, liste incomplète signalée)",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "d888f90b090d71a85de759cc163ce2d8ba2a1692e302d35ca06412a280afd0b7"
+  "sha256": "2096204471648bc4fcb6f29f912b066f256f58efbbf3587f401af625d8c50727"
 }
