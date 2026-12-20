@@ -2,7 +2,7 @@
 # Domaine et e-mail injectés par docker-compose (variables DOMAIN / ACME_EMAIL du .env),
 # avec repli sur les valeurs par défaut ci-dessous.
 {
-	email {$ACME_EMAIL:aymeric@tarncompta.fr}
+	email {$ACME_EMAIL:aymeric@exemple.fr}
 }
 
 {$DOMAIN:portail.exemple.fr} {

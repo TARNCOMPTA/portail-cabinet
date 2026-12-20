@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
     environment:
       - DOMAIN=${DOMAIN:-portail.exemple.fr}
-      - ACME_EMAIL=${ACME_EMAIL:-aymeric@tarncompta.fr}
+      - ACME_EMAIL=${ACME_EMAIL:-aymeric@exemple.fr}
     ports:
       - '80:80'
       - '443:443'

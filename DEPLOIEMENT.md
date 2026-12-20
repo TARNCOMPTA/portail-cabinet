@@ -63,7 +63,7 @@ Caddy obtient automatiquement le certificat HTTPS dès que le DNS pointe bien su
 ## 6. Créer le 1er compte administrateur
 
 ```bash
-docker compose exec app node creer-admin.js "aymeric@tarncompta.fr" "Aymeric HANGARD" "UnMotDePasseSolide"
+docker compose exec app node creer-admin.js "aymeric@exemple.fr" "Aymeric HANGARD" "UnMotDePasseSolide"
 ```
 
 ## 7. Ouvrir le portail
