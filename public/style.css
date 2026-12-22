@@ -236,6 +236,7 @@ textarea {
 input[type='checkbox'] {
   width: 16px;
   height: 16px;
+  vertical-align: middle;
   margin: 0;
   flex: none;
   accent-color: var(--accent);
@@ -360,6 +361,14 @@ summary:hover {
   font-size: var(--t-sm);
   font-weight: 400;
   color: var(--menu-discret);
+}
+/* Seul compteur qui demande une action. */
+#nav-quarantaine-count:not(:empty) {
+  padding: 0 7px;
+  border-radius: 9px;
+  background: #fff;
+  color: #1b181c;
+  font-weight: 600;
 }
 .nav-item[aria-current='page'] .nav-tag {
   color: inherit;
@@ -521,6 +530,28 @@ input[type='search']::-webkit-search-cancel-button {
   align-items: center;
   gap: 8px;
 }
+.avancement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--h);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.avancement .progress-barre {
+  width: 110px;
+  height: 6px;
+}
+.avancement .progress-fill {
+  display: block;
+}
 .content {
   display: flex;
   flex-direction: column;
@@ -554,6 +585,7 @@ input[type='search']::-webkit-search-cancel-button {
   letter-spacing: -0.015em;
 }
 .page-head p {
+  text-wrap: pretty;
   margin: 4px 0 0;
   max-width: 72ch;
   font-size: var(--t);
@@ -671,6 +703,7 @@ td .btn.small:disabled {
 td .btn.small.icone {
   width: var(--h-sm);
   padding: 0;
+  color: var(--ink);
 }
 td .row-actions {
   flex-wrap: nowrap;
@@ -828,7 +861,7 @@ tr:hover > td > .org-nom {
   height: 10px;
 }
 .etat-barre span {
-  background: var(--accent);
+  background: var(--ok);
 }
 .etat-barre .ko {
   background: var(--err);
@@ -1107,6 +1140,15 @@ tr.acces-inactif td {
   font-size: var(--t-sm);
   color: var(--ink-soft);
 }
+/* La fiche a la place de tout dire. */
+.fiche .etat-client {
+  flex-wrap: wrap;
+}
+.fiche .motif {
+  flex: 1 0 100%;
+  overflow: visible;
+  white-space: normal;
+}
 /* La colonne d'état prend la largeur libre : c'est elle qui porte la raison d'un échec. */
 table.clients td:has(> .etat-client) {
   width: 46%;
@@ -1123,7 +1165,7 @@ table.clients td {
   display: none;
 }
 /* Affiché d'un bloc quand tout est arrivé : rien ne se décale sous le curseur (app.js, rendreATraiter). */
-.attente > .panel {
+.attente > .panel:not(.progress-panel) {
   display: none;
 }
 #dash-resume {
@@ -1179,6 +1221,12 @@ tr:hover .lien-ligne,
 }
 .toolbar select {
   max-width: 210px;
+}
+table.clients td.refs {
+  width: 45%;
+}
+.toolbar .aide {
+  margin: 0;
 }
 .toolbar-spacer {
   flex: 1;
@@ -1805,7 +1853,8 @@ tr.ouverte {
   border-top: 1px solid var(--border);
 }
 .hist-session:first-child {
-  border-top-color: var(--ink);
+  padding-top: 0;
+  border-top: 0;
 }
 .hist-session:last-child {
   border-bottom: 1px solid var(--border);
@@ -2017,7 +2066,8 @@ dialog::backdrop {
 .porte-forme {
   display: flex;
   align-items: center;
-  padding: 48px clamp(24px, 9vw, 140px);
+  justify-content: center;
+  padding: 48px 24px;
 }
 .porte form {
   width: 100%;
@@ -2095,13 +2145,12 @@ dialog::backdrop {
     white-space: normal;
   }
   #table-cles,
-  #table-connecteurs,
-  #table-users {
+  #table-connecteurs {
     display: block;
     overflow-x: auto;
   }
   /* Dans un cadre qui défile, un en-tête collant se décale de la hauteur de la barre du haut. */
-  :is(#table-cles, #table-connecteurs, #table-users) thead th {
+  :is(#table-cles, #table-connecteurs) thead th {
     position: static;
   }
 }
@@ -2212,6 +2261,10 @@ dialog::backdrop {
   .page-head .row-actions > .btn {
     flex: 1 1 auto;
     height: var(--h-doigt);
+  }
+  .page-head .row-actions > .btn.icone {
+    flex: none;
+    width: var(--h-doigt);
   }
   .progress-src {
     flex-wrap: wrap;
@@ -2387,6 +2440,7 @@ dialog::backdrop {
   .tab-pane:has(> .onglets) > .page-head p {
     display: none;
   }
+  #table-quarantaine td.carte-large,
   #dash-sources td.carte-large {
     flex-basis: 100%;
   }
@@ -2431,25 +2485,20 @@ dialog::backdrop {
     flex: none;
   }
 
-  /* --- Barres d'outils : deux listes par ligne ; les états sur deux rangs s'il le faut. --- */
+  /* --- Barres d'outils : deux listes par ligne ; les états sur un rang qui défile. --- */
   .segments {
-    flex-wrap: wrap;
-    gap: 1px;
     width: 100%;
-    background: var(--border);
   }
-  .segments button,
-  .segments button + button {
-    flex: 1 1 auto;
-    height: 38px;
-    padding: 0 7px;
-    border: 0;
-    background: var(--card);
+  .segments button {
+    flex: 1 0 auto;
+    height: 40px;
   }
   .toolbar input[type='search'] {
     flex-basis: 100%;
     max-width: none;
   }
+  .avancement .progress-barre,
+  #avancement-nom,
   .search kbd {
     display: none;
   }
@@ -2460,6 +2509,14 @@ dialog::backdrop {
   .toolbar select {
     max-width: none;
     flex: 1 1 140px;
+  }
+  .toolbar-spacer {
+    display: none;
+  }
+  .toolbar > .btn,
+  .toolbar > .page-size {
+    flex: 1 0 100%;
+    margin-left: 0;
   }
   .page-size select {
     flex: none;

@@ -14,7 +14,7 @@
   try {
     const b = await fetch('/api/branding').then((r) => r.json());
     if (b.nom) {
-      document.title = `Connexion — ${b.nom}`;
+      document.title = `Connexion | ${b.nom}`;
       document.getElementById('brand-nom').textContent = b.nom;
     }
   } catch {}

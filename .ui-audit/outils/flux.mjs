@@ -289,6 +289,35 @@ await etape('Fiche fusionnée : séparer', async () => {
   await p.locator('#table-par-client', { hasText: 'AAE FUSION' }).waitFor({ state: 'detached' });
 });
 
+await etape('Récupération en cours (simulée) : suivie de partout', async () => {
+  const source = (s, fait, total, courant) => ({ source: s, actif: true, fait, total, courant });
+  const p1 = {
+    ...source('urssaf', 12, 41, 'ESTEVE Denis'),
+    demarre_le: new Date().toISOString(),
+    actives: ['urssaf'],
+    sources: { urssaf: source('urssaf', 12, 41, 'ESTEVE Denis') },
+    resultats: [
+      { ok: true, nom: 'ACACIA Denis', message: '2 documents' },
+      { ok: false, nom: 'ACACIA Nadia', message: 'Le site a mis plus de 60 s à répondre' },
+    ],
+    logs: ['21:29:02 connexion au compte tiers déclarant', '21:29:14 ACACIA Denis : 2 documents'],
+  };
+  await p.route('**/api/progress', (r) => r.fulfill({ json: p1 }));
+  await p.route('**/api/status', (r) => r.fulfill({ json: { enCours: ['urssaf'], saisie: false } }));
+  await aller('documents');
+  await p.locator('#avancement:not([hidden])').waitFor({ timeout: 8000 });
+  assert.match(await texte('#avancement'), /URSSAF[\s\S]*12 \/ 41/);
+  await vue('avancement');
+  await p.click('#avancement');
+  await p.locator('#panel-progress:not([hidden])').waitFor();
+  assert.ok(await p.locator('#avancement').isHidden());
+  await vue('avancement-detail');
+  await p.unroute('**/api/progress');
+  await p.unroute('**/api/status');
+  await aller('documents');
+  await p.locator('#avancement').waitFor({ state: 'hidden', timeout: 8000 });
+});
+
 await etape('Messages : lire, enchaîner, refermer', async () => {
   await aller('messages');
   assert.equal(await lignes('#table-messages').count(), 25);

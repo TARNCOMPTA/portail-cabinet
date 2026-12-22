@@ -96,11 +96,28 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "06-suivi-partout",
+      "date": "2026-12-22",
+      "sujet": "Téléphone, suivi d'une récupération depuis toutes les pages, critique indépendante (points 1 à 4)",
+      "notes": {
+        "esthetique": 86,
+        "ergonomie": 88,
+        "coherence": 83,
+        "accessibilite": 89,
+        "performance": 98
+      },
+      "total": 88.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "historique",
-    "page de connexion",
-    "thème sombre"
+    "Outils différents d'une page d'organisme à l'autre",
+    "Notifications empilées",
+    "Noms de documents bruts",
+    "En-tête haut sur téléphone"
   ]
 }

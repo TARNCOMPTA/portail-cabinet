@@ -74,7 +74,7 @@
             id="global-search"
             type="search"
             aria-label="Rechercher un client ou un document"
-            placeholder="Rechercher un client"
+            placeholder="Client ou document"
             autocomplete="off"
             role="combobox"
             aria-expanded="false"
@@ -85,6 +85,12 @@
           <ul id="global-resultats" role="listbox" aria-label="Résultats" hidden></ul>
         </div>
         <div class="topbar-actions">
+          <!-- Récupération en cours, visible de toutes les pages ; le détail est au tableau de bord. -->
+          <button type="button" class="avancement" id="avancement" data-goto="dashboard" title="Voir le détail de la récupération" hidden>
+            <span id="avancement-nom"></span>
+            <span class="progress-barre" aria-hidden="true"><span class="progress-fill" id="avancement-fill"></span></span>
+            <span class="progress-compteur" id="avancement-compteur"></span>
+          </button>
           <button id="btn-theme" class="btn icon-btn" title="Clair / sombre" aria-label="Thème">
             <svg
               class="ico-sun"
@@ -120,7 +126,7 @@
             href="/vnc/vnc_lite.html?path=vnc/websockify"
             target="_blank"
             rel="noopener"
-            title="Ouvre le navigateur du serveur pour saisir la captcha (récupération OU synchronisation)"
+            title="Ouvre le navigateur du serveur pour saisir le captcha (récupération OU synchronisation)"
             hidden
             ><i class="ph ph-monitor"></i> Captcha</a
           >
@@ -149,34 +155,6 @@
         </section>
 
         <!-- Panneau d'avancement (récupération en cours) -->
-        <section class="panel flush progress-panel" id="panel-progress" hidden>
-          <div class="panel-head">
-            <h2 id="progress-titre">Récupération en cours…</h2>
-            <span class="row-actions">
-              <a id="btn-voir-navigateur" class="btn small primary" href="/vnc/vnc_lite.html?path=vnc/websockify" target="_blank" rel="noopener" hidden
-                ><i class="ph ph-monitor"></i> Voir le navigateur (captcha)</a
-              >
-              <button type="button" class="btn small" id="progress-masquer" hidden>Masquer</button>
-            </span>
-          </div>
-          <p class="aide" id="aide-captcha" hidden>
-            Une fenêtre impôts s'ouvre côté serveur. Clique sur «&nbsp;Voir le navigateur », <strong>saisis la captcha</strong> puis connecte-toi&nbsp;: le
-            robot enchaîne ensuite tout seul.
-          </p>
-          <div class="progress-resume">
-            <div class="progress-barre"><div class="progress-fill" id="progress-fill"></div></div>
-            <span class="progress-compteur" id="progress-compteur">0 / 0</span>
-          </div>
-          <p class="progress-courant" id="progress-courant"></p>
-          <!-- Détail par organisme : affiché seulement si plusieurs récupérations tournent -->
-          <div class="progress-sources" id="progress-sources" hidden></div>
-          <div class="progress-bilan" id="progress-bilan"></div>
-          <details class="progress-details" id="progress-details" open>
-            <summary>Journal détaillé</summary>
-            <pre class="progress-log" id="progress-log"></pre>
-          </details>
-        </section>
-
         <!-- ===================== Tableau de bord ===================== -->
         <div class="tab-pane attente" id="tab-dashboard">
           <div class="page-head">
@@ -185,6 +163,34 @@
               <p id="dash-resume"></p>
             </div>
           </div>
+
+          <section class="panel flush progress-panel" id="panel-progress" hidden>
+            <div class="panel-head">
+              <h2 id="progress-titre">Récupération en cours…</h2>
+              <span class="row-actions">
+                <a id="btn-voir-navigateur" class="btn small primary" href="/vnc/vnc_lite.html?path=vnc/websockify" target="_blank" rel="noopener" hidden
+                  ><i class="ph ph-monitor"></i> Voir le navigateur (captcha)</a
+                >
+                <button type="button" class="btn small" id="progress-masquer" hidden>Masquer</button>
+              </span>
+            </div>
+            <p class="aide" id="aide-captcha" hidden>
+              Une fenêtre impôts s'ouvre côté serveur. Clique sur «&nbsp;Voir le navigateur », <strong>saisis le captcha</strong> puis connecte-toi&nbsp;: le
+              robot enchaîne ensuite tout seul.
+            </p>
+            <div class="progress-resume">
+              <div class="progress-barre"><div class="progress-fill" id="progress-fill"></div></div>
+              <span class="progress-compteur" id="progress-compteur">0 / 0</span>
+            </div>
+            <p class="progress-courant" id="progress-courant"></p>
+            <!-- Détail par organisme : affiché seulement si plusieurs récupérations tournent -->
+            <div class="progress-sources" id="progress-sources" hidden></div>
+            <div class="progress-bilan" id="progress-bilan"></div>
+            <details class="progress-details" id="progress-details" open>
+              <summary>Journal détaillé</summary>
+              <pre class="progress-log" id="progress-log"></pre>
+            </details>
+          </section>
 
           <section class="panel" aria-labelledby="dash-traiter-titre">
             <div class="panel-head">
@@ -283,7 +289,7 @@
                 <option value="">Tous les comptes</option>
               </select>
               <select id="clients-filtre-cfe" aria-label="Filtrer par paiement de la CFE">
-                <option value="">Paiement CFE</option>
+                <option value="">Tous les paiements CFE</option>
                 <option value="aucun">Sans prélèvement</option>
                 <option value="echeance">Prélevée à l'échéance</option>
                 <option value="mensualise">Mensualisée</option>
@@ -511,7 +517,7 @@
             </div>
             <div class="row-actions">
               <label class="ligne-case" title="Décoché : seulement les appels de cotisations">
-                <input type="checkbox" id="cp-tous-docs" checked /> Tous les documents
+                <input type="checkbox" id="cp-tous-docs" checked /> Tous types de documents
               </label>
               <button type="button" class="btn danger" id="cp-stop" hidden>Arrêter</button>
               <button type="button" class="btn" data-ouvrir="cp-import">Importer</button>
@@ -1017,6 +1023,11 @@
               <h1>Documents</h1>
               <p>Tout ce qui a été récupéré, du plus récent au plus ancien.</p>
             </div>
+            <div class="row-actions">
+              <button type="button" class="btn" id="docs-zip" title="Un dossier par client">
+                <i class="ph ph-download-simple" aria-hidden="true"></i> <span id="docs-zip-lib">Télécharger en ZIP</span>
+              </button>
+            </div>
           </div>
           <section class="panel">
             <div class="toolbar">
@@ -1028,15 +1039,11 @@
                 <option value="">Toutes les années</option>
               </select>
               <select id="docs-filtre-paiement" aria-label="Filtrer les avis CFE par mode de paiement">
-                <option value="">Paiement CFE</option>
+                <option value="">Tous les paiements CFE</option>
                 <option value="aucun">Pas de prélèvement</option>
                 <option value="echeance">Prélevé à l'échéance</option>
                 <option value="mensualise">Mensualisé</option>
               </select>
-              <span class="toolbar-spacer"></span>
-              <button type="button" class="btn" id="docs-zip" title="Un dossier par client">
-                <i class="ph ph-download-simple" aria-hidden="true"></i> <span id="docs-zip-lib">Télécharger en ZIP</span>
-              </button>
             </div>
             <table id="table-docs" class="compacte">
               <thead>
@@ -1225,7 +1232,7 @@
                   <th>Client</th>
                   <th>Organismes</th>
                   <th class="num">Documents</th>
-                  <th>État</th>
+                  <th data-carte="large">État</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -1323,7 +1330,7 @@
                 <div class="row-actions"><button type="button" class="btn reserve-admin" data-ouvrir="cab-ajout">Ajouter un compte</button></div>
               </div>
               <p class="aide">
-                La connexion demande une captcha à chaque session. Si le mot de passe est enregistré ici, il ne reste qu'elle à saisir&nbsp;: le robot enchaîne
+                La connexion demande un captcha à chaque session. Si le mot de passe est enregistré ici, il ne reste que lui à saisir&nbsp;: le robot enchaîne
                 ensuite tous les clients.
               </p>
               <table id="table-cabinets">

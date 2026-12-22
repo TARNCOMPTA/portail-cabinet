@@ -152,7 +152,7 @@ function remplirSelectCabinets() {
   const courant = sel.value;
   sel.innerHTML = cabinetsCache.length
     ? cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('')
-    : '<option value="">(aucun — ajoute un compte)</option>';
+    : '<option value="">Ajoute d’abord un compte</option>';
   if (courant) sel.value = courant;
 }
 
@@ -199,7 +199,7 @@ $('#table-cabinets').addEventListener('click', async (e) => {
   if (act === 'sync') {
     btn.disabled = true;
     btn.textContent = 'Synchronisation…';
-    if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir la captcha.', 'ok');
+    if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir le captcha.', 'ok');
     try {
       const r = await api(`/api/cabinets/${id}/sync`, { method: 'POST' });
       let msg = `${pluriel(r.total, 'client')} : ${pluriel(r.crees, 'ajouté')}, ${r.maj} mis à jour`;
@@ -563,7 +563,7 @@ $('#btn-scrape-all').addEventListener('click', async () => {
   if (!phases) return;
   if (
     !(await confirmer(
-      `Récupérer les documents Impôts de tous les clients ?\n${resumePhases()}, pour ${pluriel(clientsAll.length, 'client')}. Une captcha sera à saisir pour chaque compte du cabinet.`,
+      `Récupérer les documents Impôts de tous les clients ?\n${resumePhases()}, pour ${pluriel(clientsAll.length, 'client')}. Un captcha sera à saisir pour chaque compte du cabinet.`,
       'Tout récupérer',
     ))
   )
@@ -697,10 +697,10 @@ $('#docs-liste').addEventListener('click', async (e) => {
   const id = Number(btn.dataset.habRun);
   btn.disabled = true;
   btn.textContent = '…';
-  if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir la captcha.', 'ok');
+  if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir le captcha.', 'ok');
   try {
     await api(`/api/cabinets/${id}/habilitations`, { method: 'POST' });
-    toast('Récupération lancée. Saisis la captcha : le tableau se téléchargera ensuite.', 'ok');
+    toast('Récupération lancée. Saisis le captcha : le tableau se téléchargera ensuite.', 'ok');
     majEtatGlobal(true);
     dialogDocs.close();
   } catch (err) {
@@ -848,6 +848,11 @@ async function suivreProgression() {
     recupEnCours = false;
     rafraichir();
   } // fin de recup -> rafraichit les tableaux
+  const nomsActifs = (p.actives || []).map((s) => SOURCES.find((o) => o.key === s)?.label || s);
+  $('#avancement').hidden = !p.actif || ongletActif === 'dashboard';
+  $('#avancement-nom').textContent = nomsActifs.length > 1 ? `${nomsActifs.length} organismes` : nomsActifs[0] || 'Récupération';
+  $('#avancement-fill').style.width = `${p.total > 0 ? Math.round((p.fait / p.total) * 100) : 0}%`;
+  $('#avancement-compteur').textContent = p.total ? `${p.fait} / ${p.total}` : '';
   // Le panneau d'avancement ne s'affiche que sur le tableau de bord.
   const aMontrer = (p.actif || (p.fini_le && p.resultats.length > 0)) && !progressMasque && ongletActif === 'dashboard';
   $('#panel-progress').hidden = !aMontrer;
@@ -856,11 +861,8 @@ async function suivreProgression() {
   $('#progress-fill').style.width = pct + '%';
   $('#progress-compteur').textContent = `${p.fait} / ${p.total}`;
   // Plusieurs organismes peuvent tourner en parallèle : on nomme ceux qui sont actifs.
-  const actives = Array.isArray(p.actives) ? p.actives : [];
-  const libelleSources = actives.map((s) => s.toUpperCase()).join(', ');
   if (p.actif) {
-    $('#progress-titre').textContent =
-      actives.length > 1 ? `Récupérations en cours : ${libelleSources}` : `Récupération en cours…${libelleSources ? ` (${libelleSources})` : ''}`;
+    $('#progress-titre').textContent = `${nomsActifs.length ? `${nomsActifs.join(', ')} : r` : 'R'}écupération en cours`;
     $('#progress-courant').textContent = p.courant ? `Client en cours : ${p.courant}` : '';
     $('#progress-masquer').hidden = true;
   } else {
@@ -881,7 +883,7 @@ async function suivreProgression() {
             const pc = s.total > 0 ? Math.min(100, Math.round((s.fait / s.total) * 100)) : 0;
             const etat = s.actif ? (s.courant ? esc(s.courant) : 'démarrage…') : 'terminé';
             return `<div class="progress-src">
-              <span class="progress-src-nom">${esc(String(s.source).toUpperCase())}</span>
+              <span class="progress-src-nom">${esc(SOURCES.find((o) => o.key === s.source)?.label || s.source)}</span>
               <div class="progress-barre"><div class="progress-fill" style="width:${pc}%"></div></div>
               <span class="progress-compteur">${s.fait} / ${s.total}</span>
               <span class="aide progress-src-etat">${etat}</span>
@@ -1538,7 +1540,7 @@ function rendreParClient() {
       <td class="nom"><button type="button" class="lien-ligne" data-pc="${esc(c.key)}">${esc(c.nom)}</button>${c.fusionId ? ' <span class="badge">Fusionné</span>' : ''}</td>
       <td class="refs">${c.refs.map((r) => `<span class="ref">${esc(r.source)} <span class="siret">${esc(r.ident)}</span></span>`).join(' ')}</td>
       <td class="num">${c.nbDocs}<span class="sur-tel">&nbsp;${c.nbDocs > 1 ? 'documents' : 'document'}</span></td>
-      <td>${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? ` <span class="aide">${esc(c.pire.source)}</span>` : ''}</td>
+      <td><span class="etat-client">${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? `<span class="date">${esc(c.pire.source)}</span>` : ''}</span></td>
     </tr>`;
       })
       .join(''),
@@ -1599,17 +1601,19 @@ async function ouvrirFiche(key) {
   const listes = await Promise.all(
     c.refs.map(async (r) => {
       const ds = await api(`${PC_ENDPOINTS[r.source]}/${r.id}/documents`).catch(() => []);
-      return ds.map((d) => ({ ...d, source: r.source, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
+      return ds.map((d) => ({ ...d, source: r.source, ident: r.ident, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
     }),
   );
   if (ficheOuverte !== key) return; // une autre fiche a été ouverte entre-temps
   const docs = listes.flat();
-  docs.sort((a, b) => String(b._annee).localeCompare(String(a._annee)) || String(b._cle).localeCompare(String(a._cle)));
+  docs.sort((a, b) => String(b._cle).slice(0, 10).localeCompare(String(a._cle).slice(0, 10))); // la date affichée
+  // Deux comptes chez le même organisme : sans leur numéro, leurs documents se confondent.
+  const double = (s) => c.refs.filter((r) => r.source === s).length > 1;
   tb.innerHTML = docs
     .map(
       (d) => `<tr>
       <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a> ${badgePaiementCfe(d.paiement)}</td>
-      <td>${esc(d.source)}</td>
+      <td>${esc(d.source)}${double(d.source) ? ` <span class="siret">${esc(d.ident)}</span>` : ''}</td>
       <td><span class="date">${esc(d._date || '—')}</span></td>
     </tr>`,
     )
@@ -1687,7 +1691,10 @@ function activerOnglet(nom) {
   titrer();
   // Le panneau « Récupération en cours » n'est visible que sur le tableau de bord.
   if (nom === 'dashboard') suivreProgression();
-  else $('#panel-progress').hidden = true;
+  else {
+    $('#panel-progress').hidden = true;
+    if (recupEnCours) suivreProgression();
+  }
   if (nom === 'par-client') chargerParClient();
   if (nom === 'messages') chargerMessages();
   if (nom === 'documents') chargerDocuments();
@@ -1877,7 +1884,7 @@ $('#planif-save')?.addEventListener('click', async () => {
 // Une ligne par organisme : résultat du dernier passage de chaque client, et passage suivant.
 // « lundi 28/12 à 2 h » : le premier des horaires actifs de cet organisme (heure du serveur, Paris).
 function prochainPassage(source, horaires = planifs) {
-  if (source === 'impots') return '<span title="La connexion demande une captcha">À la main</span>';
+  if (source === 'impots') return '<span title="La connexion demande un captcha">À la main</span>';
   const maintenant = new Date();
   const dates = (horaires || [])
     .filter((p) => p.actif && p.source === source)
@@ -2146,8 +2153,9 @@ async function chargerMyunisoft() {
   try {
     const r = await api('/api/myunisoft');
     $('#mu-base').value = r.base_url || '';
-    $('#mu-token').placeholder = r.token_defini ? 'Défini — laisser vide pour ne pas changer' : 'Colle ici le jeton Bearer';
-    $('#mu-tiers').placeholder = r.secret_tiers_defini ? 'Défini — laisser vide pour ne pas changer' : '';
+    $('#mu-token').placeholder = r.token_defini ? 'Défini, laisser vide pour le garder' : 'Colle ici le jeton Bearer';
+    $('#mu-tiers').placeholder = r.secret_tiers_defini ? 'Défini, laisser vide pour le garder' : '';
+    for (const b of ['#mu-tester', '#mu-effacer']) $(b).hidden = !r.token_defini;
     $('#mu-etat').textContent = r.token_defini ? 'Jeton enregistré.' : 'Aucun jeton enregistré.';
   } catch {
     /* ignore */
@@ -2201,7 +2209,7 @@ function texteCompteTiers(c) {
     ? ''
     : t.en_cours
       ? ' Test en cours (code à saisir dans le bandeau s’il est demandé)…'
-      : ` Dernier test : ${t.ok ? 'réussi' : 'échec'} — ${t.message}`;
+      : ` Dernier test : ${t.ok ? 'réussi' : 'échec'}, ${t.message}`;
   return `${nom} : enregistré, ${c.appareil_memorise ? 'appareil mémorisé.' : 'un code sera demandé à la prochaine connexion.'}${test}`;
 }
 async function chargerCarcdsfTiers() {
@@ -2210,7 +2218,8 @@ async function chargerCarcdsfTiers() {
     const c = r.comptes.find((x) => x.base === espaceTiers()) || r.comptes[0];
     $('#ct-login').value = c.login || '';
     $('#ct-password').value = '';
-    $('#ct-password').placeholder = c.mot_de_passe_defini ? 'Défini — laisser vide pour ne pas changer' : '';
+    $('#ct-password').placeholder = c.mot_de_passe_defini ? 'Défini, laisser vide pour le garder' : '';
+    for (const b of ['#ct-tester', '#ct-oublier', '#ct-effacer']) $(b).hidden = !c.configure;
     $('#ct-etat').textContent = r.comptes.map(texteCompteTiers).join(' ');
     return c;
   } catch {
@@ -2233,7 +2242,7 @@ $('#ct-enregistrer')?.addEventListener('click', async () => {
 $('#ct-tester')?.addEventListener('click', async () => {
   try {
     await api('/api/carcdsf-tiers/test', { method: 'POST', body: JSON.stringify({ base: espaceTiers() }) });
-    toast('Test lancé — si la CARCDSF envoie un code par e-mail, il est lu dans la boîte des codes ou à saisir dans le bandeau en haut.', 'ok');
+    toast('Test lancé. Si la CARCDSF envoie un code par e-mail, il est lu dans la boîte des codes ou à saisir dans le bandeau en haut.', 'ok');
     // Le test peut attendre le code (jusqu'à 10 min) : on suit son état.
     const fin = Date.now() + 11 * 60 * 1000;
     const suivre = async () => {
@@ -2275,10 +2284,11 @@ async function chargerBoiteCodes() {
     $('#bc-tenant').value = r.tenant || '';
     $('#bc-client').value = r.client_id || '';
     $('#bc-boite-ir').value = r.adresse_impots || '';
-    $('#bc-secret').placeholder = r.secret_defini ? 'Défini — laisser vide pour ne pas changer' : '';
+    $('#bc-secret').placeholder = r.secret_defini ? 'Défini, laisser vide pour le garder' : '';
+    for (const b of ['#bc-tester', '#bc-effacer']) $(b).hidden = !r.configuree;
     $('#bc-etat').textContent = r.configuree
-      ? 'Configurée — les codes CARCDSF sont lus automatiquement.'
-      : 'Non configurée — les codes se saisissent dans le bandeau.';
+      ? 'Configurée. Les codes CARCDSF sont lus automatiquement.'
+      : 'Non configurée. Les codes se saisissent dans le bandeau.';
   } catch {
     /* ignore */
   }
@@ -2398,7 +2408,7 @@ async function installerMaj() {
       }
       if (Date.now() - debut > 3 * 60 * 1000) {
         clearInterval(attendre);
-        setEtatMaj('Le redémarrage prend plus de temps que prévu — recharge la page dans un instant.');
+        setEtatMaj('Le redémarrage prend plus de temps que prévu. Recharge la page dans un instant.');
         if (btn) btn.disabled = false;
       }
     }, 3000);
@@ -2437,7 +2447,7 @@ async function copierTexte(t) {
     await navigator.clipboard.writeText(t);
     toast('Copié.', 'ok');
   } catch {
-    toast('Copie impossible — sélectionne le texte et copie-le à la main.', 'err');
+    toast('Copie impossible : sélectionne le texte et copie-le à la main.', 'err');
   }
 }
 // Encadré « à copier maintenant » : champs + exemples de configuration.
@@ -2447,7 +2457,7 @@ function afficherSecret(titre, champs, exemples) {
   $('#acces-secret-champs').innerHTML = champs
     .map(
       ([lbl, val], i) => `<div class="acces-champ"><span>${esc(lbl)}</span>
-        <input type="text" readonly value="${esc(val)}" data-champ="${i}" />
+        <input type="text" readonly value="${esc(val)}" data-champ="${i}" aria-label="${esc(lbl)}" />
         <button type="button" class="btn small" data-copier="${i}">Copier</button></div>`,
     )
     .join('');
@@ -2728,7 +2738,7 @@ async function chargerUsers() {
       <td>${[u.double_auth && 'Double authentification', u.nb_passkeys && pluriel(u.nb_passkeys, "clé d'accès", "clés d'accès")].filter(Boolean).join(', ') || 'Mot de passe seul'}</td>
       <td class="date">${u.last_login ? fmtDate(u.last_login) : 'Jamais'}</td>
       <td><div class="row-actions">${menuLigne(
-        `u-${u.id}`,
+        `collab-${u.id}`,
         u.nom || u.email,
         acte('pwd', 'Changer le mot de passe') +
           acte('role', u.role === 'admin' ? 'Passer collaborateur' : 'Passer administrateur', `data-role="${u.role}"`) +
@@ -2995,10 +3005,11 @@ function rendreQuarantaine() {
         <td>${esc(LIB_SOURCE[d.source] || d.source)}</td>
         <td><a class="lien-ligne" href="/api/quarantaine/file?id=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title="${esc(d.fichier)}">${esc(nom)}</a></td>
         <td class="aide">${esc(d.raison)}${t ? `<br /><strong class="verdict ${ton}">${esc(LIB_VERDICT[t.verdict] || t.verdict)}</strong> ${esc(t.motif)}` : ''}${
-          d.reintegrable ? '' : '<br />À supprimer : il sera récupéré à nouveau, avec les informations qui manquent pour le classer.'
+          d.reintegrable ? '' : '<br />À supprimer : il sera récupéré à nouveau.'
         }</td>
         <td class="date">${fmtJour(d.date)}</td>
         <td><span class="row-actions">
+          <a class="btn small" href="/api/quarantaine/file?id=${encodeURIComponent(d.id)}" target="_blank" rel="noopener">Ouvrir</a>
           ${d.reintegrable ? `<button type="button" class="btn small primary" data-q-ok="${esc(d.id)}" title="Le classer dans le dossier du client">C’est ce client</button>` : ''}
           <button type="button" class="btn small danger" data-q-del="${esc(d.id)}" aria-label="Supprimer ${esc(nom)}">Supprimer</button>
         </span></td>
