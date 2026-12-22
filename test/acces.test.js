@@ -233,7 +233,7 @@ test('MCP en lecture seule : les outils qui modifient sont absents', async () =>
 
 test('page d’autorisation : nom du connecteur créé par l’administrateur, échappé ; « Claude » sinon', () => {
   const html = oauth.pageAutorisation(null, { client_id: 'x' }, '', 'ChatGPT <b>');
-  assert.ok(html.includes('Connecter <span class="app">ChatGPT &lt;b&gt;</span>'));
+  assert.ok(html.includes('<h1>Autoriser ChatGPT &lt;b&gt;</h1>'));
   assert.ok(!html.includes('ChatGPT <b>'));
-  assert.ok(oauth.pageAutorisation(null, {}).includes('<span class="app">Claude</span>'), 'par défaut : Claude');
+  assert.ok(oauth.pageAutorisation(null, {}).includes('<h1>Autoriser Claude</h1>'), 'par défaut : Claude');
 });

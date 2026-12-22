@@ -22,11 +22,11 @@
     $('#table-urssaf-cabinets tbody').innerHTML = cabinets
       .map(
         (c) => `
-      <tr><td>${esc(c.libelle || c.login)}</td><td class="siret">${esc(c.login)}</td><td>${c.nb_clients}</td>
+      <tr><td>${esc(c.libelle || c.login)}</td><td class="siret">${esc(c.login)}</td><td class="num">${c.nb_clients}</td>
       <td><span class="row-actions">
-        <button class="btn small primary" data-ucab="sync" data-id="${c.id}">↻ Synchroniser</button>
+        <button class="btn small primary" data-ucab="sync" data-id="${c.id}">Synchroniser</button>
         <button class="btn small reserve-admin" data-ucab="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger reserve-admin" data-ucab="del" data-id="${c.id}">✕</button>
+        <button class="btn small danger reserve-admin" data-ucab="del" data-id="${c.id}">Supprimer</button>
       </span></td></tr>`,
       )
       .join('');
@@ -78,7 +78,7 @@
     if (btn.dataset.ucab === 'sync') {
       btn.disabled = true;
       const t = btn.textContent;
-      btn.textContent = '↻ Sync…';
+      btn.textContent = 'Synchronisation…';
       try {
         const r = await api(`/api/urssaf/cabinets/${id}/sync`, { method: 'POST' });
         let msg = `${r.total} client(s) : ${r.crees} ajouté(s), ${r.maj} mis à jour`;
@@ -142,18 +142,18 @@
       .map(
         (c) => `
       <tr>
-        <td>${c.nom_verrouille ? '<span title="Nom personnalisé — la synchronisation ne l\'écrase plus">🔏 </span>' : ''}${esc(c.nom)}</td>
+        <td>${c.nom_verrouille ? '<i class="ph ph-lock-simple" title="Nom personnalisé — la synchronisation ne l\'écrase plus"></i> ' : ''}${esc(c.nom)}</td>
         <td class="siret">${esc(c.siret)}
-          <button type="button" class="btn-sync-un" data-u-syncun="${c.id}" title="Synchroniser cette fiche depuis l'URSSAF (nom, rattachement — pas les documents)">↻</button>
+          <button type="button" class="btn-sync-un" data-u-syncun="${c.id}" title="Synchroniser cette fiche depuis l'URSSAF (nom, rattachement — pas les documents)"><i class="ph ph-arrows-clockwise"></i></button>
         </td>
         <td>${c.cabinet_libelle ? `<span class="badge cab">${esc(c.cabinet_libelle)}</span>` : '<span class="badge err">aucun</span>'}</td>
-        <td>${c.nb_docs ? `<a href="#" data-u-docs="${c.id}" style="color:var(--accent);font-weight:600;text-decoration:none;">${c.nb_docs}</a>` : '0'}</td>
-        <td>${statutBadge(c.dernier_statut)} <span class="aide" style="margin:0;">${fmtDate(c.dernier_run)}</span></td>
+        <td class="num">${c.nb_docs ? `<a href="#" data-u-docs="${c.id}" class="lien">${c.nb_docs}</a>` : '0'}</td>
+        <td>${statutBadge(c.dernier_statut)} <span class="aide">${fmtDate(c.dernier_run)}</span></td>
         <td><span class="row-actions">
           <button class="btn small primary" data-u-scrape="${c.id}"${c.cabinet_id ? '' : ' disabled title="Rattache ce client à un compte"'}>Récupérer</button>
           <button class="btn small" data-u-docs="${c.id}">Documents</button>
           <button class="btn small" data-u-edit="${c.id}">Modifier</button>
-          <button class="btn small danger" data-u-del="${c.id}">✕</button>
+          <button class="btn small danger" data-u-del="${c.id}">Supprimer</button>
         </span></td>
       </tr>`,
       )
@@ -219,7 +219,7 @@
         const avant = clients.find((x) => x.id === Number(id));
         const renomme = avant && payload.nom !== avant.nom;
         await api(`/api/urssaf/clients/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-        toast(renomme ? 'Client renommé — 🔏 nom protégé de la synchronisation.' : 'Client mis à jour.', 'ok');
+        toast(renomme ? 'Client renommé — nom protégé de la synchronisation.' : 'Client mis à jour.', 'ok');
       } else {
         await api('/api/urssaf/clients', { method: 'POST', body: JSON.stringify(payload) });
         toast('Client ajouté.', 'ok');
@@ -237,7 +237,7 @@
       e.preventDefault();
       return voirDocs(Number(a.dataset.uDocs));
     }
-    // ↻ Synchronisation d'UNE fiche depuis le portefeuille URSSAF (pas les documents).
+    // Synchronisation d'UNE fiche depuis le portefeuille URSSAF (pas les documents).
     const sy = e.target.closest('button[data-u-syncun]');
     if (sy) {
       if (sy.classList.contains('tourne')) return;
@@ -247,7 +247,7 @@
         if (r.ok) {
           toast(
             r.nom_verrouille && r.nom_urssaf !== r.nom
-              ? `Fiche synchronisée — nom 🔏 conservé (« ${r.nom} », l'URSSAF indique « ${r.nom_urssaf} »).`
+              ? `Fiche synchronisée — nom personnalisé conservé (« ${r.nom} », l'URSSAF indique « ${r.nom_urssaf} »).`
               : `Fiche synchronisée : ${r.nom}.`,
             'ok',
           );
@@ -337,7 +337,7 @@
             <a class="btn small" href="/api/urssaf/documents/${d.id}/file" target="_blank" rel="noopener">Ouvrir</a></li>`,
             )
             .join('')
-        : '<li class="aide" style="margin:0;">Aucun document récupéré.</li>';
+        : '<li class="aide">Aucun document récupéré.</li>';
       $('#dialog-docs').showModal();
     } catch (err) {
       toast(err.message, 'err');

@@ -86,29 +86,21 @@ function pageAutorisation(req, params, erreur = '', logiciel = 'Claude', ticket 
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Autoriser le connecteur — ${esc(nomCabinet())}</title>
-<style>
-  :root{--accent:#7c2d5e;--bg:#f7f3f0;--card:#fff;--bord:#ece5e0;--txt:#2c2329;--txt2:#6b5f64;}
-  *{box-sizing:border-box} body{font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--txt);margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px}
-  .card{background:var(--card);border:1px solid var(--bord);border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(124,45,94,.10)}
-  h1{font-size:18px;margin:0 0 4px} p{color:var(--txt2);font-size:14px;margin:0 0 18px;line-height:1.4}
-  label{display:block;font-size:13px;color:var(--txt2);margin:12px 0 4px}
-  input[type=email],input[type=password],input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;font-size:14px}
-  button{margin-top:20px;width:100%;padding:11px;background:var(--accent);color:#fff;border:0;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer}
-  button.cle{margin-top:10px;background:none;color:var(--accent);border:1px solid var(--bord)} [hidden]{display:none}
-  .err{background:#f8e6e2;color:#b3402f;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px}
-  .app{font-weight:600;color:var(--accent)}
-</style></head><body>
-<form class="card" method="post" action="/oauth/authorize">
-  <h1>Connecter <span class="app">${esc(logiciel)}</span> à ${esc(nomCabinet())}</h1>
-  <p>${esc(logiciel)} demande l'accès au portail ${esc(nomCabinet())} (clients & récupérations). Connecte-toi avec ton compte collaborateur pour autoriser.</p>
-  ${erreur ? `<div class="err">${esc(erreur)}</div>` : ''}
+<link rel="stylesheet" href="/vendor/schibsted/schibsted.css"><link rel="stylesheet" href="/style.css">
+</head><body><main class="porte">
+<div class="porte-nom"><div class="brand-name">${esc(nomCabinet())}</div>
+  <p>${esc(logiciel)} demande l'accès aux clients et aux récupérations du portail.</p></div>
+<div class="porte-forme"><form method="post" action="/oauth/authorize">
+  <h1>Autoriser ${esc(logiciel)}</h1>
+  <p class="sub">Connecte-toi avec ton compte collaborateur pour autoriser l'accès.</p>
   ${champs}
   ${identification}
-  <button type="submit">Autoriser l'accès</button>
-  <button type="button" class="cle" id="oauth-passkey" hidden>Autoriser avec une clé d'accès</button>
+  ${erreur ? `<p class="porte-err" role="alert">${esc(erreur)}</p>` : ''}
+  <button type="submit" class="btn primary">Autoriser l'accès</button>
+  <button type="button" class="btn" id="oauth-passkey" hidden>Autoriser avec une clé d'accès</button>
   <input type="hidden" name="passkey">
-  <div class="err" id="oauth-err" style="margin:14px 0 0" hidden></div>
-</form><script src="/passkey.js"></script></body></html>`;
+  <p class="porte-err" id="oauth-err" role="alert" hidden></p>
+</form></div></main><script src="/passkey.js"></script></body></html>`;
 }
 
 // Le formulaire se termine par une redirection vers le logiciel demandeur. Chrome et Edge

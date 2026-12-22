@@ -19,10 +19,10 @@ function fmtDate(s) {
 // eslint-disable-next-line no-unused-vars -- utilisée par urssaf.js et source-ui.js
 function statutBadge(st) {
   if (st === 'succes') return '<span class="badge ok">OK</span>';
-  if (st === 'echec_mdp') return '<span class="badge err">🔒 mdp</span>';
-  if (st === 'echec') return '<span class="badge err">échec</span>';
-  if (st === 'info') return '<span class="badge">connexion OK</span>';
-  return '<span class="badge">—</span>';
+  if (st === 'echec_mdp') return '<span class="badge err">Mot de passe refusé</span>';
+  if (st === 'echec') return '<span class="badge err">Échec</span>';
+  if (st === 'info') return '<span class="badge">Connexion OK</span>';
+  return ''; // jamais récupéré : la date affiche déjà « — »
 }
 
 // Tableaux en CARTES sur téléphone : chaque cellule reçoit le libellé de sa colonne
@@ -33,7 +33,7 @@ function statutBadge(st) {
 // Les lignes sont produites par innerHTML à chaque rendu : un observateur étiquette les
 // nouvelles lignes (une fois par image, toutes tables confondues).
 (function cartesMobiles() {
-  const nettoyer = (t) => t.replace(/[⇅▲▼]/g, '').replace(/\s+/g, ' ').trim();
+  const nettoyer = (t) => t.replace(/[↑↓]/g, '').replace(/\s+/g, ' ').trim();
   function etiqueter(table) {
     const ths = table.tHead?.rows[0]?.cells;
     if (!ths) return;

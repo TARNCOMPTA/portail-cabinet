@@ -127,12 +127,12 @@ async function chargerCabinets() {
     tr.innerHTML = `
       <td>${esc(c.libelle || '—')}${pwd}</td>
       <td><span class="siret">${esc(c.login)}</span></td>
-      <td>${c.nb_clients}</td>
+      <td class="num">${c.nb_clients}</td>
       <td><div class="row-actions">
-        <button class="btn small primary" data-cab="sync" data-id="${c.id}">↻ Synchroniser</button>
+        <button class="btn small primary" data-cab="sync" data-id="${c.id}">Synchroniser</button>
         <button class="btn small" data-cab="habilitations" data-id="${c.id}" data-nom="${esc(c.libelle || c.login)}">Habilitations</button>
         <button class="btn small reserve-admin" data-cab="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger reserve-admin" data-cab="del" data-id="${c.id}">Suppr.</button>
+        <button class="btn small danger reserve-admin" data-cab="del" data-id="${c.id}">Supprimer</button>
       </div></td>`;
     tbody.appendChild(tr);
   }
@@ -190,8 +190,8 @@ $('#table-cabinets').addEventListener('click', async (e) => {
   const cab = cabinetsCache.find((c) => c.id === id);
   if (act === 'sync') {
     btn.disabled = true;
-    btn.textContent = '↻ Sync…';
-    if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « 🖥️ Captcha » (en haut) pour saisir la captcha.', 'ok');
+    btn.textContent = 'Synchronisation…';
+    if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir la captcha.', 'ok');
     try {
       const r = await api(`/api/cabinets/${id}/sync`, { method: 'POST' });
       let msg = `${r.total} client(s) : ${r.crees} ajouté(s), ${r.maj} mis à jour`;
@@ -203,7 +203,7 @@ $('#table-cabinets').addEventListener('click', async (e) => {
       toast(err.message, 'err');
     } finally {
       btn.disabled = false;
-      btn.textContent = '↻ Synchroniser';
+      btn.textContent = 'Synchroniser';
     }
   } else if (act === 'habilitations') {
     ouvrirHabilitations(id, btn.dataset.nom);
@@ -262,7 +262,7 @@ const selection = new Set();
 function badgePaiementCfe(p) {
   if (p === 'echeance') return '<span class="badge ok" title="L\'avis indique un prélèvement à l\'échéance">Prélevé échéance</span>';
   if (p === 'mensualise') return '<span class="badge ok" title="L\'avis indique une mensualisation">Mensualisé</span>';
-  if (p === 'aucun') return '<span class="badge err" title="L\'avis indique : pas d\'adhésion à un prélèvement automatique">⚠ Pas de prélèvement</span>';
+  if (p === 'aucun') return '<span class="badge err" title="L\'avis indique : pas d\'adhésion à un prélèvement automatique">Pas de prélèvement</span>';
   return '';
 }
 
@@ -332,13 +332,13 @@ function renderClients() {
       <td>${esc(c.nom)}</td>
       <td><span class="siret">${esc(c.siret)}</span></td>
       <td>${cab}</td>
-      <td>${c.nb_docs}</td>
-      <td>${c.dernier_run ? new Date(c.dernier_run + 'Z').toLocaleString('fr-FR') : '—'}</td>
+      <td class="num">${c.nb_docs}</td>
+      <td>${fmtDate(c.dernier_run)}</td>
       <td><div class="row-actions">
         <button class="btn small primary" data-act="scrape" data-id="${c.id}">Récupérer</button>
         <button class="btn small" data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}">Documents</button>
         <button class="btn small" data-act="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger" data-act="del" data-id="${c.id}">Suppr.</button>
+        <button class="btn small danger" data-act="del" data-id="${c.id}">Supprimer</button>
       </div></td>`;
     tbody.appendChild(tr);
   }
@@ -658,7 +658,7 @@ async function ouvrirDocs(id, nom) {
   for (const d of docs) {
     const li = document.createElement('li');
     li.innerHTML = `<span><span class="lib">${esc(d.libelle || d.fichier.split(/[\\/]/).pop())}</span> ${badgePaiementCfe(d.paiement)}<br/>
-      <span class="date">${new Date(d.recupere_le + 'Z').toLocaleString('fr-FR')}</span></span>
+      <span class="date">${fmtDate(d.recupere_le)}</span></span>
       <a class="btn small" href="/api/documents/file?path=${encodeURIComponent(d.fichier)}" target="_blank">Ouvrir</a>`;
     ul.appendChild(li);
   }
@@ -698,7 +698,7 @@ $('#docs-liste').addEventListener('click', async (e) => {
   const id = Number(btn.dataset.habRun);
   btn.disabled = true;
   btn.textContent = '…';
-  if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « 🖥️ Captcha » (en haut) pour saisir la captcha.', 'ok');
+  if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir la captcha.', 'ok');
   try {
     await api(`/api/cabinets/${id}/habilitations`, { method: 'POST' });
     toast('Récupération lancée — saisis la captcha, le tableau se téléchargera ensuite.', 'ok');
@@ -725,7 +725,7 @@ async function chargerListeNoire(apiBase, prefix) {
         <td>${esc(l.nom || '—')}</td>
         <td class="siret">${esc(l.siret)}</td>
         <td>${l.ajoute_le ? new Date(l.ajoute_le + 'Z').toLocaleDateString('fr-FR') : '—'}</td>
-        <td><button type="button" class="btn small" data-ln-reintegrer="${l.id}" data-ln-base="${apiBase}" data-ln-prefix="${prefix}">↩ Réintégrer</button></td>
+        <td><button type="button" class="btn small" data-ln-reintegrer="${l.id}" data-ln-base="${apiBase}" data-ln-prefix="${prefix}">Réintégrer</button></td>
       </tr>`,
       )
       .join('');
@@ -778,10 +778,10 @@ function renderHistorique(el, runs) {
     s.maxMs = Math.max(s.maxMs, t);
   }
   if (!sessions.length) {
-    el.innerHTML = '<p class="vide" style="padding: 0 22px 16px">Aucune récupération pour l\'instant.</p>';
+    el.innerHTML = '<p class="vide" >Aucune récupération pour l\'instant.</p>';
     return;
   }
-  const libStatut = (r) => ({ echec: 'échec', echec_mdp: '🔒 mot de passe' })[r.statut] || r.statut;
+  const libStatut = (r) => ({ echec: 'Échec', echec_mdp: 'Mot de passe refusé' })[r.statut] || r.statut;
   const html = sessions
     .slice(0, limite)
     .map((se) => {
@@ -802,8 +802,8 @@ function renderHistorique(el, runs) {
         <span class="progress-compteur">${ok.length} / ${se.runs.length}</span>
       </div>
       <div class="hist-bilan">
-        <span class="badge ok">✔ ${ok.length} succès</span>
-        ${ko.length ? `<span class="badge err">✘ ${ko.length} échec(s)</span>` : ''}
+        <span class="badge ok">${ok.length} succès</span>
+        ${ko.length ? `<span class="badge err">${ko.length} échec(s)</span>` : ''}
       </div>
       ${
         ko.length
@@ -866,7 +866,7 @@ async function suivreProgression() {
   if (p.actif) {
     $('#progress-titre').textContent =
       actives.length > 1 ? `Récupérations en cours — ${libelleSources}` : `Récupération en cours…${libelleSources ? ` (${libelleSources})` : ''}`;
-    $('#progress-courant').textContent = p.courant ? `⏳ Client en cours : ${p.courant}` : '';
+    $('#progress-courant').textContent = p.courant ? `Client en cours : ${p.courant}` : '';
     $('#progress-masquer').hidden = true;
   } else {
     $('#progress-titre').textContent = 'Récupération terminée';
@@ -884,7 +884,7 @@ async function suivreProgression() {
       : parSource
           .map((s) => {
             const pc = s.total > 0 ? Math.min(100, Math.round((s.fait / s.total) * 100)) : 0;
-            const etat = s.actif ? (s.courant ? `⏳ ${esc(s.courant)}` : '⏳ …') : '✔ terminé';
+            const etat = s.actif ? (s.courant ? esc(s.courant) : 'démarrage…') : 'terminé';
             return `<div class="progress-src">
               <span class="progress-src-nom">${esc(String(s.source).toUpperCase())}</span>
               <div class="progress-barre"><div class="progress-fill" style="width:${pc}%"></div></div>
@@ -896,9 +896,9 @@ async function suivreProgression() {
   }
   const ok = p.resultats.filter((r) => r.ok);
   const ko = p.resultats.filter((r) => !r.ok);
-  let bilan = `<span class="badge ok">✔ ${ok.length} succès</span> `;
+  let bilan = `<span class="badge ok">${ok.length} succès</span> `;
   if (ko.length) {
-    bilan += `<span class="badge err">✘ ${ko.length} échec(s)</span>`;
+    bilan += `<span class="badge err">${ko.length} échec(s)</span>`;
     bilan += '<ul class="progress-echecs">' + ko.map((r) => `<li><strong>${esc(r.nom)}</strong> — ${esc(r.message)}</li>`).join('') + '</ul>';
   }
   $('#progress-bilan').innerHTML = bilan;
@@ -928,7 +928,7 @@ async function suivreCaptcha() {
       img.hidden = !c.image;
       $('#captcha-rafraichir').hidden = !c.image;
       if (c.image && img.src !== c.image) img.src = c.image;
-      $('#captcha-titre').textContent = c.titre || '🔐 Captcha impôts — à toi de jouer';
+      $('#captcha-titre').textContent = c.titre || 'Captcha impôts : recopie le code';
       $('#captcha-aide').textContent = c.message || aideCaptchaDefaut;
       if (!captchaVisible) {
         captchaVisible = true;
@@ -953,7 +953,7 @@ async function validerCaptcha() {
   try {
     const r = await api('/api/captcha', { method: 'POST', body: JSON.stringify({ code }) });
     if (r.connecte) {
-      $('#captcha-msg').textContent = '✔ Connecté — la récupération continue.';
+      $('#captcha-msg').textContent = 'Connecté — la récupération continue.';
       toast('Captcha validée — connexion réussie.', 'ok');
     } else if (r.refuse) {
       $('#captcha-msg').textContent = r.error || 'Code refusé — nouvelle image chargée.';
@@ -1114,6 +1114,7 @@ async function chargerDocuments() {
   } catch {
     tousDocs = [];
   }
+  rendreDerniersDocuments();
   afficherPageDocs();
 }
 function docsAffiches() {
@@ -1151,7 +1152,7 @@ function afficherPageDocs() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td><input type="checkbox" data-doc-coche="${cle}" ${docsSelection.has(cle) ? 'checked' : ''} /></td>
-      <td><strong>${esc(d._annee || '—')}</strong></td>
+      <td>${esc(d._annee || '—')}</td>
       <td>${esc(d._date || '—')}</td>
       <td>${esc(d.client_nom || '—')}</td>
       <td><span class="badge cab">${esc(d.source || '—')}</span></td>
@@ -1174,6 +1175,16 @@ function allerPageDocs(delta) {
 }
 $('#pag-docs-prev').addEventListener('click', () => allerPageDocs(-1));
 $('#pag-docs-next').addEventListener('click', () => allerPageDocs(1));
+// Recherche de la barre du haut : Entrée ouvre Documents, filtré sur le texte saisi.
+$('#global-search').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  activerOnglet('documents');
+  const champ = $('#search-docs');
+  champ.value = e.target.value.trim();
+  champ.dispatchEvent(new Event('input'));
+  e.target.value = '';
+  champ.focus();
+});
 $('#search-docs').addEventListener('input', (e) => {
   filtreDocs = e.target.value.trim();
   pageDocs = 1;
@@ -1294,7 +1305,7 @@ function afficherMessages() {
     .slice(debut, debut + MSG_PAR_PAGE)
     .map(
       (m) => `
-    <tr data-msg="${m.id}" style="cursor:pointer;">
+    <tr data-msg="${m.id}">
       <td>${m.date}</td>
       <td>${esc(m.client_nom || '—')}</td>
       <td>${esc(m.objet)}</td>
@@ -1414,9 +1425,9 @@ function rendreParClient() {
       (c) => `
     <tr>
       <td class="col-check"><input type="checkbox" class="pc-check" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></td>
-      <td><strong>${esc(c.nom)}</strong>${c.fusionId ? ' <span class="badge ok">fusionné</span>' : ''}${c.refs.length > 1 ? `<div class="aide" style="margin:2px 0 0;">${c.refs.map((r) => esc(r.nom)).join(' · ')}</div>` : ''}</td>
+      <td><strong>${esc(c.nom)}</strong>${c.fusionId ? ' <span class="badge ok">fusionné</span>' : ''}${c.refs.length > 1 ? `<div class="aide">${c.refs.map((r) => esc(r.nom)).join(' · ')}</div>` : ''}</td>
       <td>${[...c.sources].map((s) => `<span class="badge cab">${esc(s)}</span>`).join(' ')}</td>
-      <td>${c.nbDocs}</td>
+      <td class="num">${c.nbDocs}</td>
       <td><span class="row-actions">
         <button class="btn small primary" data-pc="${esc(c.key)}">Documents</button>
         ${c.fusionId ? `<button class="btn small" data-pc-sep="${c.fusionId}">Séparer</button>` : ''}
@@ -1445,7 +1456,7 @@ async function voirDocsClient(key) {
   $('#pc-docs-titre').textContent = `Documents — ${c.nom}`;
   $('#pc-docs-panel').hidden = false;
   const tb = $('#table-pc-docs tbody');
-  tb.innerHTML = '<tr><td colspan="5" class="aide" style="margin:0;padding:12px 22px;">Chargement…</td></tr>';
+  tb.innerHTML = '<tr><td colspan="5" class="aide">Chargement…</td></tr>';
   const docs = [];
   for (const r of c.refs) {
     const ds = await api(`${PC_ENDPOINTS[r.source]}/${r.id}/documents`).catch(() => []);
@@ -1456,7 +1467,7 @@ async function voirDocsClient(key) {
     .map(
       (d) => `
     <tr>
-      <td><strong>${esc(d._annee || '—')}</strong></td>
+      <td>${esc(d._annee || '—')}</td>
       <td><span class="badge cab">${esc(d.source)}</span></td>
       <td>${esc(d._libelle || '—')}</td>
       <td>${esc(d._date || '—')}</td>
@@ -1529,10 +1540,17 @@ function activerOnglet(nom) {
 document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => activerOnglet(b.dataset.tab)));
 activerOnglet('dashboard');
 
-// Cartes "source" du tableau de bord -> navigation vers l'onglet correspondant.
+// Lignes « organisme » du tableau de bord -> navigation vers l'onglet correspondant.
+// « Ajouter un client » (en tête de page) -> formulaire, placé sous la liste.
 document.addEventListener('click', (e) => {
-  const card = e.target.closest('[data-goto]');
-  if (card) activerOnglet(card.dataset.goto);
+  const vers = e.target.closest('[data-goto]');
+  if (vers) activerOnglet(vers.dataset.goto);
+  const ajouter = e.target.closest('[data-ajouter]');
+  if (ajouter) {
+    const forme = ajouter.closest('.tab-pane').querySelector('.panel-ajout');
+    forme.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    forme.querySelector('input[name="nom"]').focus({ preventScroll: true });
+  }
 });
 
 // ---- Menu mobile (tiroir) ----
@@ -1586,7 +1604,7 @@ async function chargerRythme() {
           : 'vitesse fixe';
       return `<tr data-source="${esc(l.source)}">
         <td>${esc(l.libelle)}</td>
-        <td><strong>${esc(l.vitesse.libelle)}</strong> <span class="aide" style="margin:0">pauses ${facteurTxt(l.vitesse.facteur)} · ${esc(detail)}</span></td>
+        <td><strong>${esc(l.vitesse.libelle)}</strong> <span class="aide">pauses ${facteurTxt(l.vitesse.facteur)} · ${esc(detail)}</span></td>
         <td><select class="rythme-reglage" ${admin ? '' : 'disabled title="Réservé aux administrateurs"'}>${RYTHME_REGLAGES.map(([v, t]) => `<option value="${v}" ${v === reglage ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
         <td>${l.dernier ? `${esc(new Date(l.dernier.le).toLocaleString('fr-FR'))} — ${esc(l.dernier.texte)}` : '—'}</td>
       </tr>`;
@@ -1611,12 +1629,12 @@ const PLANIF_LBL = { urssaf: 'URSSAF', carpimko: 'CARPIMKO', carmf: 'CARMF', car
 const PLANIF_JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const PLANIF_ORDRE = ['urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir'];
 // Plusieurs horaires possibles par organisme : chaque ligne du tableau est un horaire
-// indépendant (➕ Ajouter un horaire, 🗑 pour retirer) ; « Enregistrer » envoie tout.
+// indépendant (« Ajouter un horaire », corbeille pour retirer) ; « Enregistrer » envoie tout.
 function lignePlanif(p = { source: 'urssaf', actif: true, jour: 1, heure: 2 }) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td><select class="planif-source">${PLANIF_ORDRE.map((s) => `<option value="${s}" ${p.source === s ? 'selected' : ''}>${PLANIF_LBL[s]}</option>`).join('')}</select></td>
-    <td><input type="checkbox" class="planif-actif" ${p.actif ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent);"></td>
+    <td><input type="checkbox" class="planif-actif" ${p.actif ? 'checked' : ''}></td>
     <td><select class="planif-jour">${PLANIF_JOURS.slice(1)
       .map((j, i) => `<option value="${i + 1}" ${p.jour === i + 1 ? 'selected' : ''}>${j}</option>`)
       .join('')}</select></td>
@@ -1672,6 +1690,53 @@ $('#planif-save')?.addEventListener('click', async () => {
 // Indicateurs du tableau de bord : UN appel a /api/stats (des COUNT(*) cote serveur).
 // Avant : 20 requetes toutes les 10 s, dont les listes INTEGRALES de documents des
 // 6 sources (plafond URSSAF : 50 000 lignes), uniquement pour en faire des .length.
+// Une ligne par organisme : clients, documents, et résultat du dernier passage de chaque
+// client (à jour / en échec / jamais récupéré) — ce qui demande une action se voit en rouge.
+function rendreOrganismes(parSource) {
+  const tb = $('#dash-sources tbody');
+  const html = SOURCES.map((o) => {
+    const s = parSource[o.key] || {};
+    const n = s.clients || 0;
+    const part = (nb, classe) => (nb ? `<span class="${classe}" style="flex:${nb}"></span>` : '');
+    const texte = [
+      s.a_jour ? `${s.a_jour} à jour` : '',
+      s.echecs ? `<b>${s.echecs} en échec</b>` : '',
+      s.jamais ? `${s.jamais} jamais récupéré${s.jamais > 1 ? 's' : ''}` : '',
+    ];
+    const etat = n
+      ? `<div class="etat"><div class="etat-barre" aria-hidden="true">${part(s.a_jour, '')}${part(s.echecs, 'ko')}${part(s.jamais, 'jamais')}</div>
+          <span class="etat-texte">${texte.filter(Boolean).join(', ')}</span></div>`
+      : '<span class="aide">Aucun client</span>';
+    return `<tr data-goto="${o.key}">
+        <td><button type="button" class="org-nom">${esc(o.label)}</button></td>
+        <td class="num">${n}</td>
+        <td class="num">${s.documents || 0}</td>
+        <td>${etat}</td>
+        <td><span class="date">${s.dernier_run ? new Date(s.dernier_run.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR') : '—'}</span></td>
+      </tr>`;
+  }).join('');
+  // Sonde toutes les 10 s : ne rien réécrire si rien n'a changé (focus clavier conservé).
+  if (tb.dataset.html === html) return;
+  tb.dataset.html = html;
+  tb.innerHTML = html;
+}
+const DASH_DOCS = 8;
+function rendreDerniersDocuments() {
+  const derniers = [...tousDocs].sort((a, b) => String(b.recupere_le || '').localeCompare(String(a.recupere_le || ''))).slice(0, DASH_DOCS);
+  $('#dash-recents').hidden = !derniers.length;
+  $('#dash-docs tbody').innerHTML = derniers
+    .map(
+      (d) => `<tr>
+        <td><span class="date">${d.recupere_le ? new Date(d.recupere_le.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR') : '—'}</span></td>
+        <td>${esc(d.client_nom || '—')}</td>
+        <td>${esc(d.source)}</td>
+        <td>${esc(d._libelle || '—')}</td>
+        <td><a class="btn small primary" href="${d._href}" target="_blank" rel="noopener">Ouvrir</a></td>
+      </tr>`,
+    )
+    .join('');
+}
+
 async function chargerDashboard() {
   try {
     const s = await api('/api/stats');
@@ -1691,6 +1756,7 @@ async function chargerDashboard() {
       const c = document.getElementById(`nav-${src}-count`);
       if (c && !c.textContent) c.textContent = st.clients || '';
     }
+    rendreOrganismes(s.parSource || {});
     const d = document.getElementById('dash-date');
     if (d) d.textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   } catch {
@@ -1713,7 +1779,6 @@ function appliquerBranding(b) {
   if (!b?.nom) return;
   document.title = `${b.nom} — Portail de récupération`;
   $('#brand-nom').textContent = b.nom;
-  $('#brand-initiales').textContent = b.initiales || 'PC';
 }
 $('#branding-enregistrer')?.addEventListener('click', async () => {
   try {
@@ -1753,8 +1818,6 @@ async function chargerMoi() {
   $('#user-email').textContent = moi.email;
   $('#user-email').title = moi.email;
   $('#user-role').textContent = moi.role === 'admin' ? 'Administrateur' : 'Collaborateur';
-  const av = $('#user-avatar');
-  if (av) av.textContent = (moi.email || '?').replace(/@.*/, '').slice(0, 2).toUpperCase();
   $('#user-chip').hidden = false;
   document.body.classList.toggle('est-admin', moi.role === 'admin'); // montre les .reserve-admin (style.css)
   if (moi.role === 'admin') {
@@ -1810,7 +1873,7 @@ $('#n8n-tester')?.addEventListener('click', async () => {
   $('#n8n-etat').textContent = 'Envoi du test…';
   try {
     const r = await api('/api/integration/test', { method: 'POST' });
-    $('#n8n-etat').textContent = r.ok ? `✔ Reçu par le webhook (HTTP ${r.statut}).` : `✘ ${r.error || 'HTTP ' + r.statut}`;
+    $('#n8n-etat').textContent = r.ok ? `Reçu par le webhook (HTTP ${r.statut}).` : `Échec : ${r.error || 'HTTP ' + r.statut}`;
   } catch (err) {
     $('#n8n-etat').textContent = err.message;
   }
@@ -1849,8 +1912,8 @@ $('#mu-tester')?.addEventListener('click', async () => {
   try {
     const r = await api('/api/myunisoft/test', { method: 'POST' });
     $('#mu-etat').textContent = r.ok
-      ? `✔ Connecté (HTTP ${r.statut})${r.societes != null ? ` — ${r.societes} société(s) accessible(s)` : ''}.`
-      : `✘ ${r.error || 'HTTP ' + r.statut}`;
+      ? `Connecté (HTTP ${r.statut})${r.societes != null ? ` — ${r.societes} société(s) accessible(s)` : ''}.`
+      : `Échec : ${r.error || 'HTTP ' + r.statut}`;
   } catch (err) {
     $('#mu-etat').textContent = err.message;
   }
@@ -1872,7 +1935,11 @@ function texteCompteTiers(c) {
   const nom = c.base === 1 ? 'Sages-femmes' : 'Dentistes';
   if (!c.configure) return `${nom} : non configuré.`;
   const t = c.dernier_test;
-  const test = !t ? '' : t.en_cours ? ' Test en cours (code à saisir dans le bandeau s’il est demandé)…' : ` Dernier test : ${t.ok ? '✔' : '✘'} ${t.message}`;
+  const test = !t
+    ? ''
+    : t.en_cours
+      ? ' Test en cours (code à saisir dans le bandeau s’il est demandé)…'
+      : ` Dernier test : ${t.ok ? 'réussi' : 'échec'} — ${t.message}`;
   return `${nom} : enregistré, ${c.appareil_memorise ? 'appareil mémorisé.' : 'un code sera demandé à la prochaine connexion.'}${test}`;
 }
 async function chargerCarcdsfTiers() {
@@ -1975,7 +2042,7 @@ $('#bc-tester')?.addEventListener('click', async () => {
   $('#bc-etat').textContent = 'Test en cours…';
   try {
     const r = await api('/api/boite-codes/test', { method: 'POST' });
-    $('#bc-etat').textContent = `${r.ok ? '✔' : '✘'} ${r.message}`;
+    $('#bc-etat').textContent = r.ok ? r.message : `Échec : ${r.message}`;
   } catch (err) {
     $('#bc-etat').textContent = err.message;
   }
@@ -2204,7 +2271,7 @@ async function chargerAcces() {
       <td><div class="row-actions">
         <button class="btn small" data-kact="renommer" data-id="${k.id}" data-nom="${esc(k.nom)}">Renommer</button>
         ${active ? `<button class="btn small danger" data-kact="revoquer" data-id="${k.id}" data-nom="${esc(k.nom)}">Révoquer</button>` : ''}
-        <button class="btn small danger" data-kact="suppr" data-id="${k.id}" data-nom="${esc(k.nom)}">Suppr.</button>
+        <button class="btn small danger" data-kact="suppr" data-id="${k.id}" data-nom="${esc(k.nom)}">Supprimer</button>
       </div></td>`;
     tc.appendChild(tr);
   }
@@ -2225,7 +2292,7 @@ async function chargerAcces() {
         ${modifiable ? `<button class="btn small" data-cact="renommer" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Renommer</button>` : ''}
         ${c.type === 'gere' ? `<button class="btn small" data-cact="retours" data-id="${esc(c.client_id)}" data-retours="${esc(retours)}">URL de retour</button>` : ''}
         ${modifiable ? `<button class="btn small" data-cact="secret" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Nouveau secret</button>` : ''}
-        ${c.type !== 'organisation' ? `<button class="btn small danger" data-cact="suppr" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Suppr.</button>` : ''}
+        ${c.type !== 'organisation' ? `<button class="btn small danger" data-cact="suppr" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Supprimer</button>` : ''}
       </div></td>`;
     tn.appendChild(tr);
   }
@@ -2367,7 +2434,7 @@ async function chargerUsers() {
       <td>${u.role === 'admin' ? 'Admin' : 'Membre'}</td>
       <td>${u.actif ? 'Actif' : 'Désactivé'}</td>
       <td>${u.double_auth ? 'Double auth.' : 'Mot de passe seul'}${u.nb_passkeys ? ` + ${u.nb_passkeys} clé${u.nb_passkeys > 1 ? 's' : ''} d'accès` : ''}</td>
-      <td>${u.last_login ? new Date(u.last_login + 'Z').toLocaleString('fr-FR') : '—'}</td>
+      <td>${fmtDate(u.last_login)}</td>
       <td><div class="row-actions">
         <button class="btn small" data-uact="pwd" data-id="${u.id}">Mot de passe</button>
         <button class="btn small" data-uact="role" data-id="${u.id}" data-role="${u.role}">${u.role === 'admin' ? '→ Membre' : '→ Admin'}</button>
@@ -2377,7 +2444,7 @@ async function chargerUsers() {
             ? `<button class="btn small" data-uact="2fa" data-id="${u.id}" title="Téléphone perdu ou remplacé">Réinit. double auth.</button>`
             : ''
         }
-        <button class="btn small danger" data-uact="del" data-id="${u.id}">Suppr.</button>
+        <button class="btn small danger" data-uact="del" data-id="${u.id}">Supprimer</button>
       </div></td>`;
     tbody.appendChild(tr);
   }
@@ -2498,7 +2565,7 @@ async function chercherDoublons() {
   table.hidden = !r.copies;
   $('#q-doublons-tout').hidden = !(admin && r.copies);
   if (!r.copies) {
-    etat.textContent = 'Aucun document en double entre clients de SIREN différents. 👍';
+    etat.textContent = 'Aucun document en double entre clients de SIREN différents.';
     return;
   }
   const touches = r.clients_touches.map((c) => `${c.client} (${c.copies})`).join(', ');
@@ -2507,9 +2574,9 @@ async function chercherDoublons() {
     .flatMap((g) =>
       g.copies.map(
         (c) => `<tr>
-        <td><strong>${esc(c.client)}</strong><br><span class="aide" style="margin:0">${esc(dateCourte(c.recupere_le))}</span></td>
-        <td>${esc(g.libelle)}<br><span class="aide" style="margin:0">${esc(c.fichier)} · réf. ${esc(g.reference)}</span></td>
-        <td>${esc(g.original.client)}<br><span class="aide" style="margin:0">${esc(dateCourte(g.original.recupere_le))}</span></td>
+        <td><strong>${esc(c.client)}</strong><br><span class="aide">${esc(dateCourte(c.recupere_le))}</span></td>
+        <td>${esc(g.libelle)}<br><span class="aide">${esc(c.fichier)} · réf. ${esc(g.reference)}</span></td>
+        <td>${esc(g.original.client)}<br><span class="aide">${esc(dateCourte(g.original.recupere_le))}</span></td>
         <td>${admin ? `<button type="button" class="btn small danger" data-doublon="${c.document_id}">Retirer de ${esc(c.client)}</button>` : ''}</td>
       </tr>`,
       ),
@@ -2604,7 +2671,7 @@ function rendreQuarantaine() {
         <td>${esc(d.clientNom || '—')}</td>
         <td><span class="badge">${esc(LIB_SOURCE[d.source] || d.source)}</span></td>
         <td><span class="lib">${esc(d.libelle || d.fichier)}</span><br /><span class="date">${esc(d.fichier)}</span></td>
-        <td class="aide" style="margin:0">${esc(d.raison)}${verdict}</td>
+        <td class="aide">${esc(d.raison)}${verdict}</td>
         <td><span class="date">${esc(d.date)}</span></td>
         <td><span class="row-actions">
           <a class="btn small" href="/api/quarantaine/file?id=${encodeURIComponent(d.id)}" target="_blank" rel="noopener">Ouvrir</a>

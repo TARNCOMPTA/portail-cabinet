@@ -16,7 +16,6 @@
     if (b.nom) {
       document.title = `Connexion — ${b.nom}`;
       document.getElementById('brand-nom').textContent = b.nom;
-      document.getElementById('brand-initiales').textContent = b.initiales || 'PC';
     }
   } catch {}
 })();

@@ -20,7 +20,7 @@
         if (p) d.setAttribute('data-palette', p);
       })();
     </script>
-    <link rel="stylesheet" href="vendor/hanken/hanken.css" />
+    <link rel="stylesheet" href="vendor/schibsted/schibsted.css" />
     <link rel="stylesheet" href="vendor/phosphor/regular/style.css" />
     <link rel="stylesheet" href="vendor/phosphor/fill/style.css" />
     <link rel="stylesheet" href="style.css" />
@@ -29,62 +29,35 @@
     <!-- ===================== Sidebar ===================== -->
     <aside class="sidebar">
       <div class="brand">
-        <div class="logo-dot" id="brand-initiales">PC</div>
-        <div>
-          <div class="brand-name" id="brand-nom">Portail Cabinet</div>
-          <div class="brand-sub">Portail de récupération<span id="brand-version"></span></div>
-        </div>
+        <div class="brand-name" id="brand-nom">Portail Cabinet</div>
+        <div class="brand-sub">Portail<span id="brand-version"></span></div>
       </div>
 
       <nav class="nav">
-        <div class="nav-group">Pilotage</div>
-        <button type="button" class="tab-btn nav-item" data-tab="dashboard"><i class="ph-fill ph-squares-four"></i> Tableau de bord</button>
-        <button type="button" class="tab-btn nav-item" data-tab="documents">
-          <i class="ph ph-folders"></i> Documents <span class="nav-tag count" id="nav-docs-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="messages">
-          <i class="ph ph-chat-text"></i> Messages <span class="nav-tag count" id="nav-messages-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="par-client">
-          <i class="ph ph-user-list"></i> Clients <span class="nav-tag count" id="nav-parclient-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="quarantaine">
-          <i class="ph ph-shield-warning"></i> Quarantaine <span class="nav-tag count" id="nav-quarantaine-count"></span>
-        </button>
+        <button type="button" class="tab-btn nav-item" data-tab="dashboard">Tableau de bord</button>
+        <button type="button" class="tab-btn nav-item" data-tab="documents">Documents <span class="nav-tag" id="nav-docs-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="messages">Messages <span class="nav-tag" id="nav-messages-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="par-client">Clients <span class="nav-tag" id="nav-parclient-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="quarantaine">Quarantaine <span class="nav-tag" id="nav-quarantaine-count"></span></button>
 
-        <div class="nav-group">Sources de récupération</div>
-        <button type="button" class="tab-btn nav-item" data-tab="impots">
-          <i class="ph-fill ph-bank"></i> Impôts — CFE / TF <span class="nav-tag count" id="nav-impots-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="urssaf">
-          <i class="ph ph-buildings"></i> URSSAF <span class="nav-tag count" id="nav-urssaf-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="carpimko">
-          <i class="ph ph-heartbeat"></i> CARPIMKO <span class="nav-tag count" id="nav-carpimko-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="carmf">
-          <i class="ph ph-stethoscope"></i> CARMF <span class="nav-tag count" id="nav-carmf-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="carcdsf">
-          <i class="ph ph-tooth"></i> CARCDSF <span class="nav-tag count" id="nav-carcdsf-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="carpv">
-          <i class="ph ph-paw-print"></i> CARPV <span class="nav-tag count" id="nav-carpv-count"></span>
-        </button>
-        <button type="button" class="tab-btn nav-item" data-tab="ir">
-          <i class="ph ph-house-line"></i> Impôt sur le revenu <span class="nav-tag count" id="nav-ir-count"></span>
-        </button>
+        <div class="nav-group">Organismes</div>
+        <button type="button" class="tab-btn nav-item" data-tab="impots">Impôts : CFE, TF <span class="nav-tag" id="nav-impots-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="urssaf">URSSAF <span class="nav-tag" id="nav-urssaf-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="carpimko">CARPIMKO <span class="nav-tag" id="nav-carpimko-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="carmf">CARMF <span class="nav-tag" id="nav-carmf-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="carcdsf">CARCDSF <span class="nav-tag" id="nav-carcdsf-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="carpv">CARPV <span class="nav-tag" id="nav-carpv-count"></span></button>
+        <button type="button" class="tab-btn nav-item" data-tab="ir">Impôt sur le revenu <span class="nav-tag" id="nav-ir-count"></span></button>
       </nav>
 
       <div class="sidebar-foot">
-        <button type="button" class="tab-btn nav-item" data-tab="parametres"><i class="ph ph-gear-six"></i> Paramètres</button>
+        <button type="button" class="tab-btn nav-item" data-tab="parametres">Paramètres</button>
         <span class="userbox user-chip" id="user-chip" hidden>
-          <span class="avatar" id="user-avatar">TC</span>
           <span class="u-texte">
             <span class="u-name" id="user-email"></span>
             <span class="u-role" id="user-role">Collaborateur</span>
           </span>
-          <button id="btn-logout" class="btn small ghost" style="margin-left: auto">Quitter</button>
+          <button id="btn-logout" class="btn small">Quitter</button>
         </span>
       </div>
     </aside>
@@ -96,7 +69,7 @@
         <button type="button" class="btn icon-btn menu-toggle" id="btn-menu" aria-label="Menu" title="Menu"><i class="ph ph-list"></i></button>
         <div class="search">
           <i class="ph ph-magnifying-glass"></i>
-          <input id="global-search" placeholder="Rechercher un client, un document…" />
+          <input id="global-search" type="search" aria-label="Rechercher un client, un document" placeholder="Rechercher un client, un document…" />
         </div>
         <div class="topbar-actions">
           <button id="btn-theme" class="btn icon-btn" title="Clair / sombre" aria-label="Thème">
@@ -145,18 +118,20 @@
         <!-- Captcha impôts relayée : image capturée par le robot, code saisi ici -->
         <section class="panel flush progress-panel" id="panel-captcha" hidden>
           <div class="panel-head">
-            <h2 id="captcha-titre">🔐 Captcha impôts — à toi de jouer</h2>
+            <h2 id="captcha-titre">Captcha impôts : recopie le code</h2>
           </div>
-          <p class="aide" id="captcha-aide" style="margin: 0 22px 10px">
+          <p class="aide" id="captcha-aide">
             Le robot attend le code : recopie l'image ci-dessous puis valide — la connexion et la récupération s'enchaînent toutes seules. (La fenêtre « Captcha
             » noVNC reste disponible en secours.)
           </p>
           <div class="captcha-zone">
             <img id="captcha-img" alt="captcha impôts" />
-            <button type="button" class="btn small" id="captcha-rafraichir" title="Recharger l'image">↻</button>
+            <button type="button" class="btn small" id="captcha-rafraichir" title="Recharger l'image" aria-label="Recharger l'image">
+              <i class="ph ph-arrows-clockwise"></i>
+            </button>
             <input id="captcha-code" placeholder="Code" autocomplete="off" spellcheck="false" />
             <button type="button" class="btn primary" id="captcha-valider">Valider</button>
-            <span class="aide" id="captcha-msg" style="margin: 0"></span>
+            <span class="aide" id="captcha-msg"></span>
           </div>
         </section>
 
@@ -164,14 +139,14 @@
         <section class="panel flush progress-panel" id="panel-progress" hidden>
           <div class="panel-head">
             <h2 id="progress-titre">Récupération en cours…</h2>
-            <span class="row-actions" style="margin-left: auto">
+            <span class="row-actions">
               <a id="btn-voir-navigateur" class="btn small primary" href="/vnc/vnc_lite.html?path=vnc/websockify" target="_blank" rel="noopener" hidden
                 ><i class="ph ph-monitor"></i> Voir le navigateur (captcha)</a
               >
               <button type="button" class="btn small" id="progress-masquer" hidden>Masquer</button>
             </span>
           </div>
-          <p class="aide" id="aide-captcha" style="margin: 0 22px 8px" hidden>
+          <p class="aide" id="aide-captcha" hidden>
             Une fenêtre impôts s'ouvre côté serveur. Clique sur « Voir le navigateur », <strong>saisis la captcha</strong> puis connecte-toi : le robot enchaîne
             ensuite tout seul.
           </p>
@@ -193,81 +168,63 @@
         <div class="tab-pane" id="tab-dashboard">
           <div class="page-head">
             <div>
-              <div class="eyebrow" id="dash-date"></div>
               <h1>Tableau de bord</h1>
-              <p>Vue d'ensemble de la récupération automatique des documents du cabinet.</p>
+              <p id="dash-date"></p>
             </div>
           </div>
 
-          <div class="kpi-grid">
-            <div class="kpi">
-              <div class="kpi-top">
-                <div class="kpi-ico tone-accent"><i class="ph ph-users"></i></div>
-              </div>
-              <div class="kpi-value" id="kpi-clients">—</div>
-              <div class="kpi-label">Clients</div>
+          <dl class="chiffres">
+            <div>
+              <dt>clients suivis</dt>
+              <dd id="kpi-clients">—</dd>
             </div>
-            <div class="kpi">
-              <div class="kpi-top">
-                <div class="kpi-ico tone-success"><i class="ph ph-file-pdf"></i></div>
-              </div>
-              <div class="kpi-value" id="kpi-documents">—</div>
-              <div class="kpi-label">Documents récupérés</div>
+            <div>
+              <dt>documents récupérés</dt>
+              <dd id="kpi-documents">—</dd>
             </div>
-            <div class="kpi">
-              <div class="kpi-top">
-                <div class="kpi-ico tone-warning"><i class="ph ph-clock-counter-clockwise"></i></div>
-              </div>
-              <div class="kpi-value" id="kpi-runs">—</div>
-              <div class="kpi-label">Récupérations (historique)</div>
+            <div>
+              <dt>passages effectués</dt>
+              <dd id="kpi-runs">—</dd>
             </div>
-            <div class="kpi">
-              <div class="kpi-top">
-                <div class="kpi-ico tone-neutral"><i class="ph ph-bank"></i></div>
-              </div>
-              <div class="kpi-value" id="kpi-comptes">—</div>
-              <div class="kpi-label">Comptes espace pro</div>
+            <div>
+              <dt>comptes du cabinet</dt>
+              <dd id="kpi-comptes">—</dd>
             </div>
-          </div>
+          </dl>
 
           <section class="panel">
-            <h2>Sources de récupération</h2>
-            <div class="kpi-grid sources-grid">
-              <div class="kpi" style="border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); cursor: pointer" data-goto="impots">
-                <div class="kpi-top">
-                  <div class="kpi-ico tone-accent"><i class="ph-fill ph-bank"></i></div>
-                  <span class="kpi-sub tone-success">Actif</span>
-                </div>
-                <div class="kpi-label" style="font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 14px">
-                  Impôts — CFE / IFER &amp; taxe foncière
-                </div>
-                <div class="kpi-label">cfspro.impots.gouv.fr · connexion manuelle (captcha)</div>
-              </div>
-              <div class="kpi" style="border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); cursor: pointer" data-goto="urssaf">
-                <div class="kpi-top">
-                  <div class="kpi-ico tone-accent"><i class="ph-fill ph-buildings"></i></div>
-                  <span class="kpi-sub tone-success">Actif</span>
-                </div>
-                <div class="kpi-label" style="font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 14px">URSSAF</div>
-                <div class="kpi-label">Tiers déclarant · appels de cotisations (par SIRET)</div>
-              </div>
-              <div class="kpi" style="border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); cursor: pointer" data-goto="carpimko">
-                <div class="kpi-top">
-                  <div class="kpi-ico tone-accent"><i class="ph-fill ph-heartbeat"></i></div>
-                  <span class="kpi-sub tone-success">Actif</span>
-                </div>
-                <div class="kpi-label" style="font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 14px">CARPIMKO</div>
-                <div class="kpi-label">Retraite des auxiliaires médicaux · appels de cotisations</div>
-              </div>
-              <div class="kpi" style="border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); cursor: pointer" data-goto="carmf">
-                <div class="kpi-top">
-                  <div class="kpi-ico tone-accent"><i class="ph-fill ph-stethoscope"></i></div>
-                  <span class="kpi-sub tone-success">Actif</span>
-                </div>
-                <div class="kpi-label" style="font-size: 15px; font-weight: 700; color: var(--ink); margin-top: 14px">CARMF</div>
-                <div class="kpi-label">Retraite des médecins · un identifiant par client</div>
-              </div>
+            <h2>Organismes</h2>
+            <table id="dash-sources">
+              <thead>
+                <tr>
+                  <th>Organisme</th>
+                  <th class="num">Clients</th>
+                  <th class="num">Documents</th>
+                  <th data-carte="large">Dernier passage, client par client</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
+          <section class="panel" id="dash-recents" hidden>
+            <div class="panel-head">
+              <h2>Derniers documents récupérés</h2>
+              <span class="row-actions"><button type="button" class="btn small" data-goto="documents">Tous les documents</button></span>
             </div>
+            <table id="dash-docs">
+              <thead>
+                <tr>
+                  <th>Récupéré le</th>
+                  <th>Client</th>
+                  <th>Organisme</th>
+                  <th data-carte="titre">Document</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
           </section>
         </div>
 
@@ -278,7 +235,7 @@
               <h1>Impôts — CFE / IFER &amp; taxe foncière</h1>
               <p>Clients (par SIREN) rattachés à un compte espace pro. Récupération des avis sur impots.gouv.fr.</p>
             </div>
-            <div class="row-actions" style="align-items: center">
+            <div class="row-actions">
               <span
                 class="phases-impots"
                 title="Choisis ce que la récupération doit traiter — décocher des phases raccourcit d'autant le passage sur chaque client"
@@ -288,10 +245,61 @@
                 <label><input type="checkbox" id="chk-messagerie" checked /> Messagerie</label>
                 <label><input type="checkbox" id="chk-tva" /> Déclarations TVA</label>
               </span>
-              <button type="button" class="btn danger" id="btn-stop-all" hidden>■ Arrêter</button>
+              <button type="button" class="btn danger" id="btn-stop-all" hidden>Arrêter</button>
+              <button type="button" class="btn" data-ajouter>Ajouter un client</button>
               <button type="button" class="btn primary" id="btn-scrape-all"><i class="ph ph-download-simple"></i> Tout récupérer</button>
             </div>
           </div>
+
+          <section class="panel flush">
+            <div class="panel-head">
+              <h2>Clients <span id="clients-compte" class="compteur"></span></h2>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="clients-recherche" placeholder="Nom, SIREN, compte…" />
+              <select id="clients-filtre-cabinet">
+                <option value="">Tous les comptes</option>
+              </select>
+              <select id="clients-filtre-etat" title="Filtrer par état de la dernière récupération ou par mode de paiement CFE">
+                <option value="">Tous les états</option>
+                <option value="succes">Succès</option>
+                <option value="echec">Échec</option>
+                <option value="bloque">Bloqué (mot de passe refusé)</option>
+                <option value="jamais">Jamais récupéré</option>
+                <option value="cfe-aucun">CFE sans prélèvement</option>
+                <option value="cfe-echeance">CFE prélevée à l'échéance</option>
+                <option value="cfe-mensualise">CFE mensualisée</option>
+              </select>
+              <button type="button" class="btn" id="btn-export-csv"><i class="ph ph-download-simple"></i> Exporter (CSV)</button>
+              <button type="button" class="btn primary" id="btn-scrape-selection" disabled>Récupérer la sélection (0)</button>
+              <span class="toolbar-spacer"></span>
+              <label class="page-size"
+                >Par page
+                <select id="clients-taille">
+                  <option>25</option>
+                  <option selected>50</option>
+                  <option>100</option>
+                  <option value="999999">Tous</option>
+                </select>
+              </label>
+            </div>
+            <table id="table-clients">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="check-all" title="Tout sélectionner (résultat filtré)" /></th>
+                  <th class="triable" data-sort="nom">Nom</th>
+                  <th class="triable" data-sort="siret">SIREN</th>
+                  <th class="triable" data-sort="cabinet">Compte</th>
+                  <th class="triable num" data-sort="docs">Documents</th>
+                  <th class="triable" data-sort="run">Dernier passage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p class="vide" hidden>Aucun client. Ajoute un compte espace pro (onglet Paramètres) puis « Synchroniser » (ou ajoute un client par son SIREN).</p>
+            <div class="pagination" id="clients-pagination"></div>
+          </section>
 
           <section class="panel panel-ajout">
             <h2>Ajouter un client</h2>
@@ -319,58 +327,6 @@
           </section>
 
           <section class="panel flush">
-            <div class="panel-head">
-              <h2>Clients <span id="clients-compte" class="compteur"></span></h2>
-            </div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="clients-recherche" placeholder="🔍 Rechercher (nom, SIREN, compte)…" />
-              <select id="clients-filtre-cabinet">
-                <option value="">Tous les comptes</option>
-              </select>
-              <select id="clients-filtre-etat" title="Filtrer par état de la dernière récupération ou par mode de paiement CFE">
-                <option value="">Tous les états</option>
-                <option value="succes">✔ Succès</option>
-                <option value="echec">✘ Échec</option>
-                <option value="bloque">🔒 Bloqué (mot de passe)</option>
-                <option value="jamais">Jamais récupéré</option>
-                <option value="cfe-aucun">⚠ CFE sans prélèvement</option>
-                <option value="cfe-echeance">CFE prélevée à l'échéance</option>
-                <option value="cfe-mensualise">CFE mensualisée</option>
-              </select>
-              <button type="button" class="btn" id="btn-export-csv"><i class="ph ph-download-simple"></i> Exporter (CSV)</button>
-              <button type="button" class="btn primary" id="btn-scrape-selection" disabled>Récupérer la sélection (0)</button>
-              <span class="toolbar-spacer"></span>
-              <label class="page-size"
-                >Par page
-                <select id="clients-taille">
-                  <option>25</option>
-                  <option selected>50</option>
-                  <option>100</option>
-                  <option value="999999">Tous</option>
-                </select>
-              </label>
-            </div>
-            <table id="table-clients">
-              <thead>
-                <tr>
-                  <th class="col-check"><input type="checkbox" id="check-all" title="Tout sélectionner (résultat filtré)" /></th>
-                  <th class="triable" data-sort="nom">Nom</th>
-                  <th class="triable" data-sort="siret">SIREN</th>
-                  <th class="triable" data-sort="cabinet">Compte</th>
-                  <th class="triable" data-sort="docs">Docs</th>
-                  <th class="triable" data-sort="run">Dernier run</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" style="padding: 0 22px 16px" hidden>
-              Aucun client. Ajoute un compte espace pro (onglet Paramètres) puis « ↻ Synchroniser » (ou ajoute un client par son SIREN).
-            </p>
-            <div class="pagination" id="clients-pagination" style="padding-bottom: 16px"></div>
-          </section>
-
-          <section class="panel flush">
             <div class="panel-head"><h2>Historique des récupérations</h2></div>
             <div class="historique" id="hist-impots"></div>
           </section>
@@ -379,7 +335,7 @@
             <div class="panel-head">
               <h2>Liste noire <span class="compteur" id="imp-ln-compte"></span></h2>
             </div>
-            <p class="aide" style="padding: 0 22px 8px">
+            <p class="aide">
               Clients supprimés : la synchronisation ne les recréera <strong>pas</strong>. « Réintégrer » remet le client dans la liste immédiatement.
             </p>
             <table id="imp-ln-table" hidden>
@@ -393,7 +349,7 @@
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="imp-ln-vide" style="padding: 0 22px 16px">Aucun client en liste noire.</p>
+            <p class="vide" id="imp-ln-vide">Aucun client en liste noire.</p>
           </section>
         </div>
 
@@ -405,7 +361,7 @@
               <p>Tiers déclarant : un compte cabinet donne accès à tout le portefeuille (par SIRET). Récupération des appels de cotisations.</p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn danger" id="u-stop" hidden>■ Arrêter</button>
+              <button type="button" class="btn danger" id="u-stop" hidden>Arrêter</button>
               <button type="button" class="btn primary" id="u-scrape-all"><i class="ph ph-download-simple"></i> Tout récupérer</button>
             </div>
           </div>
@@ -419,16 +375,16 @@
             <div class="panel-head">
               <h2>Clients URSSAF <span id="u-compte" class="compteur"></span></h2>
             </div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="u-recherche" placeholder="🔍 Rechercher (nom, SIRET, compte)…" />
+            <div class="toolbar">
+              <input type="search" id="u-recherche" placeholder="Rechercher (nom, SIRET, compte)…" />
               <select id="u-filtre-cabinet">
                 <option value="">Tous les comptes</option>
               </select>
               <select id="u-filtre-etat" title="Filtrer par état de la dernière récupération">
                 <option value="">Tous les états</option>
-                <option value="succes">✔ Succès</option>
-                <option value="echec">✘ Échec</option>
-                <option value="bloque">🔒 Bloqué (mot de passe)</option>
+                <option value="succes">Succès</option>
+                <option value="echec">Échec</option>
+                <option value="bloque">Bloqué (mot de passe refusé)</option>
                 <option value="jamais">Jamais récupéré</option>
               </select>
             </div>
@@ -438,21 +394,19 @@
                   <th>Nom</th>
                   <th>SIRET / n° compte</th>
                   <th>Compte</th>
-                  <th>Docs</th>
-                  <th>Dernier run</th>
+                  <th class="num">Documents</th>
+                  <th>Dernier passage</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="u-vide" style="padding: 0 22px 16px" hidden>
-              Aucun client. Ajoute un compte URSSAF puis « ↻ Synchroniser » pour importer le portefeuille.
-            </p>
-            <div class="pagination" id="u-pagination" style="padding-bottom: 16px"></div>
-            <div style="padding: 0 22px 16px">
-              <details class="sous-form" style="margin-top: 0; border-top: none; padding-top: 8px">
-                <summary style="cursor: pointer; font-weight: 600; color: var(--ink-soft)">Ajouter / importer des clients manuellement</summary>
-                <form id="form-urssaf-client" style="margin-top: 12px">
+            <p class="vide" id="u-vide" hidden>Aucun client. Ajoute un compte URSSAF puis « Synchroniser » pour importer le portefeuille.</p>
+            <div class="pagination" id="u-pagination"></div>
+            <div>
+              <details class="sous-form nu">
+                <summary>Ajouter / importer des clients manuellement</summary>
+                <form id="form-urssaf-client">
                   <input type="hidden" name="id" />
                   <div class="form-grid">
                     <label>Nom<input name="nom" placeholder="Nom du client" /></label>
@@ -469,32 +423,18 @@
                       hidden
                       title="Retire le verrou : la prochaine synchronisation remettra le nom connu de l'URSSAF"
                     >
-                      🔏 Reprendre le nom URSSAF
+                      Reprendre le nom URSSAF
                     </button>
                   </div>
                 </form>
-                <p class="aide" style="margin-top: 14px">
+                <p class="aide">
                   Import en masse (colonnes <strong>nom</strong>, <strong>siret</strong> ; séparateur <code>;</code> <code>,</code> ou tabulation) — rattaché au
                   compte sélectionné ci-dessus :
                 </p>
-                <textarea
-                  id="u-import-texte"
-                  rows="4"
-                  style="
-                    width: 100%;
-                    padding: 10px 12px;
-                    border: 1px solid var(--border-strong);
-                    border-radius: var(--radius-sm);
-                    font-family: var(--mono);
-                    font-size: 12.5px;
-                    background: var(--bg);
-                    color: var(--ink);
-                  "
-                  placeholder="nom;siret&#10;SARL DUPONT;12345678900012"
-                ></textarea>
+                <textarea id="u-import-texte" rows="4" class="import-texte" placeholder="nom;siret&#10;SARL DUPONT;12345678900012"></textarea>
                 <div class="form-actions">
                   <button type="button" class="btn" id="u-import-btn">Importer</button>
-                  <span class="aide" id="u-import-bilan" style="margin: 0"></span>
+                  <span class="aide" id="u-import-bilan"></span>
                 </div>
               </details>
             </div>
@@ -509,7 +449,7 @@
             <div class="panel-head">
               <h2>Liste noire <span class="compteur" id="u-ln-compte"></span></h2>
             </div>
-            <p class="aide" style="padding: 0 22px 8px">
+            <p class="aide">
               Clients supprimés : la synchronisation du portefeuille ne les recréera <strong>pas</strong>. « Réintégrer » remet le client dans la liste
               immédiatement.
             </p>
@@ -524,7 +464,7 @@
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="u-ln-vide" style="padding: 0 22px 16px">Aucun client en liste noire.</p>
+            <p class="vide" id="u-ln-vide">Aucun client en liste noire.</p>
           </section>
         </div>
 
@@ -537,17 +477,49 @@
             </div>
             <div class="row-actions">
               <label class="page-size" title="Récupérer aussi les attestations et autres documents, pas seulement les appels de cotisations">
-                <input type="checkbox" id="cp-tous-docs" checked style="width: 16px; height: 16px; accent-color: var(--accent)" /> Tous les documents
+                <input type="checkbox" id="cp-tous-docs" checked /> Tous les documents
               </label>
-              <button type="button" class="btn danger" id="cp-stop" hidden>■ Arrêter</button>
+              <button type="button" class="btn danger" id="cp-stop" hidden>Arrêter</button>
+              <button type="button" class="btn" data-ajouter>Ajouter un client</button>
               <button type="button" class="btn primary" id="cp-scrape-all"><i class="ph ph-download-simple"></i> Tout récupérer</button>
             </div>
           </div>
 
-          <p class="aide" style="background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: var(--radius-sm)">
-            ⚠️ CARPIMKO <strong>verrouille un compte après plusieurs mots de passe erronés</strong>. Les clients dont la dernière connexion a échoué pour mot de
-            passe sont marqués <strong>🔒</strong> et ignorés par « Tout récupérer ». Le verrou se lève dès que tu corriges le client (Modifier).
+          <p class="note">
+            CARPIMKO <strong>verrouille un compte après plusieurs mots de passe erronés</strong>. Les clients dont la dernière connexion a échoué pour mot de
+            passe sont signalés en rouge et ignorés par « Tout récupérer ». Le verrou se lève dès que tu corriges le client (Modifier).
           </p>
+
+          <section class="panel flush">
+            <div class="panel-head">
+              <h2>Clients CARPIMKO <span id="cp-compte" class="compteur"></span></h2>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="cp-recherche" placeholder="Rechercher (nom, n° dossier, notes)…" />
+              <select id="cp-filtre-etat" title="Filtrer par état de la dernière récupération">
+                <option value="">Tous les états</option>
+                <option value="succes">Succès</option>
+                <option value="echec">Échec</option>
+                <option value="bloque">Bloqué (mot de passe refusé)</option>
+                <option value="jamais">Jamais récupéré</option>
+              </select>
+            </div>
+            <table id="table-carpimko-clients">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>N° dossier</th>
+                  <th>Notes</th>
+                  <th class="num">Documents</th>
+                  <th>Dernier passage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p class="vide" id="cp-vide" hidden>Aucun client CARPIMKO. Ajoute-en un ci-dessous ou importe une liste.</p>
+            <div class="pagination" id="cp-pagination"></div>
+          </section>
 
           <section class="panel panel-ajout">
             <h2 id="cp-form-titre">Ajouter un client CARPIMKO</h2>
@@ -577,62 +549,22 @@
               </div>
             </form>
             <details class="sous-form">
-              <summary style="cursor: pointer; font-weight: 600; color: var(--ink-soft)">Import en masse (CSV / copier-coller Excel)</summary>
-              <p class="aide" style="margin-top: 12px">
+              <summary>Import en masse (CSV / copier-coller Excel)</summary>
+              <p class="aide">
                 Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>numéro de dossier</strong>,
                 <strong>mot de passe</strong>, notes. Avec en-tête de préférence ; sinon ordre : nom, n° dossier, mot de passe, notes.
               </p>
               <textarea
                 id="cp-import-texte"
                 rows="6"
-                style="
-                  width: 100%;
-                  padding: 10px 12px;
-                  border: 1px solid var(--border-strong);
-                  border-radius: var(--radius-sm);
-                  font-family: var(--mono);
-                  font-size: 12.5px;
-                  background: var(--bg);
-                  color: var(--ink);
-                "
+                class="import-texte"
                 placeholder="nom;numéro de dossier;mot de passe;notes&#10;DUPONT Marie;1234567;motdepasse;kiné"
               ></textarea>
               <div class="form-actions">
                 <button type="button" class="btn primary" id="cp-import-btn">Importer</button>
-                <span class="aide" id="cp-import-bilan" style="margin: 0"></span>
+                <span class="aide" id="cp-import-bilan"></span>
               </div>
             </details>
-          </section>
-
-          <section class="panel flush">
-            <div class="panel-head">
-              <h2>Clients CARPIMKO <span id="cp-compte" class="compteur"></span></h2>
-            </div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="cp-recherche" placeholder="🔍 Rechercher (nom, n° dossier, notes)…" />
-              <select id="cp-filtre-etat" title="Filtrer par état de la dernière récupération">
-                <option value="">Tous les états</option>
-                <option value="succes">✔ Succès</option>
-                <option value="echec">✘ Échec</option>
-                <option value="bloque">🔒 Bloqué (mot de passe)</option>
-                <option value="jamais">Jamais récupéré</option>
-              </select>
-            </div>
-            <table id="table-carpimko-clients">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>N° dossier</th>
-                  <th>Notes</th>
-                  <th>Docs</th>
-                  <th>Dernier run</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" id="cp-vide" style="padding: 0 22px 16px" hidden>Aucun client CARPIMKO. Ajoute-en un ci-dessus ou importe une liste.</p>
-            <div class="pagination" id="cp-pagination" style="padding-bottom: 16px"></div>
           </section>
 
           <section class="panel flush">
@@ -649,14 +581,46 @@
               <p>Retraite des médecins — récupération des documents (un identifiant par client).</p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn danger" id="cm-stop" hidden>■ Arrêter</button>
+              <button type="button" class="btn danger" id="cm-stop" hidden>Arrêter</button>
+              <button type="button" class="btn" data-ajouter>Ajouter un client</button>
               <button type="button" class="btn primary" id="cm-scrape-all"><i class="ph ph-download-simple"></i> Tout récupérer</button>
             </div>
           </div>
-          <p class="aide" style="background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: var(--radius-sm)">
+          <p class="note">
             Saisis l'<strong>identifiant CARMF</strong> et le <strong>mot de passe</strong> de chaque client (espace adhérent extranet.carmf.fr). Pas de
-            captcha. Un client dont le mot de passe échoue est marqué 🔒 et ignoré par « Tout récupérer ».
+            captcha. Un client dont le mot de passe échoue est signalé en rouge et ignoré par « Tout récupérer ».
           </p>
+          <section class="panel flush">
+            <div class="panel-head">
+              <h2>Clients CARMF <span id="cm-compte" class="compteur"></span></h2>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="cm-recherche" placeholder="Rechercher (nom, identifiant, notes)…" />
+              <select id="cm-filtre-etat" title="Filtrer par état de la dernière récupération">
+                <option value="">Tous les états</option>
+                <option value="succes">Succès</option>
+                <option value="echec">Échec</option>
+                <option value="bloque">Bloqué (mot de passe refusé)</option>
+                <option value="jamais">Jamais récupéré</option>
+              </select>
+            </div>
+            <table id="table-carmf-clients">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Identifiant</th>
+                  <th>Notes</th>
+                  <th class="num">Documents</th>
+                  <th>Dernier passage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p class="vide" id="cm-vide" hidden>Aucun client CARMF. Ajoute-en un ci-dessous ou importe une liste.</p>
+            <div class="pagination" id="cm-pagination"></div>
+          </section>
+
           <section class="panel panel-ajout">
             <h2 id="cm-form-titre">Ajouter un client CARMF</h2>
             <form id="form-carmf">
@@ -673,61 +637,22 @@
               </div>
             </form>
             <details class="sous-form">
-              <summary style="cursor: pointer; font-weight: 600; color: var(--ink-soft)">Import en masse (CSV / copier-coller Excel)</summary>
-              <p class="aide" style="margin-top: 12px">
+              <summary>Import en masse (CSV / copier-coller Excel)</summary>
+              <p class="aide">
                 Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>identifiant</strong>,
                 <strong>mot de passe</strong>, notes.
               </p>
               <textarea
                 id="cm-import-texte"
                 rows="5"
-                style="
-                  width: 100%;
-                  padding: 10px 12px;
-                  border: 1px solid var(--border-strong);
-                  border-radius: var(--radius-sm);
-                  font-family: var(--mono);
-                  font-size: 12.5px;
-                  background: var(--bg);
-                  color: var(--ink);
-                "
+                class="import-texte"
                 placeholder="nom;identifiant;mot de passe;notes&#10;Dr DUPONT;123456;motdepasse;médecin"
               ></textarea>
               <div class="form-actions">
                 <button type="button" class="btn primary" id="cm-import-btn">Importer</button>
-                <span class="aide" id="cm-import-bilan" style="margin: 0"></span>
+                <span class="aide" id="cm-import-bilan"></span>
               </div>
             </details>
-          </section>
-          <section class="panel flush">
-            <div class="panel-head">
-              <h2>Clients CARMF <span id="cm-compte" class="compteur"></span></h2>
-            </div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="cm-recherche" placeholder="🔍 Rechercher (nom, identifiant, notes)…" />
-              <select id="cm-filtre-etat" title="Filtrer par état de la dernière récupération">
-                <option value="">Tous les états</option>
-                <option value="succes">✔ Succès</option>
-                <option value="echec">✘ Échec</option>
-                <option value="bloque">🔒 Bloqué (mot de passe)</option>
-                <option value="jamais">Jamais récupéré</option>
-              </select>
-            </div>
-            <table id="table-carmf-clients">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Identifiant</th>
-                  <th>Notes</th>
-                  <th>Docs</th>
-                  <th>Dernier run</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" id="cm-vide" style="padding: 0 22px 16px" hidden>Aucun client CARMF. Ajoute-en un ci-dessus ou importe une liste.</p>
-            <div class="pagination" id="cm-pagination" style="padding-bottom: 16px"></div>
           </section>
           <section class="panel flush">
             <div class="panel-head"><h2>Historique des récupérations</h2></div>
@@ -742,16 +667,49 @@
               <p>Chirurgiens-dentistes &amp; sages-femmes — récupération des documents (un identifiant par client).</p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn danger" id="cc-stop" hidden>■ Arrêter</button>
+              <button type="button" class="btn danger" id="cc-stop" hidden>Arrêter</button>
+              <button type="button" class="btn" data-ajouter>Ajouter un client</button>
               <button type="button" class="btn primary" id="cc-scrape-all"><i class="ph ph-download-simple"></i> Tout récupérer</button>
             </div>
           </div>
-          <p class="aide" style="background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: var(--radius-sm)">
+          <p class="note">
             Deux espaces distincts selon la <strong>profession</strong> : chirurgien-dentiste (carcdsf-cd) et sage-femme (carcdsf-sf). Saisis l'<strong
               >identifiant adhérent</strong
             >
-            et le <strong>mot de passe</strong> de chaque client. Un client dont le mot de passe échoue est marqué 🔒 et ignoré par « Tout récupérer ».
+            et le <strong>mot de passe</strong> de chaque client. Un client dont le mot de passe échoue est signalé en rouge et ignoré par « Tout récupérer ».
           </p>
+          <section class="panel flush">
+            <div class="panel-head">
+              <h2>Clients CARCDSF <span id="cc-compte" class="compteur"></span></h2>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="cc-recherche" placeholder="Rechercher (nom, profession, identifiant, notes)…" />
+              <select id="cc-filtre-etat" title="Filtrer par état de la dernière récupération">
+                <option value="">Tous les états</option>
+                <option value="succes">Succès</option>
+                <option value="echec">Échec</option>
+                <option value="bloque">Bloqué (mot de passe refusé)</option>
+                <option value="jamais">Jamais récupéré</option>
+              </select>
+            </div>
+            <table id="table-carcdsf-clients">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Profession</th>
+                  <th>Identifiant</th>
+                  <th>Notes</th>
+                  <th class="num">Documents</th>
+                  <th>Dernier passage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p class="vide" id="cc-vide" hidden>Aucun client CARCDSF. Ajoute-en un ci-dessous ou importe une liste.</p>
+            <div class="pagination" id="cc-pagination"></div>
+          </section>
+
           <section class="panel panel-ajout">
             <h2 id="cc-form-titre">Ajouter un client CARCDSF</h2>
             <form id="form-carcdsf">
@@ -775,62 +733,22 @@
               </div>
             </form>
             <details class="sous-form">
-              <summary style="cursor: pointer; font-weight: 600; color: var(--ink-soft)">Import en masse (CSV / copier-coller Excel)</summary>
-              <p class="aide" style="margin-top: 12px">
+              <summary>Import en masse (CSV / copier-coller Excel)</summary>
+              <p class="aide">
                 Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>profession</strong> (cd/sf ou «
                 sage-femme »), <strong>identifiant</strong>, <strong>mot de passe</strong>, notes.
               </p>
               <textarea
                 id="cc-import-texte"
                 rows="5"
-                style="
-                  width: 100%;
-                  padding: 10px 12px;
-                  border: 1px solid var(--border-strong);
-                  border-radius: var(--radius-sm);
-                  font-family: var(--mono);
-                  font-size: 12.5px;
-                  background: var(--bg);
-                  color: var(--ink);
-                "
+                class="import-texte"
                 placeholder="nom;profession;identifiant;mot de passe;notes&#10;DUPONT Marie;sf;123456;motdepasse;sage-femme"
               ></textarea>
               <div class="form-actions">
                 <button type="button" class="btn primary" id="cc-import-btn">Importer</button>
-                <span class="aide" id="cc-import-bilan" style="margin: 0"></span>
+                <span class="aide" id="cc-import-bilan"></span>
               </div>
             </details>
-          </section>
-          <section class="panel flush">
-            <div class="panel-head">
-              <h2>Clients CARCDSF <span id="cc-compte" class="compteur"></span></h2>
-            </div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="cc-recherche" placeholder="🔍 Rechercher (nom, profession, identifiant, notes)…" />
-              <select id="cc-filtre-etat" title="Filtrer par état de la dernière récupération">
-                <option value="">Tous les états</option>
-                <option value="succes">✔ Succès</option>
-                <option value="echec">✘ Échec</option>
-                <option value="bloque">🔒 Bloqué (mot de passe)</option>
-                <option value="jamais">Jamais récupéré</option>
-              </select>
-            </div>
-            <table id="table-carcdsf-clients">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Profession</th>
-                  <th>Identifiant</th>
-                  <th>Notes</th>
-                  <th>Docs</th>
-                  <th>Dernier run</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" id="cc-vide" style="padding: 0 22px 16px" hidden>Aucun client CARCDSF. Ajoute-en un ci-dessus ou importe une liste.</p>
-            <div class="pagination" id="cc-pagination" style="padding-bottom: 16px"></div>
           </section>
           <section class="panel flush">
             <div class="panel-head"><h2>Historique des récupérations</h2></div>
@@ -845,14 +763,46 @@
               <p>Retraite des vétérinaires — récupération des documents (un identifiant par client).</p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn danger" id="cv-stop" hidden>■ Arrêter</button>
+              <button type="button" class="btn danger" id="cv-stop" hidden>Arrêter</button>
+              <button type="button" class="btn" data-ajouter>Ajouter un client</button>
               <button type="button" class="btn primary" id="cv-scrape-all"><i class="ph ph-download-simple"></i> Tout récupérer</button>
             </div>
           </div>
-          <p class="aide" style="background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: var(--radius-sm)">
+          <p class="note">
             Saisis l'<strong>identifiant</strong> et le <strong>mot de passe</strong> de l'espace adhérent CARPV de chaque client. Pas de captcha. Un client
-            dont le mot de passe échoue est marqué 🔒 et ignoré par « Tout récupérer ».
+            dont le mot de passe échoue est signalé en rouge et ignoré par « Tout récupérer ».
           </p>
+          <section class="panel flush">
+            <div class="panel-head">
+              <h2>Clients CARPV <span id="cv-compte" class="compteur"></span></h2>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="cv-recherche" placeholder="Rechercher (nom, identifiant, notes)…" />
+              <select id="cv-filtre-etat" title="Filtrer par état de la dernière récupération">
+                <option value="">Tous les états</option>
+                <option value="succes">Succès</option>
+                <option value="echec">Échec</option>
+                <option value="bloque">Bloqué (mot de passe refusé)</option>
+                <option value="jamais">Jamais récupéré</option>
+              </select>
+            </div>
+            <table id="table-carpv-clients">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Identifiant</th>
+                  <th>Notes</th>
+                  <th class="num">Documents</th>
+                  <th>Dernier passage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p class="vide" id="cv-vide" hidden>Aucun client CARPV. Ajoute-en un ci-dessous ou importe une liste.</p>
+            <div class="pagination" id="cv-pagination"></div>
+          </section>
+
           <section class="panel panel-ajout">
             <h2 id="cv-form-titre">Ajouter un client CARPV</h2>
             <form id="form-carpv">
@@ -869,61 +819,22 @@
               </div>
             </form>
             <details class="sous-form">
-              <summary style="cursor: pointer; font-weight: 600; color: var(--ink-soft)">Import en masse (CSV / copier-coller Excel)</summary>
-              <p class="aide" style="margin-top: 12px">
+              <summary>Import en masse (CSV / copier-coller Excel)</summary>
+              <p class="aide">
                 Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>identifiant</strong>,
                 <strong>mot de passe</strong>, notes.
               </p>
               <textarea
                 id="cv-import-texte"
                 rows="5"
-                style="
-                  width: 100%;
-                  padding: 10px 12px;
-                  border: 1px solid var(--border-strong);
-                  border-radius: var(--radius-sm);
-                  font-family: var(--mono);
-                  font-size: 12.5px;
-                  background: var(--bg);
-                  color: var(--ink);
-                "
+                class="import-texte"
                 placeholder="nom;identifiant;mot de passe;notes&#10;Dr MARTIN;123456;motdepasse;vétérinaire"
               ></textarea>
               <div class="form-actions">
                 <button type="button" class="btn primary" id="cv-import-btn">Importer</button>
-                <span class="aide" id="cv-import-bilan" style="margin: 0"></span>
+                <span class="aide" id="cv-import-bilan"></span>
               </div>
             </details>
-          </section>
-          <section class="panel flush">
-            <div class="panel-head">
-              <h2>Clients CARPV <span id="cv-compte" class="compteur"></span></h2>
-            </div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="cv-recherche" placeholder="🔍 Rechercher (nom, identifiant, notes)…" />
-              <select id="cv-filtre-etat" title="Filtrer par état de la dernière récupération">
-                <option value="">Tous les états</option>
-                <option value="succes">✔ Succès</option>
-                <option value="echec">✘ Échec</option>
-                <option value="bloque">🔒 Bloqué (mot de passe)</option>
-                <option value="jamais">Jamais récupéré</option>
-              </select>
-            </div>
-            <table id="table-carpv-clients">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Identifiant</th>
-                  <th>Notes</th>
-                  <th>Docs</th>
-                  <th>Dernier run</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" id="cv-vide" style="padding: 0 22px 16px" hidden>Aucun client CARPV. Ajoute-en un ci-dessus ou importe une liste.</p>
-            <div class="pagination" id="cv-pagination" style="padding-bottom: 16px"></div>
           </section>
           <section class="panel flush">
             <div class="panel-head"><h2>Historique des récupérations</h2></div>
@@ -938,16 +849,48 @@
               <p>Espace particulier impots.gouv.fr — avis, déclarations, « Déclaration par un tiers » (un compte par client).</p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn danger" id="ir-stop" hidden>■ Arrêter</button>
+              <button type="button" class="btn danger" id="ir-stop" hidden>Arrêter</button>
+              <button type="button" class="btn" data-ajouter>Ajouter un client</button>
               <button type="button" class="btn primary" id="ir-scrape-all"><i class="ph ph-download-simple"></i> Tout récupérer</button>
             </div>
           </div>
-          <p class="aide" style="background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: var(--radius-sm)">
+          <p class="note">
             Saisis le <strong>numéro fiscal</strong> (13 chiffres) et le <strong>mot de passe</strong> de l'espace particulier de chaque client. Un mot de passe
-            refusé verrouille le client 🔒 : il n'est plus jamais retenté automatiquement (impots.gouv bloque l'espace après plusieurs erreurs et le déblocage
-            se fait par courrier). Si impots.gouv demande un code de sécurité (envoyé au client), lance la récupération de ce client seul : le code se saisit
-            dans le bandeau.
+            refusé verrouille le client : il n'est plus jamais retenté automatiquement (impots.gouv bloque l'espace après plusieurs erreurs et le déblocage se
+            fait par courrier). Si impots.gouv demande un code de sécurité (envoyé au client), lance la récupération de ce client seul : le code se saisit dans
+            le bandeau.
           </p>
+          <section class="panel flush">
+            <div class="panel-head">
+              <h2>Clients (impôt sur le revenu) <span id="ir-compte" class="compteur"></span></h2>
+            </div>
+            <div class="toolbar">
+              <input type="search" id="ir-recherche" placeholder="Rechercher (nom, numéro fiscal, notes)…" />
+              <select id="ir-filtre-etat" title="Filtrer par état de la dernière récupération">
+                <option value="">Tous les états</option>
+                <option value="succes">Succès</option>
+                <option value="echec">Échec</option>
+                <option value="bloque">Bloqué (mot de passe refusé)</option>
+                <option value="jamais">Jamais récupéré</option>
+              </select>
+            </div>
+            <table id="table-ir-clients">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Numéro fiscal</th>
+                  <th>Notes</th>
+                  <th class="num">Documents</th>
+                  <th>Dernier passage</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p class="vide" id="ir-vide" hidden>Aucun client. Ajoute-en un ci-dessous ou importe une liste.</p>
+            <div class="pagination" id="ir-pagination"></div>
+          </section>
+
           <section class="panel panel-ajout">
             <h2 id="ir-form-titre">Ajouter un client (impôt sur le revenu)</h2>
             <form id="form-ir">
@@ -964,61 +907,22 @@
               </div>
             </form>
             <details class="sous-form">
-              <summary style="cursor: pointer; font-weight: 600; color: var(--ink-soft)">Import en masse (CSV / copier-coller Excel)</summary>
-              <p class="aide" style="margin-top: 12px">
+              <summary>Import en masse (CSV / copier-coller Excel)</summary>
+              <p class="aide">
                 Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>numéro fiscal</strong>,
                 <strong>mot de passe</strong>, notes.
               </p>
               <textarea
                 id="ir-import-texte"
                 rows="5"
-                style="
-                  width: 100%;
-                  padding: 10px 12px;
-                  border: 1px solid var(--border-strong);
-                  border-radius: var(--radius-sm);
-                  font-family: var(--mono);
-                  font-size: 12.5px;
-                  background: var(--bg);
-                  color: var(--ink);
-                "
+                class="import-texte"
                 placeholder="nom;numéro fiscal;mot de passe;notes&#10;MARTIN Paul;1234567890123;motdepasse;foyer MARTIN"
               ></textarea>
               <div class="form-actions">
                 <button type="button" class="btn primary" id="ir-import-btn">Importer</button>
-                <span class="aide" id="ir-import-bilan" style="margin: 0"></span>
+                <span class="aide" id="ir-import-bilan"></span>
               </div>
             </details>
-          </section>
-          <section class="panel flush">
-            <div class="panel-head">
-              <h2>Clients (impôt sur le revenu) <span id="ir-compte" class="compteur"></span></h2>
-            </div>
-            <div class="toolbar" style="padding: 0 22px">
-              <input type="search" id="ir-recherche" placeholder="🔍 Rechercher (nom, numéro fiscal, notes)…" />
-              <select id="ir-filtre-etat" title="Filtrer par état de la dernière récupération">
-                <option value="">Tous les états</option>
-                <option value="succes">✔ Succès</option>
-                <option value="echec">✘ Échec</option>
-                <option value="bloque">🔒 Bloqué (mot de passe)</option>
-                <option value="jamais">Jamais récupéré</option>
-              </select>
-            </div>
-            <table id="table-ir-clients">
-              <thead>
-                <tr>
-                  <th>Nom</th>
-                  <th>Numéro fiscal</th>
-                  <th>Notes</th>
-                  <th>Docs</th>
-                  <th>Dernier run</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" id="ir-vide" style="padding: 0 22px 16px" hidden>Aucun client. Ajoute-en un ci-dessus ou importe une liste.</p>
-            <div class="pagination" id="ir-pagination" style="padding-bottom: 16px"></div>
           </section>
           <section class="panel flush">
             <div class="panel-head"><h2>Historique des récupérations</h2></div>
@@ -1035,21 +939,14 @@
             </div>
           </div>
           <section class="panel flush">
-            <div class="toolbar" style="padding: 18px 22px 0">
-              <input
-                type="search"
-                id="search-docs"
-                class="quick-search"
-                style="margin-bottom: 0; flex: 1; min-width: 200px"
-                placeholder="🔍 Rechercher (client, document, date)…"
-                autocomplete="off"
-              />
+            <div class="toolbar">
+              <input type="search" id="search-docs" class="quick-search" placeholder="Rechercher (client, document, date)…" autocomplete="off" />
               <select id="docs-filtre-annee" title="Filtrer par année du document">
                 <option value="">Toutes les années</option>
               </select>
               <select id="docs-filtre-paiement" title="Filtrer les avis CFE par mode de paiement détecté dans le PDF">
                 <option value="">Paiement CFE : tous</option>
-                <option value="aucun">⚠ Pas de prélèvement</option>
+                <option value="aucun">Pas de prélèvement</option>
                 <option value="echeance">Prélevé à l'échéance</option>
                 <option value="mensualise">Mensualisé</option>
               </select>
@@ -1065,7 +962,7 @@
             <table id="table-docs">
               <thead>
                 <tr>
-                  <th style="width: 34px"><input type="checkbox" id="docs-cocher-tout" title="Cocher / décocher tout le résultat filtré" /></th>
+                  <th class="col-check"><input type="checkbox" id="docs-cocher-tout" title="Cocher / décocher tout le résultat filtré" /></th>
                   <th data-carte="masquer">Année</th>
                   <th>Date</th>
                   <th>Client</th>
@@ -1076,12 +973,12 @@
               </thead>
               <tbody></tbody>
             </table>
-            <div class="pagination" id="pagination-docs" style="padding-bottom: 16px" hidden>
+            <div class="pagination" id="pagination-docs" hidden>
               <button type="button" class="btn small" id="pag-docs-prev">‹ Précédent</button>
               <span class="pag-info" id="pag-docs-info"></span>
               <button type="button" class="btn small" id="pag-docs-next">Suivant ›</button>
             </div>
-            <p class="vide" id="vide-docs-all" style="padding: 0 22px 16px" hidden>Aucun document récupéré pour l'instant.</p>
+            <p class="vide" id="vide-docs-all" hidden>Aucun document récupéré pour l'instant.</p>
           </section>
         </div>
 
@@ -1104,31 +1001,31 @@
 
           <!-- Tri automatique : analyse à blanc, puis application de ce que l'utilisateur valide. -->
           <section class="panel" id="q-tri-panneau" hidden>
-            <h2 style="margin-top: 0"><i class="ph ph-magic-wand"></i> Tri automatique</h2>
+            <h2>Tri automatique</h2>
             <p class="aide" id="q-tri-etat">Analyse en cours…</p>
             <div class="progress-barre"><div class="progress-fill" id="q-tri-fill"></div></div>
             <div id="q-tri-resultat" hidden>
               <ul class="q-verdicts" id="q-tri-compte"></ul>
-              <div class="row-actions" style="margin-top: 14px">
+              <div class="row-actions">
                 <button type="button" class="btn primary" id="q-appliquer-client">Récupérer les documents rejetés à tort</button>
                 <button type="button" class="btn danger" id="q-appliquer-autre">Supprimer les documents d’autres clients</button>
                 <button type="button" class="btn" id="q-tri-fermer">Fermer</button>
               </div>
             </div>
-            <div class="row-actions" id="q-tri-encours" hidden style="margin-top: 12px">
+            <div class="row-actions" id="q-tri-encours" hidden>
               <button type="button" class="btn danger" id="q-tri-stop">Arrêter l’analyse</button>
             </div>
           </section>
 
           <!-- Documents en double entre clients (src/doublons.js) : copies laissées par une ancienne version. -->
           <section class="panel" id="q-doublons">
-            <h2 style="margin-top: 0"><i class="ph ph-users-three"></i> Documents en double entre clients</h2>
+            <h2>Documents en double entre clients</h2>
             <p class="aide">
               Le même document (même message n°, même pièce jointe, même avis) enregistré chez des clients de <strong>SIREN différents</strong> : copie laissée
               par une ancienne version du robot, qui pouvait lire la messagerie du dossier précédent. L'original est le premier enregistré.
               <strong>Retirer</strong> une copie la déplace en quarantaine (réintégrable) et l'enlève du client ; l'original n'est jamais touché.
             </p>
-            <div class="toolbar" style="margin-bottom: 0">
+            <div class="toolbar">
               <select id="q-doublons-source">
                 <option value="impots">Impôts (espace pro)</option>
                 <option value="urssaf">URSSAF</option>
@@ -1136,7 +1033,7 @@
               <button type="button" class="btn" id="q-doublons-chercher"><i class="ph ph-magnifying-glass"></i> Rechercher les doublons</button>
               <button type="button" class="btn danger" id="q-doublons-tout" hidden><i class="ph ph-trash"></i> Retirer toutes les copies</button>
             </div>
-            <p class="aide" id="q-doublons-etat" style="margin-top: 12px"></p>
+            <p class="aide" id="q-doublons-etat"></p>
             <table id="q-doublons-table" hidden>
               <thead>
                 <tr>
@@ -1151,8 +1048,8 @@
           </section>
 
           <section class="panel flush">
-            <div class="toolbar" style="padding: 18px 22px 0">
-              <input type="search" id="q-recherche" class="quick-search" placeholder="🔍 Rechercher (client, fichier, organisme)…" />
+            <div class="toolbar">
+              <input type="search" id="q-recherche" class="quick-search" placeholder="Rechercher (client, fichier, organisme)…" />
               <select id="q-filtre-source">
                 <option value="">Tous les organismes</option>
               </select>
@@ -1181,8 +1078,8 @@
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="q-vide" hidden>Aucun document en quarantaine — tous les documents récupérés ont été attribués à leur client. 👍</p>
-            <div class="pagination" id="q-pagination" style="padding-bottom: 16px"></div>
+            <p class="vide" id="q-vide" hidden>Aucun document en quarantaine — tous les documents récupérés ont été attribués à leur client.</p>
+            <div class="pagination" id="q-pagination"></div>
           </section>
         </div>
 
@@ -1195,15 +1092,8 @@
             </div>
           </div>
           <section class="panel flush">
-            <div class="toolbar" style="padding: 18px 22px 0">
-              <input
-                type="search"
-                id="msg-search"
-                class="quick-search"
-                style="margin-bottom: 0; flex: 1; min-width: 200px"
-                placeholder="🔍 Rechercher (client, objet)…"
-                autocomplete="off"
-              />
+            <div class="toolbar">
+              <input type="search" id="msg-search" class="quick-search" placeholder="Rechercher (client, objet)…" autocomplete="off" />
             </div>
             <table id="table-messages">
               <thead>
@@ -1216,30 +1106,13 @@
               </thead>
               <tbody></tbody>
             </table>
-            <div class="pagination" id="msg-pagination" style="padding-bottom: 16px"></div>
-            <p class="vide" id="msg-vide" style="padding: 0 22px 16px" hidden>
-              Aucun message récupéré. Coche « Inclure la messagerie » lors d'une récupération Impôts.
-            </p>
+            <div class="pagination" id="msg-pagination"></div>
+            <p class="vide" id="msg-vide" hidden>Aucun message récupéré. Coche « Inclure la messagerie » lors d'une récupération Impôts.</p>
           </section>
           <section class="panel" id="msg-lecture" hidden>
-            <div class="panel-head" style="padding: 0 0 14px"><h2 id="msg-lecture-titre" style="margin: 0"></h2></div>
-            <div id="msg-lecture-pj" style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap"></div>
-            <pre
-              id="msg-lecture-corps"
-              style="
-                white-space: pre-wrap;
-                word-break: break-word;
-                font-family: inherit;
-                font-size: 14px;
-                line-height: 1.65;
-                color: var(--ink);
-                margin: 0;
-                background: var(--bg);
-                border: 1px solid var(--border);
-                border-radius: var(--radius-sm);
-                padding: 16px 18px;
-              "
-            ></pre>
+            <div class="panel-head"><h2 id="msg-lecture-titre"></h2></div>
+            <div id="msg-lecture-pj" class="pieces"></div>
+            <pre id="msg-lecture-corps" class="lecture"></pre>
           </section>
         </div>
 
@@ -1252,15 +1125,8 @@
             </div>
           </div>
           <section class="panel flush">
-            <div class="toolbar" style="padding: 18px 22px 0">
-              <input
-                type="search"
-                id="pc-recherche"
-                class="quick-search"
-                style="margin-bottom: 0; flex: 1; min-width: 200px"
-                placeholder="🔍 Rechercher un client (nom, SIREN, n° dossier)…"
-                autocomplete="off"
-              />
+            <div class="toolbar">
+              <input type="search" id="pc-recherche" class="quick-search" placeholder="Rechercher un client (nom, SIREN, n° dossier)…" autocomplete="off" />
               <button
                 type="button"
                 class="btn primary"
@@ -1271,7 +1137,7 @@
                 Fusionner la sélection (0)
               </button>
             </div>
-            <p class="aide" style="padding: 8px 22px 0">
+            <p class="aide">
               Coche les fiches qui correspondent au <strong>même client</strong> (ex. « EURL TARN COMPTA » et « SARL TARN COMPTA ») puis clique
               <strong>Fusionner</strong> : leurs documents seront regroupés.
             </p>
@@ -1281,14 +1147,14 @@
                   <th class="col-check"></th>
                   <th>Client</th>
                   <th>Sources</th>
-                  <th>Documents</th>
+                  <th class="num">Documents</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="pc-vide" style="padding: 0 22px 16px" hidden>Aucun client.</p>
-            <div class="pagination" id="pc-pagination" style="padding-bottom: 16px"></div>
+            <p class="vide" id="pc-vide" hidden>Aucun client.</p>
+            <div class="pagination" id="pc-pagination"></div>
           </section>
           <section class="panel flush" id="pc-docs-panel" hidden>
             <div class="panel-head"><h2 id="pc-docs-titre">Documents</h2></div>
@@ -1304,7 +1170,7 @@
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="pc-docs-vide" style="padding: 0 22px 16px" hidden>Aucun document pour ce client.</p>
+            <p class="vide" id="pc-docs-vide" hidden>Aucun document pour ce client.</p>
           </section>
         </div>
 
@@ -1318,21 +1184,19 @@
           </div>
 
           <nav class="subtabs">
-            <button type="button" class="subtab-btn active" data-subtab="impots"><i class="ph ph-bank"></i> Comptes Impôts</button>
-            <button type="button" class="subtab-btn" data-subtab="urssaf"><i class="ph ph-buildings"></i> Comptes URSSAF</button>
-            <button type="button" class="subtab-btn" data-subtab="users" id="subtab-btn-users" hidden><i class="ph ph-users-three"></i> Collaborateurs</button>
-            <button type="button" class="subtab-btn" data-subtab="acces" id="subtab-btn-acces" hidden>
-              <i class="ph ph-plugs-connected"></i> Logiciels connectés
-            </button>
-            <button type="button" class="subtab-btn" data-subtab="planif"><i class="ph ph-clock"></i> Planification</button>
-            <button type="button" class="subtab-btn" data-subtab="moncompte"><i class="ph ph-user"></i> Mon compte</button>
+            <button type="button" class="subtab-btn active" data-subtab="impots">Comptes Impôts</button>
+            <button type="button" class="subtab-btn" data-subtab="urssaf">Comptes URSSAF</button>
+            <button type="button" class="subtab-btn" data-subtab="users" id="subtab-btn-users" hidden>Collaborateurs</button>
+            <button type="button" class="subtab-btn" data-subtab="acces" id="subtab-btn-acces" hidden>Logiciels connectés</button>
+            <button type="button" class="subtab-btn" data-subtab="planif">Planification</button>
+            <button type="button" class="subtab-btn" data-subtab="moncompte">Mon compte</button>
           </nav>
 
           <div class="subtab-pane" id="sp-impots">
             <section class="panel" id="panel-cabinets">
               <h2>Comptes espace pro impôts</h2>
               <p class="aide">
-                Ajoute un ou plusieurs comptes « espace professionnel » impots.gouv.fr. Chaque client est rattaché à un compte. ⚠️ À cause du
+                Ajoute un ou plusieurs comptes « espace professionnel » impots.gouv.fr. Chaque client est rattaché à un compte. À cause du
                 <strong>captcha</strong>, une fenêtre s'ouvre à chaque session : si tu renseignes l'<strong>e-mail et le mot de passe</strong> ci-dessous, ils
                 sont <strong>préremplis automatiquement</strong> et il ne te reste qu'à <strong>saisir la captcha</strong> puis cliquer sur Connexion. Le robot
                 enchaîne ensuite tous les clients. Le mot de passe est stocké chiffré en local.
@@ -1342,7 +1206,7 @@
                   <tr>
                     <th>Libellé</th>
                     <th>Identifiant</th>
-                    <th>Clients</th>
+                    <th class="num">Clients</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -1379,16 +1243,16 @@
             <section class="panel" id="panel-urssaf-cabinets">
               <h2>Comptes URSSAF (tiers déclarant)</h2>
               <p class="aide">
-                Renseigne l'identifiant (e-mail) et le mot de passe du compte tiers déclarant. ⚠️ L'URSSAF
+                Renseigne l'identifiant (e-mail) et le mot de passe du compte tiers déclarant. L'URSSAF
                 <strong>bloque un compte après plusieurs mots de passe erronés</strong> — vérifie bien les identifiants. Pas de captcha : la récupération est
-                automatique. Le « ↻ Synchroniser » importe tout le portefeuille du compte.
+                automatique. Le « Synchroniser » importe tout le portefeuille du compte.
               </p>
               <table id="table-urssaf-cabinets">
                 <thead>
                   <tr>
                     <th>Libellé</th>
                     <th>Identifiant</th>
-                    <th>Clients</th>
+                    <th class="num">Clients</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -1433,7 +1297,7 @@
               <div class="form-actions">
                 <button type="button" class="btn" id="planif-ajouter"><i class="ph ph-plus"></i> Ajouter un horaire</button>
                 <button type="button" class="btn primary" id="planif-save">Enregistrer la planification</button>
-                <span class="aide" id="planif-info" style="margin: 0"></span>
+                <span class="aide" id="planif-info"></span>
               </div>
             </section>
 
@@ -1464,7 +1328,7 @@
           <div class="subtab-pane" id="sp-moncompte" hidden>
             <section class="panel" id="panel-moncompte">
               <h2>Mon compte</h2>
-              <form id="form-moncompte" class="sous-form" style="margin-top: 0; border-top: none; padding-top: 0">
+              <form id="form-moncompte" class="sous-form nu">
                 <div class="form-grid">
                   <label
                     >Mot de passe actuel
@@ -1561,7 +1425,7 @@
                 de ce portail&nbsp;: une fausse page de connexion ne peut pas te la voler.
               </p>
               <p class="aide" id="pk-sans-da" hidden>
-                ⚠️ La connexion par mot de passe seul reste possible sur ton compte : active aussi la double authentification ci-dessus pour la fermer.
+                La connexion par mot de passe seul reste possible sur ton compte : active aussi la double authentification ci-dessus pour la fermer.
               </p>
               <table id="table-passkeys" hidden>
                 <thead>
@@ -1597,14 +1461,14 @@
             </section>
             <section class="panel" id="panel-apparence">
               <h2>Apparence</h2>
-              <p class="aide" style="margin-top: -6px">Enregistrée avec ton compte : tu retrouves tes couleurs sur tous tes postes et sur ton téléphone.</p>
+              <p class="aide">Enregistrée avec ton compte : tu retrouves tes couleurs sur tous tes postes et sur ton téléphone.</p>
               <div class="apparence-groupe">
                 <div class="apparence-titre" id="titre-mode">Mode</div>
                 <div class="choix-mode" role="radiogroup" aria-labelledby="titre-mode">
-                  <label><input type="radio" name="mode" value="light" /><i class="ph ph-sun"></i> Clair</label>
-                  <label><input type="radio" name="mode" value="dark" /><i class="ph ph-moon"></i> Sombre</label>
+                  <label><input type="radio" name="mode" value="light" />Clair</label>
+                  <label><input type="radio" name="mode" value="dark" />Sombre</label>
                   <label title="Suit le réglage clair / sombre de l'ordinateur ou du téléphone"
-                    ><input type="radio" name="mode" value="auto" /><i class="ph ph-monitor"></i> Automatique</label
+                    ><input type="radio" name="mode" value="auto" />Automatique</label
                   >
                 </div>
               </div>
@@ -1749,7 +1613,7 @@
                 </div>
               </div>
             </section>
-            <p class="aide" style="text-align: right">Version <span id="pied-version">v1.0.0</span></p>
+            <p class="pied-version">Version <span id="pied-version">v1.0.0</span></p>
           </div>
 
           <div class="subtab-pane" id="sp-acces" hidden>
@@ -1869,7 +1733,7 @@
                       <option value="lecture">Consultation seulement</option>
                     </select>
                   </label>
-                  <label style="grid-column: 1 / -1"
+                  <label class="full"
                     >URL de retour (callback OAuth) indiquée par le logiciel — une par ligne ; vide = Claude
                     <textarea name="redirect_uris" rows="2" placeholder="https://…" spellcheck="false"></textarea>
                   </label>
@@ -1889,11 +1753,11 @@
                 endpoints décrits dans le fichier <code>INTEGRATION-N8N.md</code> du dépôt.
               </p>
               <div class="form-grid">
-                <label style="grid-column: 1 / -1"
+                <label class="full"
                   >URL du webhook n8n
                   <input id="n8n-url" type="url" placeholder="https://n8n.moncabinet.fr/webhook/xxxxx" autocomplete="off" />
                 </label>
-                <label style="grid-column: 1 / -1"
+                <label class="full"
                   >Secret partagé (optionnel — envoyé dans l'en-tête X-Webhook-Secret)
                   <input id="n8n-secret" type="text" placeholder="" autocomplete="off" spellcheck="false" />
                 </label>
@@ -1901,7 +1765,7 @@
               <div class="form-actions">
                 <button type="button" class="btn primary" id="n8n-enregistrer">Enregistrer</button>
                 <button type="button" class="btn" id="n8n-tester">Envoyer un test</button>
-                <span class="aide" id="n8n-etat" style="margin: 0"></span>
+                <span class="aide" id="n8n-etat"></span>
               </div>
             </section>
           </div>
@@ -1973,15 +1837,15 @@
                 utilisateur dédié aux accès API, avec des droits limités.
               </p>
               <div class="form-grid">
-                <label style="grid-column: 1 / -1"
+                <label class="full"
                   >URL de l'API
                   <input id="mu-base" type="url" placeholder="https://api.myunisoft.fr/api/v1" autocomplete="off" />
                 </label>
-                <label style="grid-column: 1 / -1"
+                <label class="full"
                   >Jeton d'accès (Bearer)
                   <input id="mu-token" type="password" autocomplete="new-password" spellcheck="false" />
                 </label>
-                <label style="grid-column: 1 / -1"
+                <label class="full"
                   >Secret tiers (clé fournie par MyUnisoft — en-tête X-Third-Party-Secret)
                   <input id="mu-tiers" type="password" autocomplete="new-password" spellcheck="false" />
                 </label>
@@ -1990,7 +1854,7 @@
                 <button type="button" class="btn primary" id="mu-enregistrer">Enregistrer</button>
                 <button type="button" class="btn" id="mu-tester">Tester la connexion</button>
                 <button type="button" class="btn danger" id="mu-effacer">Effacer les secrets</button>
-                <span class="aide" id="mu-etat" style="margin: 0"></span>
+                <span class="aide" id="mu-etat"></span>
               </div>
             </section>
 
@@ -2024,7 +1888,7 @@
                 <button type="button" class="btn" id="ct-tester">Tester la connexion</button>
                 <button type="button" class="btn" id="ct-oublier">Oublier l'appareil</button>
                 <button type="button" class="btn danger" id="ct-effacer">Effacer le compte</button>
-                <span class="aide" id="ct-etat" style="margin: 0"></span>
+                <span class="aide" id="ct-etat"></span>
               </div>
             </section>
 
@@ -2052,11 +1916,11 @@
                   >Secret client (valeur)
                   <input id="bc-secret" type="password" autocomplete="new-password" spellcheck="false" />
                 </label>
-                <label style="grid-column: 1 / -1"
+                <label class="full"
                   >Adresse des codes impôt sur le revenu (alias de la boîte, optionnel)
                   <input id="bc-boite-ir" type="email" placeholder="otp@cabinet.example (sinon : l'adresse de la boîte ci-dessus)" autocomplete="off" />
                 </label>
-                <p class="aide" style="grid-column: 1 / -1; margin: 0">
+                <p class="aide full">
                   À ajouter comme adresse de réception du code dans l'espace particulier impots.gouv de chaque client (en plus de la sienne) : le portail
                   choisit alors cette adresse quand impots.gouv propose un choix, et lit le code automatiquement.
                 </p>
@@ -2065,7 +1929,7 @@
                 <button type="button" class="btn primary" id="bc-enregistrer">Enregistrer</button>
                 <button type="button" class="btn" id="bc-tester">Tester l'accès</button>
                 <button type="button" class="btn danger" id="bc-effacer">Effacer</button>
-                <span class="aide" id="bc-etat" style="margin: 0"></span>
+                <span class="aide" id="bc-etat"></span>
               </div>
             </section>
 
@@ -2084,7 +1948,7 @@
                   >Dernière version publiée
                   <input id="maj-derniere" type="text" readonly placeholder="—" />
                 </label>
-                <label style="grid-column: 1 / -1" id="maj-notes-bloc" hidden
+                <label class="full" id="maj-notes-bloc" hidden
                   >Nouveautés
                   <textarea id="maj-notes" readonly rows="3"></textarea>
                 </label>
@@ -2092,7 +1956,7 @@
               <div class="form-actions">
                 <button type="button" class="btn" id="maj-verifier">Vérifier</button>
                 <button type="button" class="btn primary" id="maj-installer" hidden>Mettre à jour maintenant</button>
-                <span class="aide" id="maj-etat" style="margin: 0"></span>
+                <span class="aide" id="maj-etat"></span>
               </div>
             </section>
           </div>

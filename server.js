@@ -122,11 +122,11 @@ app.get('/api/sante', (req, res) => {
     res.status(503).json({ ok: false, erreur: e.message });
   }
 });
-// Favicon genere a la volee avec les initiales du cabinet (meme style que le logo).
+// Favicon genere a la volee avec les initiales du cabinet (couleur du cabinet).
 app.get('/favicon.svg', (req, res) => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="17" fill="#7c2d5e"/>
-  <text x="32" y="43" font-family="'Hanken Grotesk', system-ui, 'Segoe UI', sans-serif" font-size="30" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="-1">${initialesCabinet()}</text>
+  <rect width="64" height="64" rx="8" fill="#7c2d5e"/>
+  <text x="32" y="43" font-family="system-ui, 'Segoe UI', sans-serif" font-size="30" font-weight="800" fill="#fff" text-anchor="middle" letter-spacing="-1">${initialesCabinet()}</text>
 </svg>`;
   res.set('Content-Type', 'image/svg+xml').set('Cache-Control', 'max-age=3600').send(svg);
 });

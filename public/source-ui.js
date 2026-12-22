@@ -43,18 +43,18 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       .slice((page - 1) * PAR_PAGE, page * PAR_PAGE)
       .map(
         (c) => `
-      <tr${c.verrouille ? ' style="background:var(--err-bg);"' : ''}>
-        <td>${c.verrouille ? '🔒 ' : ''}${esc(c.nom)}</td>
+      <tr${c.verrouille ? ' class="verrouille"' : ''}>
+        <td>${esc(c.nom)}</td>
         ${profession ? `<td>${proBadge(c.profession)}</td>` : ''}
         <td class="siret">${esc(c.login)}</td>
         <td>${esc(c.notes || '')}</td>
-        <td>${c.nb_docs ? `<a href="#" data-${P}-docs="${c.id}" style="color:var(--accent);font-weight:600;text-decoration:none;">${c.nb_docs}</a>` : '0'}</td>
-        <td>${statutBadge(c.dernier_statut)} <span class="aide" style="margin:0;">${fmtDate(c.dernier_run)}</span></td>
+        <td class="num">${c.nb_docs ? `<a href="#" data-${P}-docs="${c.id}" class="lien">${c.nb_docs}</a>` : '0'}</td>
+        <td>${statutBadge(c.dernier_statut)} <span class="aide">${fmtDate(c.dernier_run)}</span></td>
         <td><span class="row-actions">
           <button class="btn small primary" data-${P}-scrape="${c.id}">Récupérer</button>
           <button class="btn small" data-${P}-docs="${c.id}">Documents</button>
           <button class="btn small" data-${P}-edit="${c.id}">Modifier</button>
-          <button class="btn small danger" data-${P}-del="${c.id}">✕</button>
+          <button class="btn small danger" data-${P}-del="${c.id}">Supprimer</button>
         </span></td>
       </tr>`,
       )
@@ -218,7 +218,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
             <a class="btn small" href="${ep(`/documents/${d.id}/file`)}" target="_blank" rel="noopener">Ouvrir</a></li>`,
             )
             .join('')
-        : '<li class="aide" style="margin:0;">Aucun document récupéré.</li>';
+        : '<li class="aide">Aucun document récupéré.</li>';
       $('#dialog-docs').showModal();
     } catch (err) {
       toast(err.message, 'err');

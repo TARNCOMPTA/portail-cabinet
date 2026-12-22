@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { creerListeNoire } from './liste-noire.js';
+import { etatClients } from './etat-clients.js';
 import { creerBannissementIp } from './securite-ip.js';
 import { creerCabinets } from './cabinets-db.js';
 import { filtreRuns } from './filtre-runs.js';
@@ -318,6 +319,7 @@ export function stats() {
     clients: db.prepare('SELECT COUNT(*) AS n FROM clients').get().n,
     documents: db.prepare('SELECT COUNT(*) AS n FROM documents').get().n,
     runs: db.prepare('SELECT COUNT(*) AS n FROM runs').get().n,
+    ...etatClients(db),
   };
 }
 
