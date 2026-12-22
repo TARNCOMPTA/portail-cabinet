@@ -160,10 +160,26 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "10-cibles",
+      "date": "2026-12-22",
+      "sujet": "Cibles : toute la cellule coche la case, liens d'au moins 24 px ; rayons et tailles ramenés à l'échelle",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 94,
+        "coherence": 91,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 94.4,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "Petites cibles sur ordinateur",
+    "Troisième critique indépendante",
     "Temps d'affichage mobile",
     "Finitions"
   ]

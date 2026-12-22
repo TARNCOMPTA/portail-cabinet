@@ -292,7 +292,7 @@ function renderClients() {
     slice
       .map(
         (c) => `<tr${selection.has(c.id) ? ' class="selectionne"' : ''}>
-      <td class="col-check"><input type="checkbox" class="row-check" data-id="${c.id}" aria-label="Sélectionner ${esc(c.nom)}" ${selection.has(c.id) ? 'checked' : ''} /></td>
+      <td class="col-check"><label class="case"><input type="checkbox" class="row-check" data-id="${c.id}" aria-label="Sélectionner ${esc(c.nom)}" ${selection.has(c.id) ? 'checked' : ''} /></label></td>
       <td class="nom">${esc(c.nom)}</td>
       <td class="siret">${esc(c.siret)}</td>
       <td>${c.cabinet_libelle ? esc(c.cabinet_libelle) : '<span class="badge err">Aucun compte</span>'}</td>
@@ -1115,7 +1115,7 @@ function afficherPageDocs() {
       .map((d) => {
         const cle = `${d._src}:${d.id}`;
         return `<tr${docsSelection.has(cle) ? ' class="selectionne"' : ''}>
-      <td><input type="checkbox" data-doc-coche="${cle}" aria-label="Sélectionner ${esc(d._libelle)} de ${esc(d.client_nom || '')}" ${docsSelection.has(cle) ? 'checked' : ''} /></td>
+      <td><label class="case"><input type="checkbox" data-doc-coche="${cle}" aria-label="Sélectionner ${esc(d._libelle)} de ${esc(d.client_nom || '')}" ${docsSelection.has(cle) ? 'checked' : ''} /></label></td>
       <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a> ${badgePaiementCfe(d.paiement)}</td>
       <td>${esc(d.client_nom || '—')}</td>
       <td>${esc(d.source || '—')}</td>
@@ -1507,7 +1507,7 @@ function rendreParClient() {
       .map((c) => {
         const etat = etatClient(c.pire.client);
         return `<tr${pcSelection.has(c.key) ? ' class="selectionne"' : ''}>
-      <td class="col-check"><input type="checkbox" class="pc-check" aria-label="Sélectionner ${esc(c.nom)}" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></td>
+      <td class="col-check"><label class="case"><input type="checkbox" class="pc-check" aria-label="Sélectionner ${esc(c.nom)}" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></label></td>
       <td class="nom"><button type="button" class="lien-ligne" data-pc="${esc(c.key)}">${esc(c.nom)}</button>${c.fusionId ? ' <span class="badge">Fusionné</span>' : ''}</td>
       <td class="refs">${c.refs.map((r) => `<span class="ref">${esc(r.source)} <span class="siret">${esc(r.ident)}</span></span>`).join(' ')}</td>
       <td class="num">${c.nb_docs}<span class="sur-tel">&nbsp;${c.nb_docs > 1 ? 'documents' : 'document'}</span></td>
@@ -1811,7 +1811,7 @@ function lignePlanif(p = { source: 'urssaf', actif: true, jour: 1, heure: 2 }) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td><select class="planif-source" aria-label="Organisme">${PLANIF_ORDRE.map((s) => `<option value="${s}" ${p.source === s ? 'selected' : ''}>${PLANIF_LBL[s]}</option>`).join('')}</select></td>
-    <td><input type="checkbox" class="planif-actif" aria-label="Horaire actif" ${p.actif ? 'checked' : ''}></td>
+    <td><label class="case"><input type="checkbox" class="planif-actif" aria-label="Horaire actif" ${p.actif ? 'checked' : ''}></label></td>
     <td><select class="planif-jour" aria-label="Jour">${PLANIF_JOURS.slice(1)
       .map((j, i) => `<option value="${i + 1}" ${p.jour === i + 1 ? 'selected' : ''}>${j}</option>`)
       .join('')}</select></td>

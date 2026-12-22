@@ -242,15 +242,26 @@ input[type='checkbox'] {
   accent-color: var(--accent);
   cursor: pointer;
 }
+/* Case seule dans une cellule : on clique autour, pas seulement dessus. */
+.case {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -8px;
+  vertical-align: middle;
+  cursor: pointer;
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 code {
   font-family: var(--mono);
-  font-size: 0.93em;
+  font-size: var(--t-sm);
 }
 summary {
+  padding-block: 2px;
   cursor: pointer;
   font-weight: 600;
   color: var(--ink-soft);
@@ -259,7 +270,9 @@ summary:hover {
   color: var(--ink);
 }
 .lien {
-  padding: 0;
+  min-width: 24px;
+  margin-block: -4px;
+  padding: 4px 0;
   border: 0;
   background: none;
   cursor: pointer;
@@ -839,7 +852,8 @@ li.aide,
   }
 }
 .org-nom {
-  padding: 0;
+  margin-block: -4px;
+  padding: 4px 0;
   border: 0;
   background: none;
   font-size: var(--t);
@@ -1224,7 +1238,8 @@ table.clients .nom,
   font-weight: 600;
 }
 button.lien-ligne {
-  padding: 0;
+  margin-block: -4px;
+  padding: 4px 0;
   border: 0;
   background: none;
   font: inherit;
@@ -1232,6 +1247,7 @@ button.lien-ligne {
   cursor: pointer;
 }
 .lien-ligne {
+  padding-block: 4px;
   color: inherit;
   text-decoration: none;
 }
@@ -1633,7 +1649,7 @@ td input:not([type='checkbox']) {
   width: 100%;
   height: 11px;
   background: var(--menu-actif);
-  border-radius: 2px 0 0 2px;
+  border-radius: var(--radius-xs) 0 0 var(--radius-xs);
 }
 .pa-page {
   flex: 1;
@@ -1660,7 +1676,7 @@ td input:not([type='checkbox']) {
   width: 46%;
   height: 14px;
   margin-top: auto;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--accent);
 }
 .palette-nom {
@@ -2374,7 +2390,14 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
     padding: 0;
     box-shadow: none;
   }
-  table.cartes thead th:has(input[type='checkbox'])::after {
+  table.cartes thead .case {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    margin: 0;
+  }
+  table.cartes thead .case::after {
     content: 'Tout';
   }
   table.cartes thead:not(:has(input[type='checkbox'])) {
@@ -2690,6 +2713,11 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   input[type='checkbox'] {
     width: 20px;
     height: 20px;
+  }
+  .case {
+    width: 40px;
+    height: 40px;
+    margin: -10px;
   }
   .btn.small {
     min-height: var(--h);

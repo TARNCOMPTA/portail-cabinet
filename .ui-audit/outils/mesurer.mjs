@@ -60,7 +60,8 @@ function controler() {
   const avecTexte = tous.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
   const css = (e, p) => getComputedStyle(e)[p];
   const actifs = tous.filter((e) => e.matches('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button]'));
-  const cibles = actifs.filter((e) => !e.matches('label input')).map((e) => [e, e.getBoundingClientRect()]);
+  // Une case dans son libellé : c'est tout le libellé qui se clique.
+  const cibles = actifs.map((e) => [e, (e.closest('label') || e).getBoundingClientRect()]);
   const lignes = [...document.querySelectorAll('tbody tr')].filter(visible).map((t) => t.getBoundingClientRect());
   const fixes = 'dialog[open], .toast-item';
   const chevauche = [];
