@@ -40,8 +40,8 @@ before(async () => {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(
         JSON.stringify([
-          { id: 645, nom: 'SAS WAZAÏ', siret: '988540357' },
-          { id: 271, nom: 'M AZAIS YOLAND', siret: '802591354' },
+          { id: 645, nom: 'SAS EXEMPLAÏ', siret: '111111111' },
+          { id: 271, nom: 'M TEST YVETTE', siret: '222222222' },
         ]),
       );
       return;
@@ -156,10 +156,10 @@ test('historique_recuperations : client_id transmis à l’API (historique compl
   );
 });
 
-test('lister_clients : recherche sans accents (« wazai » trouve « SAS WAZAÏ »)', async () => {
-  const r = await client.callTool({ name: 'lister_clients', arguments: { source: 'impots', recherche: 'wazai' } });
+test('lister_clients : recherche sans accents (« exemplai » trouve « SAS EXEMPLAÏ »)', async () => {
+  const r = await client.callTool({ name: 'lister_clients', arguments: { source: 'impots', recherche: 'exemplai' } });
   assert.deepEqual(
     JSON.parse(r.content[0].text).map((c) => c.nom),
-    ['SAS WAZAÏ'],
+    ['SAS EXEMPLAÏ'],
   );
 });

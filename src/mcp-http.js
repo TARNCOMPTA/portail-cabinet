@@ -84,7 +84,7 @@ const AVEC_MDP = new Set(['carpimko', 'carmf', 'carcdsf', 'carpv', 'ir']); // so
 const nomFichier = (p) => (p || '').split(/[\\/]/).pop() || '';
 const SRC = z.enum(['impots', 'urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir']);
 const txt = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o, null, 2) }] });
-// Recherches sans accents ni casse : « wazai » trouve « SAS WAZAÏ ».
+// Recherches sans accents ni casse : « exemplai » trouve « SAS EXEMPLAÏ ».
 const sansAccent = (t) =>
   String(t ?? '')
     .normalize('NFD')

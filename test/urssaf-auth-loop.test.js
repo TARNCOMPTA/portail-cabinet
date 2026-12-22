@@ -37,7 +37,7 @@ test('ligneDeCompte : un encart de services n’est pas un compte', async () => 
   // Encart réellement compté à tort comme « compte affiché » (22 clients, audit du 02/12/2026).
   assert.equal(ligneDeCompte("Découvrir toutes les modalités d'utilisationPour qui ? Expert-comptable Comptable Gestionnaire de paie Accéder"), false);
   assert.equal(ligneDeCompte('Accéder'), false);
-  assert.equal(ligneDeCompte('SARL TORIL 12345678900011 Accéder'), true);
-  assert.equal(ligneDeCompte('SARL TORIL SIREN 123 456 789 Accéder'), true);
-  assert.equal(ligneDeCompte('MME DUPONT GQ83873170012Z01 Accéder'), true);
+  assert.equal(ligneDeCompte('SARL EXEMPLE 12345678900011 Accéder'), true);
+  assert.equal(ligneDeCompte('SARL EXEMPLE SIREN 123 456 789 Accéder'), true);
+  assert.equal(ligneDeCompte('MME DUPONT GQ00000000000Z01 Accéder'), true);
 });

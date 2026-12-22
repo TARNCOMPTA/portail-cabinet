@@ -25,8 +25,8 @@
       <tr><td>${esc(c.libelle || c.login)}</td><td class="siret">${esc(c.login)}</td><td>${c.nb_clients}</td>
       <td><span class="row-actions">
         <button class="btn small primary" data-ucab="sync" data-id="${c.id}">↻ Synchroniser</button>
-        <button class="btn small" data-ucab="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger" data-ucab="del" data-id="${c.id}">✕</button>
+        <button class="btn small reserve-admin" data-ucab="edit" data-id="${c.id}">Modifier</button>
+        <button class="btn small danger reserve-admin" data-ucab="del" data-id="${c.id}">✕</button>
       </span></td></tr>`,
       )
       .join('');

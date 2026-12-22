@@ -71,9 +71,9 @@ test('extraireTextePdf restitue le texte du PDF', async () => {
 });
 
 test('extraireTextePdf restitue aussi le texte des annotations (formulaire rempli)', async () => {
-  const t = await extraireTextePdf(fixture('2573-SD DEMANDE DE REMBOURSEMENT DE CREDITS D IMPOT', undefined, 'MIC 81 SARL 420 483 711 000 24'));
+  const t = await extraireTextePdf(fixture('2573-SD DEMANDE DE REMBOURSEMENT DE CREDITS D IMPOT', undefined, 'ABC 81 SARL 444 555 666 000 24'));
   assert.match(t, /DEMANDE DE REMBOURSEMENT/);
-  assert.match(t, /420 483 711 000 24/);
+  assert.match(t, /444 555 666 000 24/);
 });
 
 test('extraireTextePdf renvoie du vide pour un PDF sans texte (scan)', async () => {
@@ -119,30 +119,30 @@ test('correspondanceNom : le prénom absent NE suffit plus (protège du dossier 
   // suffisait. Mesuré sur la base réelle : 1 client sur 5 était validable par le
   // document d'un AUTRE. Désormais un nom de plusieurs mots exige DEUX correspondances.
   assert.ok(!correspondanceNom('DUPONT', 'DUPONT Marie'), 'patronyme seul : refusé');
-  assert.ok(!correspondanceNom('SCM BOUISSOU, DURAND ET BOAS', 'MME DURAND LUCIE'), 'raison sociale d’un tiers : refusée');
+  assert.ok(!correspondanceNom('SCM LAMBERT, DURAND ET ROUX', 'MME DURAND JULIE'), 'raison sociale d’un tiers : refusée');
   assert.ok(correspondanceNom('DUPONT Marie', 'DUPONT Marie'), 'nom complet : accepté');
 });
 
 test('correspondanceNom : le mot le plus long n’est plus exigé (prénom absent du document)', () => {
-  // Cas réel : « MME POUMIRAU née CALMET CHRISTINE ». L'ancienne règle exigeait
-  // « christine » (le plus long) -> quarantaine à tort si le document ne l'imprime pas.
-  assert.ok(correspondanceNom('POUMIRAU CALMET — appel de cotisations', 'MME POUMIRAU née CALMET CHRISTINE'));
-  assert.ok(correspondanceNom('MARTIN Marie, cotisations 2026', 'MME MARTIN Marie-Josephine'));
+  // Cas réel : « MME DUBREUIL née LEFEVRE ALEXANDRINE ». L'ancienne règle exigeait
+  // « alexandrine » (le plus long) -> quarantaine à tort si le document ne l'imprime pas.
+  assert.ok(correspondanceNom('DUBREUIL LEFEVRE — appel de cotisations', 'MME DUBREUIL née LEFEVRE ALEXANDRINE'));
+  assert.ok(correspondanceNom('MARTIN Marie, cotisations 2026', 'MME MARTIN Marie-Claire'));
 });
 
 test('correspondanceNom : noms d’usage dédoublonnés (née X née X)', () => {
-  // « bonnemaison » ne doit compter qu'UNE fois, sinon un seul mot vaudrait deux.
-  assert.ok(!correspondanceNom('SCI BONNEMAISON IMMOBILIER', 'MME BONNEMAISON née BONNEMAISON VERONIQUE'));
-  assert.ok(correspondanceNom('BONNEMAISON VERONIQUE', 'MME BONNEMAISON née BONNEMAISON VERONIQUE'));
+  // « martineau » ne doit compter qu'UNE fois, sinon un seul mot vaudrait deux.
+  assert.ok(!correspondanceNom('SCI MARTINEAU IMMOBILIER', 'MME MARTINEAU née MARTINEAU CAROLINE'));
+  assert.ok(correspondanceNom('MARTINEAU CAROLINE', 'MME MARTINEAU née MARTINEAU CAROLINE'));
 });
 
-test('correspondanceNom : sigles (M.I.C., SCI 3C, PRO.SEC) reconnus malgré les points', () => {
+test('correspondanceNom : sigles (A.B.C., SCI 2Z, PRO.SEC) reconnus malgré les points', () => {
   // Sans traitement, ces raisons sociales n'ont aucun mot de 3 lettres : elles
   // partaient systématiquement en quarantaine (6 clients réels concernés).
-  assert.ok(correspondanceNom('Avis pour SARL M.I.C. — 2026', 'SARL M.I.C.'));
-  assert.ok(correspondanceNom('SAS J.E.C.L. cotisation', 'SAS J.E.C.L.'));
-  assert.ok(correspondanceNom('Dossier SCI 3C', 'SCI 3C'));
-  assert.ok(correspondanceNom('SARL HYPERION PRO.SEC', 'SARL HYPERION PRO.SEC'));
+  assert.ok(correspondanceNom('Avis pour SARL A.B.C. — 2026', 'SARL A.B.C.'));
+  assert.ok(correspondanceNom('SAS W.X.Y.Z. cotisation', 'SAS W.X.Y.Z.'));
+  assert.ok(correspondanceNom('Dossier SCI 2Z', 'SCI 2Z'));
+  assert.ok(correspondanceNom('SARL EXEMPLE PRO.SEC', 'SARL EXEMPLE PRO.SEC'));
 });
 
 test('correspondanceNom : frontières de mot et non-correspondance', () => {
@@ -150,15 +150,15 @@ test('correspondanceNom : frontières de mot et non-correspondance', () => {
   assert.ok(!correspondanceNom('Docteur BERNARD Paul', 'DUPONT Marie'));
 });
 
-test('correspondanceNom : les professions ne suffisent JAMAIS à matcher (cas réel VIGUIER)', () => {
+test('correspondanceNom : les professions ne suffisent JAMAIS à matcher (cas réel ROUSSEL)', () => {
   // Les fiches sont nommées « MME X Infirmiere » : sans exclusion des professions,
   // « infirmiere » (token le plus long) faisait matcher n'importe quelle infirmière
-  // avec n'importe quelle autre -> le scraper ouvrait le dossier VIGUIER pour toutes.
-  assert.ok(!correspondanceNom('MME VIGUIER INFIRMIERE', 'MME MARRE Infirmiere'));
-  assert.ok(correspondanceNom('MADAME MARRE Sophie, infirmière libérale', 'MME MARRE Infirmiere'));
-  assert.ok(!correspondanceNom('MME PENARD Sage-femme', 'MME MASSE Sage-femme'));
-  assert.ok(!correspondanceNom('MR DURAND Medecin specialiste', 'MME LAGARRIGUE Medecin specialiste'));
-  assert.ok(correspondanceNom('LAGARRIGUE Anne', 'MME LAGARRIGUE Medecin specialiste'));
+  // avec n'importe quelle autre -> le scraper ouvrait le dossier ROUSSEL pour toutes.
+  assert.ok(!correspondanceNom('MME ROUSSEL INFIRMIERE', 'MME GIRARD Infirmiere'));
+  assert.ok(correspondanceNom('MADAME GIRARD Sophie, infirmière libérale', 'MME GIRARD Infirmiere'));
+  assert.ok(!correspondanceNom('MME ATTENDUE Sage-femme', 'MME MOREAU Sage-femme'));
+  assert.ok(!correspondanceNom('MR DURAND Medecin specialiste', 'MME FONTAINE Medecin specialiste'));
+  assert.ok(correspondanceNom('FONTAINE Anne', 'MME FONTAINE Medecin specialiste'));
 });
 
 // ---- attendusPour / verifierCorrespondance ----
@@ -194,9 +194,9 @@ test('verifierEtClasser : correspondance -> ok, fichier en place', async () => {
   assert.ok(existsSync(f));
 });
 
-test('verifierEtClasser : SIREN présent seulement dans une annotation -> ok (cas réel SARL M.I.C., 2573-SD)', async () => {
-  const f = fixture('2573-SD DEMANDE DE REMBOURSEMENT DE CREDITS D IMPOT', 'annotation.pdf', 'MIC 81 SARL 420 483 711 000 24');
-  const client = { id: 88, nom: 'SARL M.I.C.', siret: '420483711' };
+test('verifierEtClasser : SIREN présent seulement dans une annotation -> ok (cas réel SARL A.B.C., 2573-SD)', async () => {
+  const f = fixture('2573-SD DEMANDE DE REMBOURSEMENT DE CREDITS D IMPOT', 'annotation.pdf', 'ABC 81 SARL 444 555 666 000 24');
+  const client = { id: 88, nom: 'SARL A.B.C.', siret: '444555666' };
   const v = await verifierEtClasser({ fichier: f, source: 'impots', client, dossierQuarantaine: QUAR });
   assert.equal(v.verdict, 'ok');
   assert.equal(v.raison, 'siren');
@@ -205,7 +205,7 @@ test('verifierEtClasser : SIREN présent seulement dans une annotation -> ok (ca
 
 test('verifierEtClasser : une annotation d’un AUTRE SIREN ne valide pas le fichier', async () => {
   const f = fixture('2573-SD DEMANDE DE REMBOURSEMENT DE CREDITS D IMPOT', 'annotation-autre.pdf', 'AUTRE SARL 987 654 321 000 10');
-  const client = { id: 88, nom: 'SARL M.I.C.', siret: '420483711' };
+  const client = { id: 88, nom: 'SARL A.B.C.', siret: '444555666' };
   const v = await verifierEtClasser({ fichier: f, source: 'impots', client, dossierQuarantaine: QUAR });
   assert.equal(v.verdict, 'quarantaine');
 });

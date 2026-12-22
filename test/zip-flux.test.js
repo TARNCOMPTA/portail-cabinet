@@ -29,11 +29,11 @@ const lire = async (flux) => {
   return Buffer.concat(morceaux);
 };
 const entrees = () => [
-  { nom: 'SAS WAZAÏ/avis.pdf', fichier: resolve(tmp, 'avis.pdf') },
-  { nom: 'SAS WAZAÏ/é accentué.txt', fichier: resolve(tmp, 'é accentué.txt') },
-  { nom: 'SARL KAMPA/vide.pdf', fichier: resolve(tmp, 'vide.pdf') },
-  { nom: 'SARL KAMPA/gros.pdf', fichier: resolve(tmp, 'gros.pdf') },
-  { nom: 'SARL KAMPA/disparu.pdf', fichier: resolve(tmp, 'disparu.pdf') }, // supprime depuis
+  { nom: 'SAS EXEMPLAÏ/avis.pdf', fichier: resolve(tmp, 'avis.pdf') },
+  { nom: 'SAS EXEMPLAÏ/é accentué.txt', fichier: resolve(tmp, 'é accentué.txt') },
+  { nom: 'SARL FICTIVE/vide.pdf', fichier: resolve(tmp, 'vide.pdf') },
+  { nom: 'SARL FICTIVE/gros.pdf', fichier: resolve(tmp, 'gros.pdf') },
+  { nom: 'SARL FICTIVE/disparu.pdf', fichier: resolve(tmp, 'disparu.pdf') }, // supprime depuis
 ];
 const pythonVerifie = (buf, attendu) => {
   const py = spawnSync('python3', ['--version']);
@@ -53,7 +53,7 @@ for (const forcerZip64 of [false, true]) {
     const buf = await lire(fluxZip(entrees(), { forcerZip64 }));
     const zip = await JSZip.loadAsync(buf, { checkCRC32: true });
     const noms = Object.keys(zip.files).filter((n) => !zip.files[n].dir);
-    assert.deepEqual(noms.sort(), ['SARL KAMPA/gros.pdf', 'SARL KAMPA/vide.pdf', 'SAS WAZAÏ/avis.pdf', 'SAS WAZAÏ/é accentué.txt']);
+    assert.deepEqual(noms.sort(), ['SARL FICTIVE/gros.pdf', 'SARL FICTIVE/vide.pdf', 'SAS EXEMPLAÏ/avis.pdf', 'SAS EXEMPLAÏ/é accentué.txt']);
     for (const n of noms) assert.ok((await zip.file(n).async('nodebuffer')).equals(contenus[n.split('/')[1]]), n);
     const attendu = Object.fromEntries(noms.map((n) => [n, contenus[n.split('/')[1]].length]));
     pythonVerifie(buf, attendu);
@@ -69,9 +69,9 @@ test('fluxZip : aucune entrée -> archive vide valide', async () => {
 
 test('entreesZip : rangement par client, noms uniques, doublons et fichiers manquants', () => {
   const docs = {
-    1: { fichier: resolve(tmp, 'avis.pdf'), client_nom: 'SAS WAZAÏ' },
-    2: { fichier: resolve(tmp, 'avis.pdf'), client_nom: 'SAS WAZAÏ' }, // meme nom de fichier
-    3: { fichier: resolve(tmp, 'absent.pdf'), client_nom: 'SAS WAZAÏ' },
+    1: { fichier: resolve(tmp, 'avis.pdf'), client_nom: 'SAS EXEMPLAÏ' },
+    2: { fichier: resolve(tmp, 'avis.pdf'), client_nom: 'SAS EXEMPLAÏ' }, // meme nom de fichier
+    3: { fichier: resolve(tmp, 'absent.pdf'), client_nom: 'SAS EXEMPLAÏ' },
     4: { fichier: resolve(tmp, 'vide.pdf'), client_nom: 'A/B:C' },
   };
   const r = entreesZip(
@@ -88,7 +88,7 @@ test('entreesZip : rangement par client, noms uniques, doublons et fichiers manq
   assert.equal(r.erreur, undefined);
   assert.deepEqual(
     r.entrees.map((e) => e.nom),
-    ['SAS WAZAÏ/avis.pdf', 'SAS WAZAÏ/avis (2).pdf', 'A_B_C/vide.pdf'],
+    ['SAS EXEMPLAÏ/avis.pdf', 'SAS EXEMPLAÏ/avis (2).pdf', 'A_B_C/vide.pdf'],
   );
   assert.equal(r.manquants, 2);
 });

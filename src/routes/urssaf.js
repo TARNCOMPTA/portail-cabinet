@@ -3,6 +3,7 @@
 import { basename } from 'node:path';
 import { existsSync } from 'node:fs';
 import { getSetting } from '../db.js';
+import { requireAdmin } from '../auth.js';
 import { filtrerReprise, REPRISE_HEURES, creerDisjoncteur, ECHECS_CONSECUTIFS_MAX } from '../reprise.js';
 import { depuisRequete, RUNS_PERIODE_MAX, clientIdRequete } from './source-login.js';
 import * as urssafDb from '../urssaf-db.js';
@@ -72,19 +73,20 @@ export function installerUrssaf(app) {
   //  Connexion login/mot de passe, sans captcha (navigateur invisible). Suivi de
   //  progression partage avec les autres sources.
   // ===========================================================================
+  // Ajouter, modifier ou supprimer un compte : administrateurs seulement (voir cabinets.js).
   app.get('/api/urssaf/cabinets', (req, res) => res.json(urssafDb.listCabinets()));
-  app.post('/api/urssaf/cabinets', (req, res) => {
+  app.post('/api/urssaf/cabinets', requireAdmin, (req, res) => {
     const { libelle, login, password } = req.body || {};
     if (!login) return res.status(400).json({ error: 'Identifiant du compte URSSAF (e-mail) requis.' });
     if (urssafDb.getCabinetByLogin(login)) return res.status(409).json({ error: 'Un compte avec cet e-mail existe déjà.' });
     res.status(201).json(urssafDb.createCabinet({ libelle, login, password }));
   });
-  app.put('/api/urssaf/cabinets/:id', (req, res) => {
+  app.put('/api/urssaf/cabinets/:id', requireAdmin, (req, res) => {
     const c = urssafDb.updateCabinet(Number(req.params.id), req.body || {});
     if (!c) return res.status(404).json({ error: 'Compte introuvable.' });
     res.json(c);
   });
-  app.delete('/api/urssaf/cabinets/:id', (req, res) => {
+  app.delete('/api/urssaf/cabinets/:id', requireAdmin, (req, res) => {
     urssafDb.deleteCabinet(Number(req.params.id));
     res.json({ ok: true });
   });

@@ -542,7 +542,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // premier « Acceder » venu : pendant que la recherche s'execute, la liste
     // affiche encore le resultat PRECEDENT (ou le portefeuille par defaut) ;
     // cliquer a l'aveugle ouvrait alors le mauvais dossier et classait ses
-    // documents chez ce client (cas reel : 53 PDF BADUEL chez une association).
+    // documents chez ce client (cas reel : 53 PDF d'une autre cliente chez une association).
     // Chaque bouton est valide par le texte de sa ligne : SIRET/SIREN du client,
     // ou correspondance de nom (memes regles que la quarantaine PDF).
     // Lignes « Acceder » vues a chaque recherche infructueuse : versees dans le message

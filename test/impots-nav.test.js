@@ -46,7 +46,7 @@ function demarrerSiteFactice() {
       }
       // Dossier SANS le service demande : l'ouverture reste dans la zone « mire » (accueil du
       // dossier, sans « Consulter ») au lieu d'atterrir sur ADELIE (constate le 12/10/2026).
-      // (cas reel : EURL TBA SECU — l'entree « avis CFE » reste sur l'accueil, « compte fiscal » ouvre ADELIE)
+      // (cas reel : EURL FICTION — l'entree « avis CFE » reste sur l'accueil, « compte fiscal » ouvre ADELIE)
       if (id === '444444444') {
         res.writeHead(302, {
           location:
@@ -198,7 +198,7 @@ test('selectionnerDossier : l’ouverture reste sur l’accueil « mire » -> sa
   await ctx.close();
 });
 
-test('ouvrirDossierAvis : passe par « compte fiscal » quand « avis CFE » reste sur l’accueil (cas TBA SECU)', async (t) => {
+test('ouvrirDossierAvis : passe par « compte fiscal » quand « avis CFE » reste sur l’accueil (cas EURL FICTION)', async (t) => {
   if (!browser) return t.skip('Chromium indisponible');
   mock.etat.jeton = 'TOK-A';
   const ctx = await browser.newContext();

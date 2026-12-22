@@ -7,7 +7,7 @@
 //   exiger un CODE DE SECURITE a 6 chiffres (#otpform, champs .otpinput / #otp_tmp), parfois
 //   avec un CHOIX DE DESTINATAIRE (radios) quand plusieurs adresses sont enregistrees sur le
 //   compte du client — la sienne, et celle du cabinet si elle y a ete ajoutee (ex. une boite
-//   dediee du type otp@exemple.fr). Le robot releve ces options (diagnostic) et PREFERE
+//   dediee du type otp@cabinet.example). Le robot releve ces options (diagnostic) et PREFERE
 //   celle dont le domaine correspond a la boite des codes (src/boite-codes.js) : le code est
 //   alors lu automatiquement, sinon il est demande dans le bandeau du portail. L'appareil
 //   memorise (etat du navigateur, chiffre, un par client) evite ce code aux connexions suivantes.
@@ -146,7 +146,7 @@ async function saisirCode(page, code) {
   return { ok: false, refuse: true, error: err || 'Code refusé par impots.gouv — vérifie le dernier e-mail reçu par le client.' };
 }
 
-// Domaine de l'adresse du cabinet (ex. « exemple.fr » pour otp@exemple.fr), pour
+// Domaine de l'adresse du cabinet (ex. « cabinet.example » pour otp@cabinet.example), pour
 // reconnaitre l'option correspondante parmi les destinataires proposes par impots.gouv.
 function domaineCabinet() {
   const a = adresseCodesImpots();
