@@ -1,6 +1,6 @@
 {
-  "version": "1.13.48",
-  "notes": "Sécurité : seuls les administrateurs peuvent ajouter, modifier ou supprimer les comptes Impôts et URSSAF du cabinet ; boîte des codes sans adresse par défaut (à vérifier dans Paramètres) ; le connecteur Claude installé sur un poste exige PORTAIL_URL",
+  "version": "1.13.49",
+  "notes": "Sécurité de la connexion : double authentification et clés d'accès (passkeys) dans Paramètres ▸ Mon compte ; sessions et jetons Claude ne sont plus stockés en clair ; autoriser Claude refonctionne depuis Chrome et Edge",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "2a371c5633d8d09b01254a897d01ddc2cbd01639784e729df808fbfc638c902e"
+  "sha256": "eaee06c4b9a7ff520d81219fe50853a3bace8b0e84ca5d2c9cc245fe3001bf8b"
 }
