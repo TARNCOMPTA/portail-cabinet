@@ -1,0 +1,34 @@
+{
+  "objectif": 95,
+  "iterations": [
+    {
+      "passe": "00-depart",
+      "date": "2026-12-22",
+      "sujet": "Point de départ (refonte 1.13.50)",
+      "notes": {
+        "esthetique": 72,
+        "ergonomie": 59,
+        "coherence": 63,
+        "accessibilite": 35,
+        "performance": 96
+      },
+      "total": 65,
+      "juge": "relecteur",
+      "decision": "départ",
+      "defauts": "cases et listes sans nom accessible ; en-tête de table décalé à 1100 px (Collaborateurs) ; aucun état sur les lignes Impôts ; échecs dispersés sans motif ; quatre actions par ligne ; premier client à 690 px au téléphone ; trois formats de date ; doublons avant la quarantaine"
+    }
+  ],
+  "reste": [
+    "système de design",
+    "accessibilité",
+    "pages organismes",
+    "états et menu de ligne",
+    "fenêtres de confirmation",
+    "tableau de bord À traiter",
+    "recherche globale",
+    "adresses par page, messages",
+    "téléphone",
+    "paramètres",
+    "performance"
+  ]
+}

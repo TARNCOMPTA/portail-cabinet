@@ -10,3 +10,7 @@ update/
 install.sh
 .env.exemple
 vendor-src/
+.ui-audit/captures/
+.ui-audit/mesures/
+.ui-audit/PROGRESSION.md
+.ui-audit/etat.json

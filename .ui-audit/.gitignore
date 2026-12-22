@@ -1,0 +1,4 @@
+# Captures complètes de chaque passe : regénérables (outils/mesurer.mjs). Seules avant/ et apres/ sont versionnées.
+captures/*
+!captures/avant
+!captures/apres
