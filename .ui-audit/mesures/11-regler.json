@@ -1,6 +1,6 @@
 {
   "passe": "11-regler",
-  "date": "2026-12-22T23:13:10.881Z",
+  "date": "2026-12-22T23:14:44.137Z",
   "axe": {
     "regles": 0,
     "noeuds": 0,
@@ -94,25 +94,30 @@
   },
   "lighthouse": {
     "connexion (mobile)": {
-      "performance": 0,
+      "performance": 100,
       "accessibility": 100,
-      "best-practices": 0,
-      "fcp": null,
-      "lcp": null,
-      "tbt": null,
-      "cls": "Something went wrong with recording the trace over your page load. Please run Lighthouse again. (NO_NAVSTART)",
+      "best-practices": 96,
+      "fcp": 1061,
+      "lcp": 1511,
+      "tbt": 0,
+      "cls": 0,
       "poidsKo": 71,
       "echecs": [
         "errors-in-console",
-        "uses-long-cache-ttl"
+        "uses-long-cache-ttl",
+        "render-blocking-resources",
+        "unminified-css",
+        "unused-css-rules",
+        "network-dependency-tree-insight",
+        "render-blocking-insight"
       ]
     },
     "portail (bureau)": {
       "performance": 100,
       "accessibility": 100,
       "best-practices": 100,
-      "fcp": 506,
-      "lcp": 813,
+      "fcp": 420,
+      "lcp": 820,
       "tbt": 0,
       "cls": 0.001,
       "poidsKo": 206,
@@ -132,9 +137,9 @@
       "performance": 93,
       "accessibility": 100,
       "best-practices": 100,
-      "fcp": 1369,
-      "lcp": 3136,
-      "tbt": 16,
+      "fcp": 1673,
+      "lcp": 3063,
+      "tbt": 60,
       "cls": 0,
       "poidsKo": 206,
       "echecs": [

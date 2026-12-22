@@ -220,21 +220,18 @@ async function lighthouse() {
   ]) {
     // Portail mobile : médiane de trois, la seule des trois mesures qui varie d'une passe à l'autre.
     const essais = [];
-    for (let i = 0; i < (nom === 'portail (mobile)' ? 3 : 1); i++)
-      essais.push(
-        (
-          await lh(
-            PAR + url,
-            {
-              port: chrome.port,
-              extraHeaders: en,
-              onlyCategories: i ? ['performance'] : ['performance', 'accessibility', 'best-practices'],
-              logLevel: 'silent',
-            },
-            config,
-          )
-        ).lhr,
-      );
+    for (let i = 0; i < (nom === 'portail (mobile)' ? 3 : 1); i++) {
+      const options = {
+        port: chrome.port,
+        extraHeaders: en,
+        onlyCategories: i ? ['performance'] : ['performance', 'accessibility', 'best-practices'],
+        logLevel: 'silent',
+      };
+      let { lhr } = await lh(PAR + url, options, config);
+      if (lhr.runtimeError) ({ lhr } = await lh(PAR + url, options, config)); // trace perdue (NO_NAVSTART) : un second essai
+      if (lhr.runtimeError) throw new Error(`Lighthouse, ${nom} : ${lhr.runtimeError.message}`);
+      essais.push(lhr);
+    }
     const complet = essais[0];
     const lhr = [...essais].sort((a, b) => a.categories.performance.score - b.categories.performance.score)[essais.length >> 1];
     lhr.categories = { ...complet.categories, performance: lhr.categories.performance };

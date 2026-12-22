@@ -15,7 +15,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 | 08-telephone | Listes, planification et collaborateurs sur téléphone ; icônes inutilisées retirées | 88 | 91 | 85 | 89 | 98 | **90.2** | auteur | gardée |
 | 09-calme | Seconde critique : identifiants pour distinguer les lignes, motifs d'échec courts, listes à traiter et clients filtrables, fiche unique, couleur réservée aux anomalies, filtres repliés au téléphone | 89 | 93 | 86 | 90 | 97 | **91** | auteur | gardée |
 | 10-cibles | Cibles : toute la cellule coche la case, liens d'au moins 24 px ; rayons et tailles ramenés à l'échelle | 89 | 94 | 91 | 100 | 98 | **94.4** | auteur | gardée |
-| 11-regler | Troisième critique (84/76/85) : corriger puis relancer d'un geste, état « à relancer », échecs et mots de passe comptés à part, heure des passages, confirmations qui nomment le client, cases redessinées | 89 | 91 | 90 | 100 | 64 | **86.8** | auteur | gardée |
+| 11-regler | Troisième critique (84/76/85) : corriger puis relancer d'un geste, état « à relancer », échecs et mots de passe comptés à part, heure des passages, confirmations qui nomment le client, cases redessinées | 89 | 91 | 90 | 100 | 98 | **93.6** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
