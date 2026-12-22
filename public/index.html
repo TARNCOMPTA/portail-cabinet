@@ -130,11 +130,11 @@
         <!-- Captcha impôts relayée : image capturée par le robot, code saisi ici -->
         <section class="panel flush progress-panel" id="panel-captcha" hidden>
           <div class="panel-head">
-            <h2 id="captcha-titre">Captcha impôts : recopie le code</h2>
+            <h2 id="captcha-titre">Captcha impôts&nbsp;: recopie le code</h2>
           </div>
           <p class="aide" id="captcha-aide">
-            Le robot attend le code : recopie l'image ci-dessous puis valide — la connexion et la récupération s'enchaînent toutes seules. (La fenêtre « Captcha
-            » noVNC reste disponible en secours.)
+            Le robot attend le code&nbsp;: recopie l'image ci-dessous puis valide — la connexion et la récupération s'enchaînent toutes seules. (La fenêtre
+            «&nbsp;Captcha&nbsp;» noVNC reste disponible en secours.)
           </p>
           <div class="captcha-zone">
             <img id="captcha-img" alt="captcha impôts" />
@@ -159,8 +159,8 @@
             </span>
           </div>
           <p class="aide" id="aide-captcha" hidden>
-            Une fenêtre impôts s'ouvre côté serveur. Clique sur « Voir le navigateur », <strong>saisis la captcha</strong> puis connecte-toi : le robot enchaîne
-            ensuite tout seul.
+            Une fenêtre impôts s'ouvre côté serveur. Clique sur «&nbsp;Voir le navigateur », <strong>saisis la captcha</strong> puis connecte-toi&nbsp;: le
+            robot enchaîne ensuite tout seul.
           </p>
           <div class="progress-resume">
             <div class="progress-barre"><div class="progress-fill" id="progress-fill"></div></div>
@@ -201,7 +201,7 @@
               <tbody></tbody>
             </table>
             <button type="button" class="btn small suite" id="dash-traiter-plus" hidden></button>
-            <p class="vide" id="dash-traiter-vide" hidden>Rien à traiter : le dernier passage a réussi pour tous les clients.</p>
+            <p class="vide" id="dash-traiter-vide" hidden>Rien à traiter&nbsp;: le dernier passage a réussi pour tous les clients.</p>
             <p class="note" id="dash-quarantaine" hidden><span></span> <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button></p>
           </section>
 
@@ -333,7 +333,7 @@
             <div class="historique" id="hist-impots"></div>
           </section>
           <section class="panel" id="imp-vue-ln" role="tabpanel" aria-labelledby="imp-onglet-ln" hidden>
-            <p class="aide">Clients supprimés du portail : la synchronisation ne les recrée pas. « Réintégrer » les remet dans la liste.</p>
+            <p class="aide">Clients supprimés du portail&nbsp;: la synchronisation ne les recrée pas. «&nbsp;Réintégrer&nbsp;» les remet dans la liste.</p>
             <table id="imp-ln-table" hidden>
               <thead>
                 <tr>
@@ -382,7 +382,7 @@
           <div class="page-head">
             <div>
               <h1>URSSAF</h1>
-              <p>Appels de cotisations, par le <button type="button" class="lien" data-goto="parametres/urssaf">compte tiers déclarant du cabinet</button>.</p>
+              <p>Appels de cotisations, par le <button type="button" class="lien" data-goto="parametres">compte tiers déclarant du cabinet</button>.</p>
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="u-stop" hidden>Arrêter</button>
@@ -434,7 +434,7 @@
             <div class="historique" id="hist-urssaf"></div>
           </section>
           <section class="panel" id="u-vue-ln" role="tabpanel" aria-labelledby="u-onglet-ln" hidden>
-            <p class="aide">Clients supprimés du portail : la synchronisation ne les recrée pas. « Réintégrer » les remet dans la liste.</p>
+            <p class="aide">Clients supprimés du portail&nbsp;: la synchronisation ne les recrée pas. «&nbsp;Réintégrer&nbsp;» les remet dans la liste.</p>
             <table id="u-ln-table" hidden>
               <thead>
                 <tr>
@@ -561,7 +561,7 @@
               <h2 id="cp-form-titre">Ajouter un client CARPIMKO</h2>
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
-            <p class="aide">La CARPIMKO verrouille un compte après plusieurs mots de passe erronés : vérifie-le avant d'enregistrer.</p>
+            <p class="aide">La CARPIMKO verrouille un compte après plusieurs mots de passe erronés&nbsp;: vérifie-le avant d'enregistrer.</p>
             <form id="form-carpimko">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -595,8 +595,8 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">
-              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>numéro de dossier</strong>,
-              <strong>mot de passe</strong>, notes. Avec en-tête de préférence ; sinon ordre : nom, n° dossier, mot de passe, notes.
+              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation)&nbsp;: <strong>nom</strong>, <strong>numéro de dossier</strong>,
+              <strong>mot de passe</strong>, notes. Avec en-tête de préférence&nbsp;; sinon ordre&nbsp;: nom, n° dossier, mot de passe, notes.
             </p>
             <textarea
               id="cp-import-texte"
@@ -692,7 +692,7 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">
-              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>identifiant</strong>,
+              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation)&nbsp;: <strong>nom</strong>, <strong>identifiant</strong>,
               <strong>mot de passe</strong>, notes.
             </p>
             <textarea
@@ -767,7 +767,7 @@
               <h2 id="cc-form-titre">Ajouter un client CARCDSF</h2>
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
-            <p class="aide">Les deux professions ont chacune leur espace : la profession choisie décide où le portail se connecte.</p>
+            <p class="aide">Les deux professions ont chacune leur espace&nbsp;: la profession choisie décide où le portail se connecte.</p>
             <form id="form-carcdsf">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -796,8 +796,8 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">
-              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>profession</strong> (cd/sf ou «
-              sage-femme »), <strong>identifiant</strong>, <strong>mot de passe</strong>, notes.
+              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation)&nbsp;: <strong>nom</strong>, <strong>profession</strong> (cd/sf ou
+              «&nbsp;sage-femme&nbsp;»), <strong>identifiant</strong>, <strong>mot de passe</strong>, notes.
             </p>
             <textarea
               id="cc-import-texte"
@@ -892,7 +892,7 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">
-              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>identifiant</strong>,
+              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation)&nbsp;: <strong>nom</strong>, <strong>identifiant</strong>,
               <strong>mot de passe</strong>, notes.
             </p>
             <textarea
@@ -967,8 +967,8 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">
-              Après plusieurs mots de passe erronés, impots.gouv bloque l'espace et le déblocage se fait par courrier : un mot de passe refusé n'est donc jamais
-              retenté automatiquement. Si un code de sécurité est demandé, lance ce client seul ; le code se saisit en haut du portail.
+              Après plusieurs mots de passe erronés, impots.gouv bloque l'espace et le déblocage se fait par courrier&nbsp;: un mot de passe refusé n'est donc
+              jamais retenté automatiquement. Si un code de sécurité est demandé, lance ce client seul&nbsp;; le code se saisit en haut du portail.
             </p>
             <form id="form-ir">
               <input type="hidden" name="id" />
@@ -991,7 +991,7 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">
-              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation) : <strong>nom</strong>, <strong>numéro fiscal</strong>,
+              Colonnes reconnues (séparateur <code>;</code> <code>,</code> ou tabulation)&nbsp;: <strong>nom</strong>, <strong>numéro fiscal</strong>,
               <strong>mot de passe</strong>, notes.
             </p>
             <textarea
@@ -1064,18 +1064,28 @@
           <div class="page-head">
             <div>
               <h1>Quarantaine</h1>
-              <p>
-                Documents téléchargés qui <strong>ne mentionnent ni l'identifiant ni le nom</strong> du client attendu. Ils sont mis de côté au lieu d'être
-                classés dans le dossier — ouvre le PDF pour trancher.
-              </p>
+              <p>Documents où ni l'identifiant ni le nom du client attendu n'apparaissent. Ouvre le PDF pour trancher.</p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn primary" id="q-trier"><i class="ph ph-magic-wand"></i> Trier automatiquement</button>
-              <button type="button" class="btn danger" id="q-vider" hidden><i class="ph ph-trash"></i> Vider la quarantaine</button>
-              <button type="button" class="btn" id="q-rafraichir"><i class="ph ph-arrows-clockwise"></i> Actualiser</button>
+              <button type="button" class="btn primary" id="q-trier">Trier automatiquement</button>
+              <button type="button" class="btn icone" popovertarget="menu-quarantaine" aria-label="Autres actions sur la quarantaine">
+                <i class="ph ph-dots-three" aria-hidden="true"></i>
+              </button>
+              <div class="menu-actions" id="menu-quarantaine" popover>
+                <button type="button" id="q-rafraichir">Relire les dossiers du serveur</button>
+                <button type="button" class="danger" id="q-vider" hidden>Vider la quarantaine</button>
+              </div>
             </div>
           </div>
 
+          <div class="onglets" role="tablist" aria-label="Quarantaine">
+            <button type="button" role="tab" id="q-onglet-liste" aria-controls="q-vue-liste" aria-selected="true">
+              À vérifier <span class="compteur" id="q-compte"></span>
+            </button>
+            <button type="button" role="tab" id="q-onglet-doublons" aria-controls="q-vue-doublons" aria-selected="false" tabindex="-1">
+              Documents en double
+            </button>
+          </div>
           <!-- Tri automatique : analyse à blanc, puis application de ce que l'utilisateur valide. -->
           <section class="panel" id="q-tri-panneau" hidden>
             <h2>Tri automatique</h2>
@@ -1094,37 +1104,7 @@
             </div>
           </section>
 
-          <!-- Documents en double entre clients (src/doublons.js) : copies laissées par une ancienne version. -->
-          <section class="panel" id="q-doublons">
-            <h2>Documents en double entre clients</h2>
-            <p class="aide">
-              Le même document (même message n°, même pièce jointe, même avis) enregistré chez des clients de <strong>SIREN différents</strong> : copie laissée
-              par une ancienne version du robot, qui pouvait lire la messagerie du dossier précédent. L'original est le premier enregistré.
-              <strong>Retirer</strong> une copie la déplace en quarantaine (réintégrable) et l'enlève du client ; l'original n'est jamais touché.
-            </p>
-            <div class="toolbar">
-              <select id="q-doublons-source" aria-label="Organisme à examiner">
-                <option value="impots">Impôts (espace pro)</option>
-                <option value="urssaf">URSSAF</option>
-              </select>
-              <button type="button" class="btn" id="q-doublons-chercher"><i class="ph ph-magnifying-glass"></i> Rechercher les doublons</button>
-              <button type="button" class="btn danger" id="q-doublons-tout" hidden><i class="ph ph-trash"></i> Retirer toutes les copies</button>
-            </div>
-            <p class="aide" id="q-doublons-etat"></p>
-            <table id="q-doublons-table" hidden>
-              <thead>
-                <tr>
-                  <th>Copie chez</th>
-                  <th>Document</th>
-                  <th>Original chez</th>
-                  <th><span class="hors-ecran">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </section>
-
-          <section class="panel">
+          <section class="panel" id="q-vue-liste" role="tabpanel" aria-labelledby="q-onglet-liste">
             <div class="toolbar">
               <input type="search" id="q-recherche" aria-label="Rechercher dans la quarantaine" placeholder="Client, fichier, organisme" />
               <select id="q-filtre-source" aria-label="Filtrer par organisme">
@@ -1139,24 +1119,49 @@
                 <option value="erreur">Illisible</option>
                 <option value="non_analyse">Pas encore analysé</option>
               </select>
-              <span class="toolbar-spacer"></span>
-              <span class="compteur" id="q-compte"></span>
             </div>
-            <table id="table-quarantaine">
+            <table id="table-quarantaine" class="compacte">
               <thead>
                 <tr>
-                  <th>Client</th>
+                  <th>Client attendu</th>
                   <th>Organisme</th>
-                  <th data-carte="large">Document</th>
-                  <th data-carte="large">Motif du rejet</th>
+                  <th>Document</th>
+                  <th data-carte="large">Motif</th>
                   <th>Date</th>
-                  <th>Actions</th>
+                  <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="q-vide" hidden>Aucun document en quarantaine — tous les documents récupérés ont été attribués à leur client.</p>
+            <p class="vide" id="q-vide" hidden></p>
             <div class="pagination" id="q-pagination" data-nom="document" hidden></div>
+          </section>
+          <!-- Documents en double entre clients (src/doublons.js) : copies laissées par une ancienne version. -->
+          <section class="panel" id="q-vue-doublons" role="tabpanel" aria-labelledby="q-onglet-doublons" hidden>
+            <p class="aide">
+              Le même document classé chez des clients de SIREN différents, laissé par une ancienne version du robot. Retirer une copie l'enlève du client et la
+              met en quarantaine, d'où tu peux la remettre. L'original n'est jamais touché.
+            </p>
+            <div class="toolbar">
+              <select id="q-doublons-source" aria-label="Organisme à examiner">
+                <option value="impots">Impôts</option>
+                <option value="urssaf">URSSAF</option>
+              </select>
+              <button type="button" class="btn" id="q-doublons-chercher">Rechercher les doublons</button>
+              <button type="button" class="btn danger" id="q-doublons-tout" hidden>Retirer toutes les copies</button>
+            </div>
+            <p class="aide" id="q-doublons-etat"></p>
+            <table id="q-doublons-table" hidden>
+              <thead>
+                <tr>
+                  <th>Copie chez</th>
+                  <th>Document</th>
+                  <th>Original chez</th>
+                  <th><span class="hors-ecran">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
           </section>
         </div>
 
@@ -1165,32 +1170,38 @@
           <div class="page-head">
             <div>
               <h1>Messages</h1>
-              <p>Échanges reçus sur la messagerie sécurisée des impôts.</p>
+              <p>Messagerie sécurisée des espaces professionnels impots.gouv.fr.</p>
             </div>
           </div>
-          <section class="panel">
-            <div class="toolbar">
-              <input type="search" id="msg-search" aria-label="Rechercher un message" placeholder="Client, objet" autocomplete="off" />
-            </div>
-            <table id="table-messages">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Client</th>
-                  <th data-carte="titre">Objet</th>
-                  <th>PJ</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <div class="pagination" id="msg-pagination" data-nom="message" hidden></div>
-            <p class="vide" id="msg-vide" hidden>Aucun message récupéré. Coche « Inclure la messagerie » lors d'une récupération Impôts.</p>
-          </section>
-          <section class="panel" id="msg-lecture" hidden>
-            <div class="panel-head"><h2 id="msg-lecture-titre"></h2></div>
-            <div id="msg-lecture-pj" class="pieces"></div>
-            <pre id="msg-lecture-corps" class="lecture"></pre>
-          </section>
+          <div class="deux-volets">
+            <section class="panel">
+              <div class="toolbar">
+                <input type="search" id="msg-search" aria-label="Rechercher un message" placeholder="Client, objet" autocomplete="off" />
+              </div>
+              <table id="table-messages" class="compacte">
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th data-carte="large">Objet</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <p class="vide" id="msg-vide" hidden></p>
+              <div class="pagination" id="msg-pagination" data-nom="message" hidden></div>
+            </section>
+            <!-- À côté de la liste sur grand écran, en fenêtre sur les autres (app.js, lireMessage). -->
+            <dialog class="fenetre fiche volet" id="msg-lecture" aria-labelledby="msg-lecture-titre">
+              <div class="fenetre-tete">
+                <h2 id="msg-lecture-titre" tabindex="-1"></h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer le message"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <p class="aide" id="msg-lecture-info"></p>
+              <div id="msg-lecture-pj" class="pieces"></div>
+              <pre id="msg-lecture-corps" class="lecture"></pre>
+            </dialog>
+          </div>
         </div>
 
         <!-- ===================== Clients (vue transverse) ===================== -->
@@ -1204,7 +1215,7 @@
           <section class="panel">
             <div class="toolbar">
               <input type="search" id="pc-recherche" aria-label="Rechercher un client" placeholder="Nom, SIREN, identifiant" autocomplete="off" />
-              <span class="aide">Une même personne sous deux noms ? Coche ses fiches pour les fusionner.</span>
+              <span class="aide">Une même personne sous deux noms&nbsp;? Coche ses fiches pour les fusionner.</span>
             </div>
             <table id="table-par-client" class="clients compacte">
               <thead>
@@ -1232,24 +1243,35 @@
           <div class="page-head">
             <div>
               <h1>Paramètres</h1>
-              <p>Identifiants des sources, équipe, planification et compte.</p>
+              <p>Comptes des organismes, horaires, équipe et connexion.</p>
             </div>
           </div>
 
           <div class="onglets" role="tablist" aria-label="Paramètres">
-            <button type="button" role="tab" class="subtab-btn" data-subtab="impots" aria-controls="sp-impots" aria-selected="true">Comptes Impôts</button>
-            <button type="button" role="tab" class="subtab-btn" data-subtab="urssaf" aria-controls="sp-urssaf" aria-selected="false" tabindex="-1">
-              Comptes URSSAF
+            <button type="button" role="tab" class="subtab-btn" data-subtab="comptes" id="subtab-btn-comptes" aria-controls="sp-comptes" aria-selected="true">
+              Comptes des organismes
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="subtab-btn"
+              data-subtab="planif"
+              id="subtab-btn-planif"
+              aria-controls="sp-planif"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Planification
             </button>
             <button
               type="button"
               role="tab"
               class="subtab-btn"
               data-subtab="users"
+              id="subtab-btn-users"
               aria-controls="sp-users"
               aria-selected="false"
               tabindex="-1"
-              id="subtab-btn-users"
               hidden
             >
               Collaborateurs
@@ -1259,30 +1281,49 @@
               role="tab"
               class="subtab-btn"
               data-subtab="acces"
+              id="subtab-btn-acces"
               aria-controls="sp-acces"
               aria-selected="false"
               tabindex="-1"
-              id="subtab-btn-acces"
               hidden
             >
               Logiciels connectés
             </button>
-            <button type="button" role="tab" class="subtab-btn" data-subtab="planif" aria-controls="sp-planif" aria-selected="false" tabindex="-1">
-              Planification
+            <button
+              type="button"
+              role="tab"
+              class="subtab-btn"
+              data-subtab="cabinet"
+              id="subtab-btn-cabinet"
+              aria-controls="sp-cabinet"
+              aria-selected="false"
+              tabindex="-1"
+              hidden
+            >
+              Cabinet
             </button>
-            <button type="button" role="tab" class="subtab-btn" data-subtab="moncompte" aria-controls="sp-moncompte" aria-selected="false" tabindex="-1">
+            <button
+              type="button"
+              role="tab"
+              class="subtab-btn"
+              data-subtab="moncompte"
+              id="subtab-btn-moncompte"
+              aria-controls="sp-moncompte"
+              aria-selected="false"
+              tabindex="-1"
+            >
               Mon compte
             </button>
           </div>
-
-          <div class="subtab-pane" role="tabpanel" id="sp-impots">
+          <div class="subtab-pane" role="tabpanel" id="sp-comptes" aria-labelledby="subtab-btn-comptes">
             <section class="panel" id="panel-cabinets">
-              <h2>Comptes espace pro impôts</h2>
+              <div class="panel-head">
+                <h2>Impôts, espaces professionnels</h2>
+                <div class="row-actions"><button type="button" class="btn reserve-admin" data-ouvrir="cab-ajout">Ajouter un compte</button></div>
+              </div>
               <p class="aide">
-                Ajoute un ou plusieurs comptes « espace professionnel » impots.gouv.fr. Chaque client est rattaché à un compte. À cause du
-                <strong>captcha</strong>, une fenêtre s'ouvre à chaque session : si tu renseignes l'<strong>e-mail et le mot de passe</strong> ci-dessous, ils
-                sont <strong>préremplis automatiquement</strong> et il ne te reste qu'à <strong>saisir la captcha</strong> puis cliquer sur Connexion. Le robot
-                enchaîne ensuite tous les clients. Le mot de passe est stocké chiffré en local.
+                La connexion demande une captcha à chaque session. Si le mot de passe est enregistré ici, il ne reste qu'elle à saisir&nbsp;: le robot enchaîne
+                ensuite tous les clients.
               </p>
               <table id="table-cabinets">
                 <thead>
@@ -1290,15 +1331,21 @@
                     <th>Libellé</th>
                     <th>Identifiant</th>
                     <th class="num">Clients</th>
-                    <th>Actions</th>
+                    <th><span class="hors-ecran">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody></tbody>
               </table>
-              <p class="vide-cab" hidden>Aucun compte cabinet.<span class="reserve-admin"> Ajoutes-en un ci-dessous.</span></p>
+              <p class="vide-cab" hidden>Aucun compte. Sans lui, aucun client Impôts ne peut être récupéré.</p>
 
               <p class="aide reserve-collab">Ajouter, modifier ou supprimer un compte est réservé aux administrateurs.</p>
-              <form id="form-cabinet" class="sous-form reserve-admin">
+            </section>
+            <dialog class="fenetre" id="cab-ajout" aria-labelledby="cab-ajout-titre">
+              <div class="fenetre-tete">
+                <h2 id="cab-ajout-titre">Ajouter un compte Impôts</h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <form id="form-cabinet">
                 <input type="hidden" name="id" />
                 <div class="form-grid">
                   <label
@@ -1307,28 +1354,27 @@
                   </label>
                   <label
                     >Identifiant (e-mail)
-                    <input name="login" placeholder="ex : contact@cabinet.fr" />
+                    <input name="login" placeholder="ex : contact@cabinet.example" />
                   </label>
                   <label
-                    >Mot de passe (pour préremplissage)
-                    <input name="password" type="password" placeholder="prérempli — il ne restera que la captcha" />
+                    >Mot de passe
+                    <input name="password" type="password" placeholder="stocké chiffré" />
                   </label>
                 </div>
                 <div class="form-actions">
-                  <button type="submit" class="btn primary" id="cab-submit">Ajouter le cabinet</button>
-                  <button type="button" class="btn" id="cab-cancel" hidden>Annuler</button>
+                  <button type="button" class="btn" data-fermer>Annuler</button
+                  ><button type="submit" class="btn primary" id="cab-submit">Ajouter le compte</button>
                 </div>
               </form>
-            </section>
-          </div>
-
-          <div class="subtab-pane" role="tabpanel" id="sp-urssaf" hidden>
+            </dialog>
             <section class="panel" id="panel-urssaf-cabinets">
-              <h2>Comptes URSSAF (tiers déclarant)</h2>
+              <div class="panel-head">
+                <h2>URSSAF, tiers déclarant</h2>
+                <div class="row-actions"><button type="button" class="btn reserve-admin" data-ouvrir="ucab-ajout">Ajouter un compte</button></div>
+              </div>
               <p class="aide">
-                Renseigne l'identifiant (e-mail) et le mot de passe du compte tiers déclarant. L'URSSAF
-                <strong>bloque un compte après plusieurs mots de passe erronés</strong> — vérifie bien les identifiants. Pas de captcha : la récupération est
-                automatique. Le « Synchroniser » importe tout le portefeuille du compte.
+                «&nbsp;Synchroniser&nbsp;» importe tout le portefeuille du compte. L'URSSAF bloque un compte après plusieurs mots de passe erronés&nbsp;:
+                vérifie-les avant d'enregistrer.
               </p>
               <table id="table-urssaf-cabinets">
                 <thead>
@@ -1336,42 +1382,127 @@
                     <th>Libellé</th>
                     <th>Identifiant</th>
                     <th class="num">Clients</th>
-                    <th>Actions</th>
+                    <th><span class="hors-ecran">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody></tbody>
               </table>
-              <p class="vide-cab" id="u-cab-vide" hidden>Aucun compte URSSAF.<span class="reserve-admin"> Ajoutes-en un ci-dessous.</span></p>
+              <p class="vide-cab" id="u-cab-vide" hidden>Aucun compte. Sans lui, aucun client URSSAF ne peut être récupéré.</p>
               <p class="aide reserve-collab">Ajouter, modifier ou supprimer un compte est réservé aux administrateurs.</p>
-              <form id="form-urssaf-cabinet" class="sous-form reserve-admin">
+            </section>
+            <dialog class="fenetre" id="ucab-ajout" aria-labelledby="ucab-ajout-titre">
+              <div class="fenetre-tete">
+                <h2 id="ucab-ajout-titre">Ajouter un compte URSSAF</h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <form id="form-urssaf-cabinet">
                 <input type="hidden" name="id" />
                 <div class="form-grid">
                   <label>Libellé (optionnel)<input name="libelle" placeholder="ex : Cabinet principal" /></label>
-                  <label>Identifiant (e-mail)<input name="login" placeholder="ex : contact@cabinet.fr" /></label>
+                  <label>Identifiant (e-mail)<input name="login" placeholder="ex : contact@cabinet.example" /></label>
                   <label>Mot de passe<input name="password" type="password" placeholder="mot de passe du compte tiers déclarant" /></label>
                 </div>
                 <div class="form-actions">
-                  <button type="submit" class="btn primary" id="ucab-submit">Ajouter le compte</button>
-                  <button type="button" class="btn" id="ucab-cancel" hidden>Annuler</button>
+                  <button type="button" class="btn" data-fermer>Annuler</button
+                  ><button type="submit" class="btn primary" id="ucab-submit">Ajouter le compte</button>
                 </div>
               </form>
+            </dialog>
+            <section class="panel" id="panel-carcdsf-tiers" hidden>
+              <h2>CARCDSF, tiers délégataire</h2>
+              <p class="aide">Une seule connexion par espace pour tout le portefeuille d'adhérents, au lieu des identifiants de chaque client.</p>
+              <details class="precisions">
+                <summary>Comment ça marche</summary>
+                <p class="aide">
+                  À la première connexion, la caisse envoie un code par e-mail&nbsp;: il est lu automatiquement si la boîte des codes est configurée, sinon
+                  saisis-le dans le bandeau en haut de l'écran. L'appareil est ensuite mémorisé. Mots de passe et jetons sont chiffrés et jamais réaffichés.
+                </p>
+              </details>
+              <div class="form-grid">
+                <label
+                  >Identifiant du compte tiers
+                  <input id="ct-login" type="text" autocomplete="off" spellcheck="false" />
+                </label>
+                <label
+                  >Mot de passe
+                  <input id="ct-password" type="password" autocomplete="new-password" spellcheck="false" />
+                </label>
+                <label
+                  >Espace
+                  <select id="ct-base">
+                    <option value="0">Chirurgiens-dentistes</option>
+                    <option value="1">Sages-femmes</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn primary" id="ct-enregistrer">Enregistrer</button>
+                <button type="button" class="btn" id="ct-tester">Tester la connexion</button>
+                <button type="button" class="btn" id="ct-oublier">Oublier l'appareil</button>
+                <button type="button" class="btn danger" id="ct-effacer">Effacer le compte</button>
+                <span class="aide" id="ct-etat"></span>
+              </div>
+            </section>
+            <section class="panel" id="panel-boite-codes" hidden>
+              <h2>Boîte des codes de connexion (Microsoft 365)</h2>
+              <p class="aide">Le portail lit dans cette boîte les codes envoyés par la CARCDSF et par impots.gouv, et les saisit seul, y compris la nuit.</p>
+              <details class="precisions">
+                <summary>Comment ça marche</summary>
+                <p class="aide">
+                  L'accès passe par une application Microsoft Entra en lecture seule, avec la permission Mail.Read limitée à cette boîte. Le bandeau de saisie
+                  reste disponible en secours. Le secret est chiffré et jamais réaffiché.
+                </p>
+              </details>
+              <div class="form-grid">
+                <label
+                  >Adresse de la boîte
+                  <input id="bc-boite" type="email" placeholder="caisses@cabinet.example" autocomplete="off" />
+                </label>
+                <label
+                  >ID de l'annuaire (locataire)
+                  <input id="bc-tenant" type="text" placeholder="0000aaaa-11bb-22cc-33dd-444444eeeeee" autocomplete="off" spellcheck="false" />
+                </label>
+                <label
+                  >ID d'application (client)
+                  <input id="bc-client" type="text" placeholder="0000aaaa-11bb-22cc-33dd-444444eeeeee" autocomplete="off" spellcheck="false" />
+                </label>
+                <label
+                  >Secret client (valeur)
+                  <input id="bc-secret" type="password" autocomplete="new-password" spellcheck="false" />
+                </label>
+                <label class="full"
+                  >Adresse des codes impôt sur le revenu (alias de la boîte, optionnel)
+                  <input id="bc-boite-ir" type="email" placeholder="otp@cabinet.example (sinon : l'adresse de la boîte ci-dessus)" autocomplete="off" />
+                </label>
+                <p class="aide full">
+                  À ajouter comme adresse de réception du code dans l'espace particulier impots.gouv de chaque client (en plus de la sienne)&nbsp;: le portail
+                  choisit alors cette adresse quand impots.gouv propose un choix, et lit le code automatiquement.
+                </p>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn primary" id="bc-enregistrer">Enregistrer</button>
+                <button type="button" class="btn" id="bc-tester">Tester l'accès</button>
+                <button type="button" class="btn danger" id="bc-effacer">Effacer</button>
+                <span class="aide" id="bc-etat"></span>
+              </div>
             </section>
           </div>
-
-          <div class="subtab-pane" role="tabpanel" id="sp-planif" hidden>
+          <div class="subtab-pane" role="tabpanel" id="sp-planif" aria-labelledby="subtab-btn-planif" hidden>
             <section class="panel">
-              <h2>Planification des récupérations automatiques</h2>
+              <h2>Récupérations automatiques</h2>
               <p class="aide">
-                Programme une récupération automatique par organisme : le <strong>serveur l'exécute tout seul</strong> (PC éteint ou non), au jour et à l'heure
-                choisis (fuseau Europe/Paris). Les <strong>Impôts</strong> ne sont pas automatisables (captcha manuel à chaque session).
+                Le serveur lance ces récupérations seul, même ordinateurs éteints. Les Impôts restent à lancer à la main&nbsp;: leur captcha se saisit à chaque
+                session.
               </p>
+              <p class="note" id="planif-aucune" hidden>Aucun horaire n'est actif&nbsp;: rien ne se récupère tout seul.</p>
               <table id="table-planif">
                 <thead>
                   <tr>
                     <th>Organisme</th>
-                    <th>Automatique</th>
+                    <th>Actif</th>
                     <th>Jour</th>
-                    <th>Heure</th>
+                    <th>Heure (Paris)</th>
+                    <th>Prochain passage</th>
                     <th><span class="hors-ecran">Actions</span></th>
                   </tr>
                 </thead>
@@ -1379,20 +1510,25 @@
               </table>
               <div class="form-actions">
                 <button type="button" class="btn" id="planif-ajouter"><i class="ph ph-plus"></i> Ajouter un horaire</button>
-                <button type="button" class="btn primary" id="planif-save">Enregistrer la planification</button>
-                <span class="aide" id="planif-info"></span>
+                <button type="button" class="btn primary" id="planif-save">Enregistrer</button>
+                <span class="aide" id="planif-info" role="status"></span>
               </div>
             </section>
 
             <section class="panel" id="panel-rythme">
               <h2>Vitesse des robots</h2>
               <p class="aide">
-                Les robots marquent de courtes pauses entre deux actions pour laisser les pages se remplir. En vitesse <strong>adaptative</strong>, ils les
-                raccourcissent tant que tout passe (une vitesse de plus tous les 10 clients réussis d'affilée) et <strong>ralentissent</strong> dès qu'une
-                erreur technique survient — le client concerné est alors refait une fois, plus lentement. Une pause n'est raccourcie que lorsque le robot voit
-                que la page est prête, pour qu'aller plus vite ne fasse pas manquer de document. Concerne les Impôts (avis CFE / taxe foncière, messagerie) et
-                la CARPIMKO ; pour les autres organismes, le temps vient des sites eux-mêmes.
+                Les robots font de courtes pauses pour laisser les pages se remplir. En vitesse adaptative, ils accélèrent tant que tout passe et ralentissent à
+                la première erreur.
               </p>
+              <details class="precisions">
+                <summary>Comment ça marche</summary>
+                <p class="aide">
+                  Une vitesse de plus tous les 10 clients réussis d'affilée. Après une erreur technique, le client est refait une fois, plus lentement. Une
+                  pause n'est raccourcie que si la page est prête&nbsp;: aller plus vite ne fait pas manquer de document. Seuls les Impôts et la CARPIMKO sont
+                  concernés&nbsp;; ailleurs, le temps vient des sites eux-mêmes.
+                </p>
+              </details>
               <table id="table-rythme">
                 <thead>
                   <tr>
@@ -1407,15 +1543,309 @@
               <p class="aide" id="rythme-info"></p>
             </section>
           </div>
+          <div class="subtab-pane" role="tabpanel" id="sp-users" aria-labelledby="subtab-btn-users" hidden>
+            <section class="panel" id="panel-users" hidden>
+              <div class="panel-head">
+                <h2>Collaborateurs</h2>
+                <div class="row-actions"><button type="button" class="btn" data-ouvrir="user-ajout">Ajouter un collaborateur</button></div>
+              </div>
+              <p class="aide">Chaque collaborateur se connecte avec son e-mail et son mot de passe.</p>
+              <table id="table-users">
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>E-mail</th>
+                    <th>Rôle</th>
+                    <th>Protection</th>
+                    <th>Dernière connexion</th>
+                    <th><span class="hors-ecran">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </section>
+            <dialog class="fenetre" id="user-ajout" aria-labelledby="user-ajout-titre">
+              <div class="fenetre-tete">
+                <h2 id="user-ajout-titre">Ajouter un collaborateur</h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <form id="form-user">
+                <div class="form-grid">
+                  <label
+                    >E-mail
+                    <input name="email" type="email" required placeholder="prenom.nom@cabinet.example" />
+                  </label>
+                  <label
+                    >Nom
+                    <input name="nom" placeholder="Prénom NOM" />
+                  </label>
+                  <label
+                    >Mot de passe
+                    <input name="password" type="password" minlength="8" required placeholder="8 caractères minimum" />
+                  </label>
+                  <label
+                    >Rôle
+                    <select name="role">
+                      <option value="membre">Collaborateur</option>
+                      <option value="admin">Administrateur</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn primary">Ajouter</button>
+                </div>
+              </form>
+            </dialog>
+          </div>
+          <div class="subtab-pane" role="tabpanel" id="sp-acces" aria-labelledby="subtab-btn-acces" hidden>
+            <section class="panel" id="panel-acces" hidden>
+              <h2>Adresses de connexion</h2>
+              <p class="aide">
+                Chaque logiciel reçoit son propre accès&nbsp;: tu vois quand il s'en est servi, tu limites ses droits et tu le coupes sans toucher aux autres.
+              </p>
+              <div class="form-grid">
+                <label
+                  >Adresse du serveur MCP
+                  <input id="acces-url-mcp" type="text" readonly />
+                </label>
+                <label
+                  >Adresse de l'API REST
+                  <input id="acces-url-api" type="text" readonly />
+                </label>
+              </div>
 
-          <div class="subtab-pane" role="tabpanel" id="sp-moncompte" hidden>
+              <div class="acces-secret" id="acces-secret" hidden>
+                <h3 id="acces-secret-titre"></h3>
+                <p class="aide">
+                  <strong>Copie ces valeurs maintenant</strong>&nbsp;: elles ne seront plus jamais affichées (seule une empreinte est conservée).
+                </p>
+                <div class="acces-secret-champs" id="acces-secret-champs"></div>
+                <details>
+                  <summary>Comment configurer le logiciel</summary>
+                  <pre class="acces-exemples" id="acces-secret-exemples"></pre>
+                </details>
+                <div class="form-actions">
+                  <button type="button" class="btn" id="acces-secret-tout">Tout copier</button>
+                  <button type="button" class="btn primary" id="acces-secret-fermer">J'ai copié, masquer</button>
+                </div>
+              </div>
+
+              <div class="panel-head acces-titre">
+                <h3>Clés API</h3>
+                <div class="row-actions"><button type="button" class="btn" data-ouvrir="cle-ajout">Créer une clé</button></div>
+              </div>
+              <p class="aide">Pour n8n, Claude Code, Cursor, Make ou un script.</p>
+              <details class="precisions">
+                <summary>Comment ça marche</summary>
+                <p class="aide">
+                  API REST&nbsp;: en-tête <code>X-API-Key</code>. Serveur MCP&nbsp;: en-tête <code>Authorization: Bearer</code>. Lecture seule&nbsp;: consulter
+                  et télécharger. Collaborateur&nbsp;: lancer aussi les récupérations et ajouter des clients. Administrateur&nbsp;: accès complet aux réglages.
+                  La gestion des accès reste réservée à une personne connectée au portail.
+                </p>
+              </details>
+              <table id="table-cles">
+                <thead>
+                  <tr>
+                    <th>Logiciel</th>
+                    <th>Clé</th>
+                    <th>Droits</th>
+                    <th>Créée</th>
+                    <th>Dernière utilisation</th>
+                    <th>Expiration</th>
+                    <th>État</th>
+                    <th><span class="hors-ecran">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+
+              <div class="panel-head acces-titre">
+                <h3>Connecteurs MCP (OAuth)</h3>
+                <div class="row-actions"><button type="button" class="btn" data-ouvrir="conn-ajout">Créer un connecteur</button></div>
+              </div>
+              <p class="aide">Pour les assistants qui demandent une URL, un Client ID et un Client Secret&nbsp;: Claude.ai, ChatGPT, Le Chat.</p>
+              <details class="precisions">
+                <summary>Comment ça marche</summary>
+                <p class="aide">
+                  À la connexion, chaque collaborateur s'identifie avec son compte du portail. Les connecteurs «&nbsp;auto-enregistrés&nbsp;» sont créés par
+                  Claude Desktop ou Claude Code&nbsp;: supprime-les pour couper l'accès.
+                </p>
+              </details>
+              <table id="table-connecteurs">
+                <thead>
+                  <tr>
+                    <th>Logiciel</th>
+                    <th>Type</th>
+                    <th>Client ID</th>
+                    <th>Droits</th>
+                    <th>Utilisé par</th>
+                    <th>Dernière utilisation</th>
+                    <th><span class="hors-ecran">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </section>
+            <dialog class="fenetre" id="cle-ajout" aria-labelledby="cle-ajout-titre">
+              <div class="fenetre-tete">
+                <h2 id="cle-ajout-titre">Créer une clé API</h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <p class="aide">La clé est affichée une seule fois, juste après sa création.</p>
+              <form id="form-cle">
+                <div class="form-grid">
+                  <label
+                    >Nom du logiciel
+                    <input name="nom" required maxlength="80" placeholder="ex : n8n, Claude Code, GED…" autocomplete="off" />
+                  </label>
+                  <label
+                    >Droits
+                    <select name="droits">
+                      <option value="lecture">Lecture seule</option>
+                      <option value="collaborateur">Collaborateur</option>
+                      <option value="admin">Administrateur</option>
+                    </select>
+                  </label>
+                  <label
+                    >Expiration
+                    <select name="expire_jours">
+                      <option value="">Jamais</option>
+                      <option value="30">Dans 30 jours</option>
+                      <option value="90">Dans 90 jours</option>
+                      <option value="365" selected>Dans 1 an</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn primary">Créer la clé</button>
+                </div>
+              </form>
+            </dialog>
+            <dialog class="fenetre" id="conn-ajout" aria-labelledby="conn-ajout-titre">
+              <div class="fenetre-tete">
+                <h2 id="conn-ajout-titre">Créer un connecteur MCP</h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <p class="aide">Le secret est affiché une seule fois, juste après la création.</p>
+              <form id="form-connecteur">
+                <div class="form-grid">
+                  <label
+                    >Nom du logiciel
+                    <input name="nom" required maxlength="80" placeholder="ex : ChatGPT, Le Chat" autocomplete="off" />
+                  </label>
+                  <label
+                    >Droits
+                    <select name="droits">
+                      <option value="complet">Tous les outils</option>
+                      <option value="lecture">Consultation seulement</option>
+                    </select>
+                  </label>
+                  <label class="full"
+                    >URL de retour OAuth indiquées par le logiciel, une par ligne (vide pour Claude)
+                    <textarea name="redirect_uris" rows="2" placeholder="https://…" spellcheck="false"></textarea>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn primary">Créer le connecteur</button>
+                </div>
+              </form>
+            </dialog>
+            <section class="panel" id="panel-n8n" hidden>
+              <h2>Bilan envoyé à n8n</h2>
+              <p class="aide">
+                À la fin de chaque récupération, le portail envoie son bilan (JSON) à cette adresse. Colle l'URL d'un déclencheur «&nbsp;Webhook&nbsp;» n8n.
+              </p>
+              <details class="precisions">
+                <summary>Comment ça marche</summary>
+                <p class="aide">
+                  n8n peut aussi appeler toute l'API du portail avec un nœud HTTP Request, l'en-tête <code>X-API-Key</code> et une clé créée plus haut. Les
+                  adresses sont décrites dans le fichier <code>INTEGRATION-N8N.md</code> du dépôt.
+                </p>
+              </details>
+              <div class="form-grid">
+                <label class="full"
+                  >URL du webhook n8n
+                  <input id="n8n-url" type="url" placeholder="https://n8n.cabinet.example/webhook/xxxxx" autocomplete="off" />
+                </label>
+                <label class="full"
+                  >Secret partagé (optionnel, envoyé dans l'en-tête X-Webhook-Secret)
+                  <input id="n8n-secret" type="text" placeholder="" autocomplete="off" spellcheck="false" />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn primary" id="n8n-enregistrer">Enregistrer</button>
+                <button type="button" class="btn" id="n8n-tester">Envoyer un test</button>
+                <span class="aide" id="n8n-etat"></span>
+              </div>
+            </section>
+            <section class="panel" id="panel-myunisoft" hidden>
+              <h2>MyUnisoft</h2>
+              <p class="aide">Le jeton est chiffré et jamais réaffiché. Utilise de préférence un utilisateur dédié, avec des droits limités.</p>
+              <div class="form-grid">
+                <label class="full"
+                  >URL de l'API
+                  <input id="mu-base" type="url" placeholder="https://api.myunisoft.fr/api/v1" autocomplete="off" />
+                </label>
+                <label class="full"
+                  >Jeton d'accès (Bearer)
+                  <input id="mu-token" type="password" autocomplete="new-password" spellcheck="false" />
+                </label>
+                <label class="full"
+                  >Secret tiers fourni par MyUnisoft (en-tête X-Third-Party-Secret)
+                  <input id="mu-tiers" type="password" autocomplete="new-password" spellcheck="false" />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn primary" id="mu-enregistrer">Enregistrer</button>
+                <button type="button" class="btn" id="mu-tester">Tester la connexion</button>
+                <button type="button" class="btn danger" id="mu-effacer">Effacer les secrets</button>
+                <span class="aide" id="mu-etat"></span>
+              </div>
+            </section>
+          </div>
+          <div class="subtab-pane" role="tabpanel" id="sp-cabinet" aria-labelledby="subtab-btn-cabinet" hidden>
+            <section class="panel" id="panel-branding" hidden>
+              <h2>Nom du cabinet</h2>
+              <p class="aide">Affiché dans le menu, sur la page de connexion, dans l'onglet du navigateur et sur la page d'autorisation de Claude.</p>
+              <div class="form-grid">
+                <label>Nom affiché<input id="branding-nom" maxlength="60" placeholder="Portail Cabinet" /></label>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn primary" id="branding-enregistrer">Enregistrer</button>
+              </div>
+            </section>
+            <section class="panel" id="panel-maj" hidden>
+              <h2>Mise à jour du portail</h2>
+              <p class="aide">L'installation redémarre le portail en quelques secondes. Clients, documents et clés ne sont pas touchés.</p>
+              <div class="form-grid">
+                <label
+                  >Version installée
+                  <input id="maj-actuelle" type="text" readonly />
+                </label>
+                <label
+                  >Dernière version publiée
+                  <input id="maj-derniere" type="text" readonly />
+                </label>
+                <label class="full" id="maj-notes-bloc" hidden
+                  >Nouveautés
+                  <textarea id="maj-notes" readonly rows="3"></textarea>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn" id="maj-verifier">Vérifier</button>
+                <button type="button" class="btn primary" id="maj-installer" hidden>Mettre à jour maintenant</button>
+                <span class="aide" id="maj-etat"></span>
+              </div>
+            </section>
+          </div>
+          <div class="subtab-pane" role="tabpanel" id="sp-moncompte" aria-labelledby="subtab-btn-moncompte" hidden>
             <section class="panel" id="panel-moncompte">
-              <h2>Mon compte</h2>
+              <h2>Mot de passe</h2>
               <form id="form-moncompte" class="sous-form nu">
                 <div class="form-grid">
                   <label
                     >Mot de passe actuel
-                    <input name="actuel" type="password" required autocomplete="current-password" placeholder="ton mot de passe actuel" />
+                    <input name="actuel" type="password" required autocomplete="current-password" />
                   </label>
                   <label
                     >Nouveau mot de passe
@@ -1455,7 +1885,7 @@
                   <div class="da-qr" id="da-qr" role="img" aria-label="QR code à scanner avec l'application d'authentification"></div>
                   <div>
                     <p>1. Dans ton application d'authentification, ajoute un compte et <strong>scanne ce QR code</strong>.</p>
-                    <p>Sans appareil photo, saisis cette clé : <code class="da-cle" id="da-cle"></code></p>
+                    <p>Sans appareil photo, saisis cette clé&nbsp;: <code class="da-cle" id="da-cle"></code></p>
                     <div class="form-grid">
                       <label
                         >2. Code affiché par l'application
@@ -1473,7 +1903,7 @@
               <div id="da-codes" class="da-codes" hidden>
                 <p>
                   <strong>Tes 10 codes de secours.</strong> Chacun remplace une fois le code du téléphone, s'il est perdu ou cassé. Garde-les ailleurs que sur
-                  ce téléphone : <strong>ils ne seront plus jamais affichés</strong>.
+                  ce téléphone&nbsp;: <strong>ils ne seront plus jamais affichés</strong>.
                 </p>
                 <pre id="da-liste-codes"></pre>
                 <div class="form-actions">
@@ -1508,7 +1938,7 @@
                 de ce portail&nbsp;: une fausse page de connexion ne peut pas te la voler.
               </p>
               <p class="aide" id="pk-sans-da" hidden>
-                La connexion par mot de passe seul reste possible sur ton compte : active aussi la double authentification ci-dessus pour la fermer.
+                La connexion par mot de passe seul reste possible sur ton compte&nbsp;: active aussi la double authentification ci-dessus pour la fermer.
               </p>
               <table id="table-passkeys" hidden>
                 <thead>
@@ -1516,7 +1946,7 @@
                     <th>Nom</th>
                     <th>Ajoutée le</th>
                     <th>Dernière connexion</th>
-                    <th>Actions</th>
+                    <th><span class="hors-ecran">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -1544,7 +1974,7 @@
             </section>
             <section class="panel" id="panel-apparence">
               <h2>Apparence</h2>
-              <p class="aide">Enregistrée avec ton compte : tu retrouves tes couleurs sur tous tes postes et sur ton téléphone.</p>
+              <p class="aide">Enregistrée avec ton compte&nbsp;: tu retrouves tes couleurs sur tous tes postes et sur ton téléphone.</p>
               <div class="apparence-groupe">
                 <div class="apparence-titre" id="titre-mode">Mode</div>
                 <div class="choix-mode" role="radiogroup" aria-labelledby="titre-mode">
@@ -1697,351 +2127,6 @@
               </div>
             </section>
             <p class="pied-version">Version <span id="pied-version">v1.0.0</span></p>
-          </div>
-
-          <div class="subtab-pane" role="tabpanel" id="sp-acces" hidden>
-            <section class="panel" id="panel-acces" hidden>
-              <h2>Logiciels connectés <span class="compteur">admin</span></h2>
-              <p class="aide">
-                Chaque logiciel qui se connecte au portail (n8n, Claude, ChatGPT, Claude Code, un outil maison…) reçoit <strong>son propre accès</strong> : tu
-                vois quand il l'a utilisé, tu limites ses droits et tu le coupes sans toucher aux autres. Les clés et secrets ne sont affichés
-                <strong>qu'une seule fois</strong>, à la création.
-              </p>
-              <div class="form-grid">
-                <label
-                  >Adresse du serveur MCP
-                  <input id="acces-url-mcp" type="text" readonly />
-                </label>
-                <label
-                  >Adresse de l'API REST
-                  <input id="acces-url-api" type="text" readonly />
-                </label>
-              </div>
-
-              <div class="acces-secret" id="acces-secret" hidden>
-                <h3 id="acces-secret-titre"></h3>
-                <p class="aide"><strong>Copie ces valeurs maintenant</strong> : elles ne seront plus jamais affichées (seule une empreinte est conservée).</p>
-                <div class="acces-secret-champs" id="acces-secret-champs"></div>
-                <details>
-                  <summary>Comment configurer le logiciel</summary>
-                  <pre class="acces-exemples" id="acces-secret-exemples"></pre>
-                </details>
-                <div class="form-actions">
-                  <button type="button" class="btn" id="acces-secret-tout">Tout copier</button>
-                  <button type="button" class="btn primary" id="acces-secret-fermer">J'ai copié, masquer</button>
-                </div>
-              </div>
-
-              <h3 class="acces-titre">Clés API</h3>
-              <p class="aide">
-                Pour l'<strong>API REST</strong> (en-tête <code>X-API-Key</code>) et pour le <strong>serveur MCP</strong> (en-tête
-                <code>Authorization: Bearer</code>) : n8n, Claude Code, Cursor, Copilot Studio, Make, scripts… <strong>Lecture seule</strong> : consulter et
-                télécharger. <strong>Collaborateur</strong> : comme un compte collaborateur (lancer les récupérations, ajouter des clients).
-                <strong>Administrateur</strong> : accès complet aux réglages. La gestion des accès reste toujours réservée à une personne connectée au portail.
-              </p>
-              <table id="table-cles">
-                <thead>
-                  <tr>
-                    <th>Logiciel</th>
-                    <th>Clé</th>
-                    <th>Droits</th>
-                    <th>Créée</th>
-                    <th>Dernière utilisation</th>
-                    <th>Expiration</th>
-                    <th>État</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-              <form id="form-cle" class="sous-form">
-                <div class="form-grid">
-                  <label
-                    >Nom du logiciel
-                    <input name="nom" required maxlength="80" placeholder="ex : n8n, Claude Code, GED…" autocomplete="off" />
-                  </label>
-                  <label
-                    >Droits
-                    <select name="droits">
-                      <option value="lecture">Lecture seule</option>
-                      <option value="collaborateur">Collaborateur</option>
-                      <option value="admin">Administrateur</option>
-                    </select>
-                  </label>
-                  <label
-                    >Expiration
-                    <select name="expire_jours">
-                      <option value="">Jamais</option>
-                      <option value="30">Dans 30 jours</option>
-                      <option value="90">Dans 90 jours</option>
-                      <option value="365" selected>Dans 1 an</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="form-actions">
-                  <button type="submit" class="btn primary">Créer la clé</button>
-                </div>
-              </form>
-
-              <h3 class="acces-titre">Connecteurs MCP (OAuth)</h3>
-              <p class="aide">
-                Pour les assistants qui demandent une URL, un <strong>Client ID</strong> et un <strong>Client Secret</strong> (Claude.ai, ChatGPT, Le Chat…). À
-                la connexion, le collaborateur s'identifie avec son compte du portail. Les connecteurs « auto-enregistrés » sont créés tout seuls par Claude
-                Desktop / Claude Code : tu peux les supprimer pour couper l'accès.
-              </p>
-              <table id="table-connecteurs">
-                <thead>
-                  <tr>
-                    <th>Logiciel</th>
-                    <th>Type</th>
-                    <th>Client ID</th>
-                    <th>Droits</th>
-                    <th>Utilisé par</th>
-                    <th>Dernière utilisation</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-              <form id="form-connecteur" class="sous-form">
-                <div class="form-grid">
-                  <label
-                    >Nom du logiciel
-                    <input name="nom" required maxlength="80" placeholder="ex : ChatGPT, Le Chat" autocomplete="off" />
-                  </label>
-                  <label
-                    >Droits
-                    <select name="droits">
-                      <option value="complet">Tous les outils</option>
-                      <option value="lecture">Consultation seulement</option>
-                    </select>
-                  </label>
-                  <label class="full"
-                    >URL de retour (callback OAuth) indiquée par le logiciel — une par ligne ; vide = Claude
-                    <textarea name="redirect_uris" rows="2" placeholder="https://…" spellcheck="false"></textarea>
-                  </label>
-                </div>
-                <div class="form-actions">
-                  <button type="submit" class="btn primary">Créer le connecteur</button>
-                </div>
-              </form>
-            </section>
-
-            <section class="panel" id="panel-n8n" hidden>
-              <h2>Intégration n8n — webhook &amp; API <span class="compteur">admin</span></h2>
-              <p class="aide">
-                <strong>Webhook sortant</strong> : à la fin de chaque récupération, le portail envoie le bilan (JSON) à l'URL ci-dessous — colle l'URL d'un
-                déclencheur « Webhook » n8n. <strong>API entrante</strong> : n8n peut appeler toute l'API du portail avec un nœud HTTP Request et l'en-tête
-                <code>X-API-Key</code> et une clé créée ci-dessus (une clé dédiée à n8n, droits « Collaborateur » ou « Lecture seule » selon le besoin) —
-                endpoints décrits dans le fichier <code>INTEGRATION-N8N.md</code> du dépôt.
-              </p>
-              <div class="form-grid">
-                <label class="full"
-                  >URL du webhook n8n
-                  <input id="n8n-url" type="url" placeholder="https://n8n.moncabinet.fr/webhook/xxxxx" autocomplete="off" />
-                </label>
-                <label class="full"
-                  >Secret partagé (optionnel — envoyé dans l'en-tête X-Webhook-Secret)
-                  <input id="n8n-secret" type="text" placeholder="" autocomplete="off" spellcheck="false" />
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn primary" id="n8n-enregistrer">Enregistrer</button>
-                <button type="button" class="btn" id="n8n-tester">Envoyer un test</button>
-                <span class="aide" id="n8n-etat"></span>
-              </div>
-            </section>
-          </div>
-
-          <div class="subtab-pane" role="tabpanel" id="sp-users" hidden>
-            <section class="panel" id="panel-branding" hidden>
-              <h2>Personnalisation <span class="compteur">admin</span></h2>
-              <p class="aide">Nom du cabinet affiché partout : barre latérale, page de connexion, icône d'onglet, page d'autorisation du connecteur Claude.</p>
-              <div class="form-grid">
-                <label
-                  >Nom du cabinet
-                  <input id="branding-nom" maxlength="60" placeholder="ex : Tarn Compta" />
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn primary" id="branding-enregistrer">Enregistrer</button>
-              </div>
-            </section>
-
-            <section class="panel" id="panel-users" hidden>
-              <h2>Collaborateurs <span class="compteur">admin</span></h2>
-              <p class="aide">Gère les accès de l'équipe. Chaque collaborateur se connecte avec son e-mail et son mot de passe.</p>
-              <table id="table-users">
-                <thead>
-                  <tr>
-                    <th>E-mail</th>
-                    <th>Nom</th>
-                    <th>Rôle</th>
-                    <th>État</th>
-                    <th>Protection</th>
-                    <th>Dernière connexion</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-              <form id="form-user" class="sous-form">
-                <div class="form-grid">
-                  <label
-                    >E-mail
-                    <input name="email" type="email" required placeholder="collaborateur@cabinet.fr" />
-                  </label>
-                  <label
-                    >Nom
-                    <input name="nom" placeholder="Prénom NOM" />
-                  </label>
-                  <label
-                    >Mot de passe
-                    <input name="password" type="password" minlength="8" required placeholder="8 caractères minimum" />
-                  </label>
-                  <label
-                    >Rôle
-                    <select name="role">
-                      <option value="membre">Membre</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </label>
-                </div>
-                <div class="form-actions">
-                  <button type="submit" class="btn primary">Ajouter le collaborateur</button>
-                </div>
-              </form>
-            </section>
-
-            <section class="panel" id="panel-myunisoft" hidden>
-              <h2>Connexion API MyUnisoft <span class="compteur">admin</span></h2>
-              <p class="aide">
-                Renseigne l'accès à l'API MyUnisoft. Le jeton (Bearer) est chiffré dans la base du portail et n'est jamais réaffiché. Utilise de préférence un
-                utilisateur dédié aux accès API, avec des droits limités.
-              </p>
-              <div class="form-grid">
-                <label class="full"
-                  >URL de l'API
-                  <input id="mu-base" type="url" placeholder="https://api.myunisoft.fr/api/v1" autocomplete="off" />
-                </label>
-                <label class="full"
-                  >Jeton d'accès (Bearer)
-                  <input id="mu-token" type="password" autocomplete="new-password" spellcheck="false" />
-                </label>
-                <label class="full"
-                  >Secret tiers (clé fournie par MyUnisoft — en-tête X-Third-Party-Secret)
-                  <input id="mu-tiers" type="password" autocomplete="new-password" spellcheck="false" />
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn primary" id="mu-enregistrer">Enregistrer</button>
-                <button type="button" class="btn" id="mu-tester">Tester la connexion</button>
-                <button type="button" class="btn danger" id="mu-effacer">Effacer les secrets</button>
-                <span class="aide" id="mu-etat"></span>
-              </div>
-            </section>
-
-            <section class="panel" id="panel-carcdsf-tiers" hidden>
-              <h2>Compte tiers CARCDSF <span class="compteur">admin</span></h2>
-              <p class="aide">
-                Comptes « tiers délégataire » du cabinet sur adherents.carcdsf.fr — un par espace (chirurgiens-dentistes, sages-femmes) : une seule connexion
-                par espace pour tout son portefeuille d'adhérents, au lieu des identifiants de chaque client. Choisis l'espace, puis enregistre ou teste son
-                compte. À la première connexion, la caisse envoie un code par e-mail (lu automatiquement si la boîte des codes est configurée, sinon à saisir
-                dans le bandeau en haut), puis l'appareil est mémorisé. Mots de passe et jetons sont chiffrés et jamais réaffichés.
-              </p>
-              <div class="form-grid">
-                <label
-                  >Identifiant du compte tiers
-                  <input id="ct-login" type="text" autocomplete="off" spellcheck="false" />
-                </label>
-                <label
-                  >Mot de passe
-                  <input id="ct-password" type="password" autocomplete="new-password" spellcheck="false" />
-                </label>
-                <label
-                  >Espace
-                  <select id="ct-base">
-                    <option value="0">Chirurgiens-dentistes</option>
-                    <option value="1">Sages-femmes</option>
-                  </select>
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn primary" id="ct-enregistrer">Enregistrer</button>
-                <button type="button" class="btn" id="ct-tester">Tester la connexion</button>
-                <button type="button" class="btn" id="ct-oublier">Oublier l'appareil</button>
-                <button type="button" class="btn danger" id="ct-effacer">Effacer le compte</button>
-                <span class="aide" id="ct-etat"></span>
-              </div>
-            </section>
-
-            <section class="panel" id="panel-boite-codes" hidden>
-              <h2>Boîte des codes (Microsoft 365) <span class="compteur">admin</span></h2>
-              <p class="aide">
-                Boîte qui reçoit les codes de double authentification (ex. caisses@cabinet.example). Le portail la lit en lecture seule via une application
-                Microsoft Entra (permission Mail.Read limitée à cette boîte) et saisit le code CARCDSF tout seul — y compris pour les récupérations de nuit. Le
-                bandeau de saisie reste disponible en secours. Le secret est chiffré et jamais réaffiché.
-              </p>
-              <div class="form-grid">
-                <label
-                  >Adresse de la boîte
-                  <input id="bc-boite" type="email" placeholder="caisses@cabinet.example" autocomplete="off" />
-                </label>
-                <label
-                  >ID de l'annuaire (locataire)
-                  <input id="bc-tenant" type="text" placeholder="0000aaaa-11bb-22cc-33dd-444444eeeeee" autocomplete="off" spellcheck="false" />
-                </label>
-                <label
-                  >ID d'application (client)
-                  <input id="bc-client" type="text" placeholder="0000aaaa-11bb-22cc-33dd-444444eeeeee" autocomplete="off" spellcheck="false" />
-                </label>
-                <label
-                  >Secret client (valeur)
-                  <input id="bc-secret" type="password" autocomplete="new-password" spellcheck="false" />
-                </label>
-                <label class="full"
-                  >Adresse des codes impôt sur le revenu (alias de la boîte, optionnel)
-                  <input id="bc-boite-ir" type="email" placeholder="otp@cabinet.example (sinon : l'adresse de la boîte ci-dessus)" autocomplete="off" />
-                </label>
-                <p class="aide full">
-                  À ajouter comme adresse de réception du code dans l'espace particulier impots.gouv de chaque client (en plus de la sienne) : le portail
-                  choisit alors cette adresse quand impots.gouv propose un choix, et lit le code automatiquement.
-                </p>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn primary" id="bc-enregistrer">Enregistrer</button>
-                <button type="button" class="btn" id="bc-tester">Tester l'accès</button>
-                <button type="button" class="btn danger" id="bc-effacer">Effacer</button>
-                <span class="aide" id="bc-etat"></span>
-              </div>
-            </section>
-
-            <section class="panel" id="panel-maj" hidden>
-              <h2>Mise à jour de l'application <span class="compteur">admin</span></h2>
-              <p class="aide">
-                Met à jour le portail en un clic depuis la dernière version publiée (GitHub), sans passer par le serveur. L'application redémarre toute seule
-                (quelques secondes d'interruption) ; les données (clients, documents, clés) ne sont pas touchées.
-              </p>
-              <div class="form-grid">
-                <label
-                  >Version installée
-                  <input id="maj-actuelle" type="text" readonly />
-                </label>
-                <label
-                  >Dernière version publiée
-                  <input id="maj-derniere" type="text" readonly placeholder="—" />
-                </label>
-                <label class="full" id="maj-notes-bloc" hidden
-                  >Nouveautés
-                  <textarea id="maj-notes" readonly rows="3"></textarea>
-                </label>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn" id="maj-verifier">Vérifier</button>
-                <button type="button" class="btn primary" id="maj-installer" hidden>Mettre à jour maintenant</button>
-                <span class="aide" id="maj-etat"></span>
-              </div>
-            </section>
           </div>
         </div>
       </div>

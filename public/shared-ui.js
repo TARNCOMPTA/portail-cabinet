@@ -121,7 +121,7 @@ function rendreSiChange(el, html) {
 // ---- Fenêtres --------------------------------------------------------------------
 // Écrites dans index.html à côté de leur page, mais rattachées au <body> : une page masquée
 // cacherait sa fenêtre, or on corrige aussi un client depuis le tableau de bord ou sa fiche.
-document.querySelectorAll('.tab-pane dialog').forEach((d) => document.body.append(d));
+document.querySelectorAll('.tab-pane dialog:not(.volet)').forEach((d) => document.body.append(d));
 // data-ouvrir="id" ouvre un <dialog>, data-fermer ferme celui qui le contient.
 document.addEventListener('click', (e) => {
   const ouvrir = e.target.closest?.('[data-ouvrir]');

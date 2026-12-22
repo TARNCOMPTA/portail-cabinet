@@ -722,7 +722,8 @@ td:last-child > .row-actions {
 .panel {
   min-width: 0;
 }
-.panel h2 {
+.panel h2,
+.acces-titre h3 {
   margin: 0 0 10px;
   font-size: var(--t-lg);
   font-weight: 700;
@@ -735,7 +736,8 @@ td:last-child > .row-actions {
   gap: 12px;
   margin-bottom: 12px;
 }
-.panel-head h2 {
+.panel-head h2,
+.panel-head h3 {
   margin: 0;
 }
 .panel-head .row-actions {
@@ -1332,8 +1334,7 @@ tr[data-goto] {
   outline-offset: -2px;
 }
 .subtab-pane > .panel + .panel {
-  padding-top: 32px;
-  border-top: 1px solid var(--border);
+  margin-top: 20px;
 }
 .pied-version {
   margin: 0;
@@ -1343,9 +1344,7 @@ tr[data-goto] {
 
 /* Logiciels connectés (clés API / MCP) */
 .acces-titre {
-  margin: 32px 0 6px;
-  font-size: var(--t-lg);
-  font-weight: 700;
+  margin-top: 40px;
 }
 .acces-secret {
   margin: 20px 0 8px;
@@ -1733,6 +1732,62 @@ fieldset.phases-impots {
   display: inline-block;
   min-width: 56px;
   color: var(--ink);
+}
+/* ---- Messages : liste et lecture côte à côte ---- */
+.deux-volets {
+  display: grid;
+  gap: 32px;
+}
+.volet:not(:modal) {
+  position: sticky;
+  top: 76px;
+  z-index: 0;
+  width: auto;
+  height: auto;
+  max-height: calc(100dvh - 100px);
+  margin: 0;
+  padding: 0 4px 0 28px;
+  border-left-color: var(--border-strong);
+  overflow: auto;
+  box-shadow: none;
+}
+@media (min-width: 1200px) {
+  .deux-volets:has(dialog[open]) {
+    grid-template-columns: minmax(400px, 5fr) minmax(0, 6fr);
+    align-items: start;
+  }
+}
+#table-messages tbody tr {
+  cursor: pointer;
+}
+tr.ouverte {
+  background: var(--accent-soft);
+}
+.verdict {
+  color: var(--ink);
+}
+.verdict.ok {
+  color: var(--ok);
+}
+.verdict.err {
+  color: var(--err);
+}
+/* ---- Réglages ---- */
+.precisions {
+  margin: -6px 0 14px;
+}
+.precisions summary {
+  width: fit-content;
+  padding: 4px 0;
+  font-size: var(--t-sm);
+  color: var(--accent);
+  cursor: pointer;
+}
+.precisions .aide {
+  margin: 4px 0 0;
+}
+#table-planif tr.inactive td {
+  color: var(--muted);
 }
 #tab-quarantaine .panel > .row-actions {
   margin-top: 14px;

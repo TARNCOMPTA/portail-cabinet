@@ -128,16 +128,19 @@ async function chargerCabinets() {
   $('.vide-cab').hidden = cabinetsCache.length !== 0;
   for (const c of cabinetsCache) {
     const tr = document.createElement('tr');
-    const pwd = '';
     tr.innerHTML = `
-      <td>${esc(c.libelle || '—')}${pwd}</td>
-      <td><span class="siret">${esc(c.login)}</span></td>
+      <td class="nom">${esc(c.libelle || c.login)}</td>
+      <td>${esc(c.login)}</td>
       <td class="num">${c.nb_clients}</td>
       <td><div class="row-actions">
-        <button class="btn small primary" data-cab="sync" data-id="${c.id}">Synchroniser</button>
-        <button class="btn small" data-cab="habilitations" data-id="${c.id}" data-nom="${esc(c.libelle || c.login)}">Habilitations</button>
-        <button class="btn small reserve-admin" data-cab="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger reserve-admin" data-cab="del" data-id="${c.id}">Supprimer</button>
+        <button type="button" class="btn small primary" data-cab="sync" data-id="${c.id}">Synchroniser</button>
+        ${menuLigne(
+          `cab-${c.id}`,
+          c.libelle || c.login,
+          `<button type="button" data-cab="habilitations" data-id="${c.id}" data-nom="${esc(c.libelle || c.login)}">Habilitations</button>
+          <button type="button" class="reserve-admin" data-cab="edit" data-id="${c.id}">Modifier</button>
+          <button type="button" class="danger reserve-admin" data-cab="del" data-id="${c.id}">Supprimer</button>`,
+        )}
       </div></td>`;
     tbody.appendChild(tr);
   }
@@ -171,7 +174,7 @@ formCab.addEventListener('submit', async (e) => {
       await api('/api/cabinets', { method: 'POST', body: JSON.stringify(payload) });
       toast('Compte ajouté.', 'ok');
     }
-    resetCab();
+    formCab.closest('dialog').close();
     chargerCabinets();
   } catch (err) {
     toast(err.message, 'err');
@@ -182,10 +185,10 @@ formCab.addEventListener('submit', async (e) => {
 function resetCab() {
   formCab.reset();
   formCab.id.value = '';
+  $('#cab-ajout-titre').textContent = 'Ajouter un compte Impôts';
   $('#cab-submit').textContent = 'Ajouter le compte';
-  $('#cab-cancel').hidden = true;
 }
-$('#cab-cancel').addEventListener('click', resetCab);
+formCab.closest('dialog').addEventListener('close', resetCab);
 
 $('#table-cabinets').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-cab]');
@@ -217,9 +220,9 @@ $('#table-cabinets').addEventListener('click', async (e) => {
     formCab.libelle.value = cab.libelle || '';
     formCab.login.value = cab.login;
     formCab.password.value = '';
-    $('#cab-submit').textContent = 'Mettre à jour';
-    $('#cab-cancel').hidden = false;
-    formCab.scrollIntoView({ behavior: 'smooth' });
+    $('#cab-ajout-titre').textContent = 'Modifier le compte Impôts';
+    $('#cab-submit').textContent = 'Enregistrer';
+    formCab.closest('dialog').showModal();
   } else if (act === 'del') {
     if (
       await confirmer(
@@ -1239,7 +1242,7 @@ function afficherPageDocs() {
   champ.addEventListener('input', chercher);
   champ.addEventListener('focus', chercher);
   addEventListener('portefeuille', () => !liste.hidden && !actif && chercher()); // listes arrivées pendant la frappe
-  champ.addEventListener('blur', () => setTimeout(fermer, 120)); // laisse passer le clic sur une proposition
+  champ.addEventListener('blur', () => setTimeout(() => document.activeElement !== champ && fermer(), 120)); // laisse passer le clic sur une proposition
   champ.addEventListener('keydown', (e) => {
     if (liste.hidden) return;
     if (e.key === 'ArrowDown') marquer(actif + 1);
@@ -1380,7 +1383,8 @@ function infoMessage(m) {
   return { date: m.recupere_le ? new Date(m.recupere_le + 'Z').toLocaleDateString('fr-FR') : '—', cle: String(m.recupere_le || ''), objet: brut };
 }
 let msgPage = 1;
-const MSG_PAR_PAGE = 10;
+const MSG_PAR_PAGE = 25;
+let msgOuvert = 0;
 function afficherMessages() {
   const q = norm($('#msg-search')?.value || '');
   const liste = (q ? tousMessages.filter((m) => norm(`${m.client_nom || ''} ${m.libelle || ''}`).includes(q)) : tousMessages)
@@ -1392,21 +1396,25 @@ function afficherMessages() {
   if (msgPage > totalPages) msgPage = totalPages;
   if (msgPage < 1) msgPage = 1;
   const debut = (msgPage - 1) * MSG_PAR_PAGE;
-  tb.innerHTML = liste
-    .slice(debut, debut + MSG_PAR_PAGE)
-    .map(
-      (m) => `
-    <tr data-msg="${m.id}">
-      <td>${m.date}</td>
-      <td>${esc(m.client_nom || '—')}</td>
-      <td>${esc(m.objet)}</td>
-      <td>${m.pieces?.length ? `<span class="badge cab">${m.pieces.length} PJ</span>` : ''}</td>
+  rendreSiChange(
+    tb,
+    liste
+      .slice(debut, debut + MSG_PAR_PAGE)
+      .map(
+        (m) => `<tr${m.id === msgOuvert ? ' class="ouverte"' : ''}>
+      <td class="nom">${esc(m.client_nom || '—')}</td>
+      <td><button type="button" class="lien-ligne" data-msg="${m.id}">${esc(m.objet)}</button>${m.pieces?.length ? ` <span class="ref"><i class="ph ph-paperclip" aria-hidden="true"></i> ${pluriel(m.pieces.length, 'pièce jointe', 'pièces jointes')}</span>` : ''}</td>
+      <td class="date">${m.date}</td>
     </tr>`,
-    )
-    .join('');
-  $('#table-messages').hidden = liste.length === 0;
-  const vide = $('#msg-vide');
-  if (vide) vide.hidden = liste.length !== 0;
+      )
+      .join(''),
+  );
+  majVide($('#msg-vide'), {
+    total: tousMessages.length,
+    affiches: liste.length,
+    rien: 'Aucun message. Coche « Messagerie » dans le choix des documents Impôts, puis lance une récupération.',
+    table: $('#table-messages'),
+  });
   const pag = $('#msg-pagination');
   if (pag)
     renderPagination(
@@ -1424,24 +1432,37 @@ $('#msg-search')?.addEventListener('input', () => {
   msgPage = 1;
   afficherMessages();
 });
-$('#table-messages')?.addEventListener('click', async (e) => {
-  const tr = e.target.closest('tr[data-msg]');
-  if (!tr) return;
-  const id = Number(tr.dataset.msg);
+// Assez large : le message s'ouvre à côté de la liste, qu'on continue de parcourir. Sinon, en fenêtre.
+const deuxVolets = matchMedia('(min-width: 1200px)');
+const lecture = $('#msg-lecture');
+deuxVolets.addEventListener('change', () => lecture.close());
+lecture.addEventListener('close', () => {
+  msgOuvert = 0;
+  afficherMessages();
+});
+$('#table-messages').addEventListener('click', async (e) => {
+  const b = e.target.closest('tr')?.querySelector('[data-msg]');
+  if (!b) return;
+  const id = Number(b.dataset.msg);
   const m = tousMessages.find((x) => x.id === id);
+  const inf = infoMessage(m);
   try {
     const r = await api(`/api/messages/${id}/texte`);
-    const inf = m ? infoMessage(m) : { date: '', objet: '' };
-    $('#msg-lecture-titre').textContent = `${m?.client_nom || ''} — ${inf.objet}${inf.date ? ` (${inf.date})` : ''}`;
-    $('#msg-lecture-corps').textContent = r.texte || '(vide)';
-    $('#msg-lecture-pj').innerHTML = (m?.pieces || [])
+    $('#msg-lecture-titre').textContent = inf.objet;
+    $('#msg-lecture-info').textContent = `${m.client_nom || 'Client inconnu'}, le ${inf.date}`;
+    $('#msg-lecture-corps').textContent = r.texte || 'Ce message est vide.';
+    $('#msg-lecture-pj').innerHTML = (m.pieces || [])
       .map(
         (p) =>
-          `<a class="btn small" href="/api/documents/file?path=${encodeURIComponent(p.fichier)}" target="_blank" rel="noopener"><i class="ph ph-paperclip"></i> ${esc(p.nom)}</a>`,
+          `<a class="btn small" href="/api/documents/file?path=${encodeURIComponent(p.fichier)}" target="_blank" rel="noopener"><i class="ph ph-paperclip" aria-hidden="true"></i> ${esc(p.nom)}</a>`,
       )
       .join('');
-    $('#msg-lecture').hidden = false;
-    $('#msg-lecture').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    msgOuvert = id;
+    afficherMessages();
+    lecture.scrollTop = 0;
+    if (!lecture.open) deuxVolets.matches ? lecture.show() : lecture.showModal();
+    // show() déplace le focus : on le rend à la liste pour enchaîner les messages au clavier.
+    if (deuxVolets.matches) document.querySelector(`[data-msg="${id}"]`)?.focus();
   } catch (err) {
     toast(err.message, 'err');
   }
@@ -1687,10 +1708,12 @@ function suivreAdresse() {
 }
 const dejaOuverts = new Set();
 const aller = (adresse) => {
-  if (location.hash.slice(1) === adresse) suivreAdresse();
-  else location.hash = adresse;
+  // pushState plutôt que location.hash : la page change tout de suite, pas au prochain tour.
+  if (location.hash.slice(1) !== adresse) history.pushState(null, '', `#${adresse}`);
+  suivreAdresse();
 };
 addEventListener('hashchange', suivreAdresse);
+addEventListener('popstate', suivreAdresse);
 document.addEventListener('click', (e) => {
   const page = e.target.closest('.nav-item');
   if (page) return aller(page.dataset.tab);
@@ -1744,13 +1767,13 @@ async function chargerRythme() {
       const reglage = l.mode === 'auto' ? 'auto' : l.vitesse.id;
       const detail =
         l.mode === 'auto'
-          ? `${l.serie}/${l.accelerer_apres} réussi(s) avant d’accélérer${l.plafond ? ` · pas plus vite que « ${l.plafond.libelle} » pendant ${l.plafond_clients} client(s)` : ''}`
-          : 'vitesse fixe';
+          ? `accélère après ${pluriel(l.accelerer_apres - l.serie, 'client réussi', 'clients réussis')}${l.plafond ? `, sans dépasser « ${l.plafond.libelle} » pendant ${pluriel(l.plafond_clients, 'client')}` : ''}`
+          : 'réglage fixe';
       return `<tr data-source="${esc(l.source)}">
         <td>${esc(l.libelle)}</td>
-        <td><strong>${esc(l.vitesse.libelle)}</strong> <span class="aide">pauses ${facteurTxt(l.vitesse.facteur)} · ${esc(detail)}</span></td>
-        <td><select class="rythme-reglage" ${admin ? '' : 'disabled title="Réservé aux administrateurs"'}>${RYTHME_REGLAGES.map(([v, t]) => `<option value="${v}" ${v === reglage ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
-        <td>${l.dernier ? `${esc(new Date(l.dernier.le).toLocaleString('fr-FR'))} — ${esc(l.dernier.texte)}` : '—'}</td>
+        <td><strong>${esc(l.vitesse.libelle)}</strong> <span class="aide">pauses ${facteurTxt(l.vitesse.facteur)}, ${esc(detail)}</span></td>
+        <td><select class="rythme-reglage" aria-label="Réglage de la vitesse, ${esc(l.libelle)}" ${admin ? '' : 'disabled title="Réservé aux administrateurs"'}>${RYTHME_REGLAGES.map(([v, t]) => `<option value="${v}" ${v === reglage ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+        <td>${l.dernier ? `${esc(new Date(l.dernier.le).toLocaleDateString('fr-FR'))} ${esc(l.dernier.texte)}` : 'Aucun'}</td>
       </tr>`;
     })
     .join('');
@@ -1761,7 +1784,7 @@ $('#table-rythme')?.addEventListener('change', async (e) => {
   const source = sel.closest('tr')?.dataset.source;
   try {
     await api(`/api/rythme/${encodeURIComponent(source)}`, { method: 'PUT', body: JSON.stringify({ reglage: sel.value }) });
-    $('#rythme-info').textContent = 'Réglage enregistré — appliqué dès le prochain client.';
+    $('#rythme-info').textContent = 'Enregistré, appliqué dès le prochain client.';
   } catch (err) {
     $('#rythme-info').textContent = `Réglage refusé : ${err.message}`;
   }
@@ -1770,6 +1793,7 @@ $('#table-rythme')?.addEventListener('change', async (e) => {
 
 // ---- Planification des récupérations (Paramètres ▸ Planification) ----
 const PLANIF_LBL = { urssaf: 'URSSAF', carpimko: 'CARPIMKO', carmf: 'CARMF', carcdsf: 'CARCDSF', carpv: 'CARPV', ir: 'Impôt sur le revenu' };
+let planifs = null; // horaires enregistrés, partagés avec le tableau de bord
 const PLANIF_JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const PLANIF_ORDRE = ['urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir'];
 // Plusieurs horaires possibles par organisme : chaque ligne du tableau est un horaire
@@ -1777,15 +1801,36 @@ const PLANIF_ORDRE = ['urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir'];
 function lignePlanif(p = { source: 'urssaf', actif: true, jour: 1, heure: 2 }) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
-    <td><select class="planif-source">${PLANIF_ORDRE.map((s) => `<option value="${s}" ${p.source === s ? 'selected' : ''}>${PLANIF_LBL[s]}</option>`).join('')}</select></td>
-    <td><input type="checkbox" class="planif-actif" ${p.actif ? 'checked' : ''}></td>
-    <td><select class="planif-jour">${PLANIF_JOURS.slice(1)
+    <td><select class="planif-source" aria-label="Organisme">${PLANIF_ORDRE.map((s) => `<option value="${s}" ${p.source === s ? 'selected' : ''}>${PLANIF_LBL[s]}</option>`).join('')}</select></td>
+    <td><input type="checkbox" class="planif-actif" aria-label="Horaire actif" ${p.actif ? 'checked' : ''}></td>
+    <td><select class="planif-jour" aria-label="Jour">${PLANIF_JOURS.slice(1)
       .map((j, i) => `<option value="${i + 1}" ${p.jour === i + 1 ? 'selected' : ''}>${j}</option>`)
       .join('')}</select></td>
-    <td><select class="planif-heure">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${p.heure === h ? 'selected' : ''}>${String(h).padStart(2, '0')}h00</option>`).join('')}</select></td>
-    <td><button type="button" class="btn small danger planif-suppr" title="Retirer cet horaire"><i class="ph ph-trash"></i></button></td>`;
+    <td><select class="planif-heure" aria-label="Heure">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${p.heure === h ? 'selected' : ''}>${String(h).padStart(2, '0')}h00</option>`).join('')}</select></td>
+    <td class="planif-suite"></td>
+    <td><button type="button" class="btn small icone planif-suppr" aria-label="Retirer cet horaire" title="Retirer cet horaire"><i class="ph ph-trash" aria-hidden="true"></i></button></td>`;
   return tr;
 }
+const horaireSaisi = (tr) => ({
+  source: tr.querySelector('.planif-source').value,
+  actif: tr.querySelector('.planif-actif').checked,
+  jour: Number(tr.querySelector('.planif-jour').value),
+  heure: Number(tr.querySelector('.planif-heure').value),
+});
+// Ce que donnera chaque ligne une fois enregistrée ; `modifie` : l'écran diffère du serveur.
+function majPlanif(modifie) {
+  const lignes = [...document.querySelectorAll('#table-planif tbody tr')];
+  for (const tr of lignes) {
+    const h = horaireSaisi(tr);
+    tr.classList.toggle('inactive', !h.actif);
+    tr.querySelector('.planif-suite').innerHTML = h.actif ? prochainPassage(h.source, [h]) : 'Aucun';
+  }
+  $('#table-planif').hidden = !lignes.length;
+  $('#planif-aucune').hidden = lignes.some((tr) => horaireSaisi(tr).actif);
+  $('#planif-info').textContent = modifie ? 'Modifications non enregistrées.' : '';
+  $('#planif-save').disabled = !modifie;
+}
+$('#table-planif').addEventListener('change', () => majPlanif(true));
 async function chargerPlanifs() {
   let pls = [];
   try {
@@ -1798,35 +1843,30 @@ async function chargerPlanifs() {
   pls.sort((a, b) => PLANIF_ORDRE.indexOf(a.source) - PLANIF_ORDRE.indexOf(b.source) || a.jour - b.jour || a.heure - b.heure);
   tb.innerHTML = '';
   for (const p of pls) tb.appendChild(lignePlanif(p));
+  majPlanif(false);
 }
 $('#planif-ajouter')?.addEventListener('click', () => {
   $('#table-planif tbody')?.appendChild(lignePlanif());
-  $('#planif-info').textContent = 'Ligne ajoutée — pense à enregistrer.';
+  majPlanif(true);
 });
 $('#table-planif')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.planif-suppr');
   if (!btn) return;
   btn.closest('tr').remove();
-  $('#planif-info').textContent = 'Ligne retirée — pense à enregistrer.';
+  majPlanif(true);
 });
 $('#planif-save')?.addEventListener('click', async () => {
   const btn = $('#planif-save');
   btn.disabled = true;
   try {
-    const lignes = [...document.querySelectorAll('#table-planif tbody tr')].map((tr) => ({
-      source: tr.querySelector('.planif-source').value,
-      actif: tr.querySelector('.planif-actif').checked,
-      jour: Number(tr.querySelector('.planif-jour').value),
-      heure: Number(tr.querySelector('.planif-heure').value),
-    }));
+    const lignes = [...document.querySelectorAll('#table-planif tbody tr')].map(horaireSaisi);
     await api('/api/planifications', { method: 'PUT', body: JSON.stringify({ lignes }) });
     await chargerPlanifs();
-    planifs = null; // le tableau de bord relira les prochains passages
+    planifs = null;
+    chargerDashboard(); // prochains passages
     toast('Planification enregistrée.', 'ok');
-    $('#planif-info').textContent = 'Enregistré — le serveur applique ces horaires (Europe/Paris).';
   } catch (err) {
     toast(err.message, 'err');
-  } finally {
     btn.disabled = false;
   }
 });
@@ -1836,12 +1876,11 @@ $('#planif-save')?.addEventListener('click', async () => {
 // Avant : 20 requetes toutes les 10 s, dont les listes INTEGRALES de documents des
 // 6 sources (plafond URSSAF : 50 000 lignes), uniquement pour en faire des .length.
 // Une ligne par organisme : résultat du dernier passage de chaque client, et passage suivant.
-let planifs = null;
 // « lundi 28/12 à 2 h » : le premier des horaires actifs de cet organisme (heure du serveur, Paris).
-function prochainPassage(source) {
+function prochainPassage(source, horaires = planifs) {
   if (source === 'impots') return '<span title="La connexion demande une captcha">À la main</span>';
   const maintenant = new Date();
-  const dates = (planifs || [])
+  const dates = (horaires || [])
     .filter((p) => p.actif && p.source === source)
     .map((p) => {
       const d = new Date(maintenant);
@@ -2046,6 +2085,7 @@ async function chargerMoi() {
     chargerAcces();
     $('#panel-maj').hidden = false;
     chargerMaj();
+    $('#subtab-btn-cabinet').hidden = false;
     $('#panel-branding').hidden = false;
     $('#panel-n8n').hidden = false;
     chargerIntegration();
@@ -2063,9 +2103,8 @@ async function chargerIntegration() {
   try {
     const r = await api('/api/integration');
     $('#n8n-url').value = r.webhook_url || '';
-    $('#n8n-secret').placeholder = r.webhook_secret_defini ? 'Défini — laisser vide pour ne pas changer' : 'ex : un-secret-partagé';
-    if (!r.cle_api_definie)
-      $('#n8n-etat').textContent = 'Crée une clé API dédiée à n8n (panneau « Logiciels connectés » ci-dessus) pour les appels entrants depuis n8n.';
+    $('#n8n-secret').placeholder = r.webhook_secret_defini ? 'Défini, laisser vide pour le garder' : '';
+    if (!r.cle_api_definie) $('#n8n-etat').textContent = 'Pour les appels depuis n8n, crée-lui une clé API ci-dessus.';
   } catch {
     /* ignore */
   }
@@ -2163,7 +2202,7 @@ async function chargerCarcdsfTiers() {
     $('#ct-login').value = c.login || '';
     $('#ct-password').value = '';
     $('#ct-password').placeholder = c.mot_de_passe_defini ? 'Défini — laisser vide pour ne pas changer' : '';
-    $('#ct-etat').textContent = r.comptes.map(texteCompteTiers).join(' · ');
+    $('#ct-etat').textContent = r.comptes.map(texteCompteTiers).join(' ');
     return c;
   } catch {
     return null;
@@ -2380,7 +2419,7 @@ const TYPE_CONN_LBL = { organisation: 'Organisation', gere: 'Créé ici', auto: 
 let accesUrls = { url_mcp: '', base_api: '' };
 const dateAcces = (s, avecHeure = true) => (s ? new Date(s.replace(' ', 'T') + 'Z')[avecHeure ? 'toLocaleString' : 'toLocaleDateString']('fr-FR') : '—');
 const selectDroits = (lbls, valeur, attrs) =>
-  `<select class="acces-droits" ${attrs}>${Object.entries(lbls)
+  `<select class="acces-droits" aria-label="Droits" ${attrs}>${Object.entries(lbls)
     .map(([v, l]) => `<option value="${v}"${v === valeur ? ' selected' : ''}>${esc(l)}</option>`)
     .join('')}</select>`;
 
@@ -2477,7 +2516,7 @@ async function chargerAcces() {
   if (r.secret_nouveau) montrerConnecteur({ ...r.secret_nouveau, url_mcp: r.url_mcp });
 
   const tc = $('#table-cles tbody');
-  tc.innerHTML = r.cles.length ? '' : '<tr><td colspan="8" class="vide">Aucune clé : crée-en une par logiciel ci-dessous.</td></tr>';
+  tc.innerHTML = r.cles.length ? '' : '<tr><td colspan="8" class="vide">Aucune clé.</td></tr>';
   for (const k of r.cles) {
     const active = k.etat === 'active';
     const etat = {
@@ -2495,9 +2534,13 @@ async function chargerAcces() {
       <td>${k.expire_le ? dateAcces(k.expire_le, false) : 'Jamais'}</td>
       <td>${etat}</td>
       <td><div class="row-actions">
-        <button class="btn small" data-kact="renommer" data-id="${k.id}" data-nom="${esc(k.nom)}">Renommer</button>
-        ${active ? `<button class="btn small danger" data-kact="revoquer" data-id="${k.id}" data-nom="${esc(k.nom)}">Révoquer</button>` : ''}
-        <button class="btn small danger" data-kact="suppr" data-id="${k.id}" data-nom="${esc(k.nom)}">Supprimer</button>
+        ${menuLigne(
+          `cle-${k.id}`,
+          k.nom,
+          `<button type="button" data-kact="renommer" data-id="${k.id}" data-nom="${esc(k.nom)}">Renommer</button>
+          ${active ? `<button type="button" class="danger" data-kact="revoquer" data-id="${k.id}" data-nom="${esc(k.nom)}">Révoquer</button>` : ''}
+          <button type="button" class="danger" data-kact="suppr" data-id="${k.id}" data-nom="${esc(k.nom)}">Supprimer</button>`,
+        )}
       </div></td>`;
     tc.appendChild(tr);
   }
@@ -2515,10 +2558,14 @@ async function chargerAcces() {
       <td>${c.utilisateurs.length ? c.utilisateurs.map(esc).join('<br>') : '—'}${c.jetons_actifs ? `<br><span class="aide">${pluriel(c.jetons_actifs, 'session active', 'sessions actives')}</span>` : ''}</td>
       <td>${dateAcces(c.derniere_utilisation)}</td>
       <td><div class="row-actions">
-        ${modifiable ? `<button class="btn small" data-cact="renommer" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Renommer</button>` : ''}
-        ${c.type === 'gere' ? `<button class="btn small" data-cact="retours" data-id="${esc(c.client_id)}" data-retours="${esc(retours)}">URL de retour</button>` : ''}
-        ${modifiable ? `<button class="btn small" data-cact="secret" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Nouveau secret</button>` : ''}
-        ${c.type !== 'organisation' ? `<button class="btn small danger" data-cact="suppr" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Supprimer</button>` : ''}
+        ${menuLigne(
+          `conn-${tn.rows.length}`,
+          c.nom,
+          `${modifiable ? `<button type="button" data-cact="renommer" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Renommer</button>` : ''}
+        ${c.type === 'gere' ? `<button type="button" data-cact="retours" data-id="${esc(c.client_id)}" data-retours="${esc(retours)}">URL de retour</button>` : ''}
+        ${modifiable ? `<button type="button" data-cact="secret" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Nouveau secret</button>` : ''}
+        ${c.type !== 'organisation' ? `<button type="button" class="danger" data-cact="suppr" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Supprimer</button>` : ''}`,
+        )}
       </div></td>`;
     tn.appendChild(tr);
   }
@@ -2533,6 +2580,7 @@ $('#form-cle')?.addEventListener('submit', async (e) => {
       body: JSON.stringify({ nom: f.nom.value, droits: f.droits.value, expire_jours: f.expire_jours.value ? Number(f.expire_jours.value) : null }),
     });
     f.reset();
+    f.closest('dialog').close();
     await chargerAcces();
     montrerCle(r.nom, r.cle);
   } catch (err) {
@@ -2548,6 +2596,7 @@ $('#form-connecteur')?.addEventListener('submit', async (e) => {
       body: JSON.stringify({ nom: f.nom.value, droits: f.droits.value, redirect_uris: f.redirect_uris.value }),
     });
     f.reset();
+    f.closest('dialog').close();
     await chargerAcces();
     montrerConnecteur(r);
   } catch (err) {
@@ -2663,22 +2712,21 @@ async function chargerUsers() {
   tbody.innerHTML = '';
   for (const u of users) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.nom || '—')}</td>
-      <td>${u.role === 'admin' ? 'Admin' : 'Membre'}</td>
-      <td>${u.actif ? 'Actif' : 'Désactivé'}</td>
-      <td>${u.double_auth ? 'Double auth.' : 'Mot de passe seul'}${u.nb_passkeys ? ` + ${u.nb_passkeys} clé${u.nb_passkeys > 1 ? 's' : ''} d'accès` : ''}</td>
-      <td>${fmtDate(u.last_login)}</td>
-      <td><div class="row-actions">
-        <button class="btn small" data-uact="pwd" data-id="${u.id}">Mot de passe</button>
-        <button class="btn small" data-uact="role" data-id="${u.id}" data-role="${u.role}">${u.role === 'admin' ? '→ Membre' : '→ Admin'}</button>
-        <button class="btn small" data-uact="actif" data-id="${u.id}" data-actif="${u.actif}">${u.actif ? 'Désactiver' : 'Activer'}</button>
-        ${
-          (u.double_auth || u.nb_passkeys) && u.id !== moi?.id
-            ? `<button class="btn small" data-uact="2fa" data-id="${u.id}" title="Téléphone perdu ou remplacé">Réinit. double auth.</button>`
-            : ''
-        }
-        <button class="btn small danger" data-uact="del" data-id="${u.id}">Supprimer</button>
-      </div></td>`;
+    const acte = (nom, libelle, plus = '') => `<button type="button" data-uact="${nom}" data-id="${u.id}" ${plus}>${libelle}</button>`;
+    tr.innerHTML = `<td class="nom">${esc(u.nom || u.email)}</td>
+      <td>${esc(u.email)}</td>
+      <td>${u.role === 'admin' ? 'Administrateur' : 'Collaborateur'}${u.actif ? '' : ' <strong class="verdict err">Accès coupé</strong>'}</td>
+      <td>${[u.double_auth && 'Double authentification', u.nb_passkeys && pluriel(u.nb_passkeys, "clé d'accès", "clés d'accès")].filter(Boolean).join(', ') || 'Mot de passe seul'}</td>
+      <td class="date">${u.last_login ? fmtDate(u.last_login) : 'Jamais'}</td>
+      <td><div class="row-actions">${menuLigne(
+        `u-${u.id}`,
+        u.nom || u.email,
+        acte('pwd', 'Changer le mot de passe') +
+          acte('role', u.role === 'admin' ? 'Passer collaborateur' : 'Passer administrateur', `data-role="${u.role}"`) +
+          ((u.double_auth || u.nb_passkeys) && u.id !== moi?.id ? acte('2fa', 'Réinitialiser la double authentification') : '') +
+          acte('actif', u.actif ? "Couper l'accès" : "Rétablir l'accès", `data-actif="${u.actif}"`) +
+          acte('del', 'Supprimer', 'class="danger"'),
+      )}</div></td>`;
     tbody.appendChild(tr);
   }
 }
@@ -2744,6 +2792,7 @@ if (formUser)
       });
       toast('Collaborateur ajouté.', 'ok');
       f.reset();
+      f.closest('dialog').close();
       chargerUsers();
     } catch (err) {
       toast(err.message, 'err');
@@ -2820,7 +2869,7 @@ async function chercherDoublons() {
       g.copies.map(
         (c) => `<tr>
         <td><strong>${esc(c.client)}</strong><br><span class="aide">${esc(dateCourte(c.recupere_le))}</span></td>
-        <td>${esc(g.libelle)}<br><span class="aide">${esc(c.fichier)} · réf. ${esc(g.reference)}</span></td>
+        <td>${esc(g.libelle)}<br><span class="aide">${esc(c.fichier)} réf. ${esc(g.reference)}</span></td>
         <td>${esc(g.original.client)}<br><span class="aide">${esc(dateCourte(g.original.recupere_le))}</span></td>
         <td>${admin ? `<button type="button" class="btn small danger" data-doublon="${c.document_id}">Retirer de ${esc(c.client)}</button>` : ''}</td>
       </tr>`,
@@ -2898,8 +2947,14 @@ async function chargerQuarantaine(forcer = false) {
     }
     sel.value = quarantaineSource;
   }
-  $('#q-compte').textContent = d.filtres === d.total ? pluriel(d.total, 'document') : `${d.filtres} sur ${pluriel(d.total, 'document')}`;
-  $('#q-vide').hidden = d.filtres !== 0;
+  $('#q-compte').textContent = d.filtres === d.total ? d.total : `${d.filtres} sur ${d.total}`;
+  $('#q-trier').disabled = !d.total;
+  majVide($('#q-vide'), {
+    total: d.total,
+    affiches: d.filtres,
+    rien: 'Rien à vérifier : chaque document récupéré porte bien le nom ou l’identifiant de son client.',
+    table: $('#table-quarantaine'),
+  });
   quarantaineTotaux = { total: d.total, filtres: d.filtres, params: { q: quarantaineFiltre, source: quarantaineSource, verdict: quarantaineVerdict } };
   majBoutonVider();
   rendreQuarantaine();
@@ -2919,30 +2974,29 @@ async function chargerQuarantaine(forcer = false) {
 function rendreQuarantaine() {
   const tb = $('#table-quarantaine tbody');
   if (!tb) return;
-  tb.innerHTML = quarantaineElements
-    .map((d) => {
-      const t = d.tri;
-      const verdict = t
-        ? `<br /><span class="badge ${t.verdict === 'autre' ? 'err' : t.verdict === 'client' ? 'ok' : ''}">${esc(LIB_VERDICT[t.verdict] || t.verdict)}</span> <span class="aide">${esc(t.motif)}</span>`
-        : '';
-      return `<tr>
-        <td>${esc(d.clientNom || '—')}</td>
-        <td><span class="badge">${esc(LIB_SOURCE[d.source] || d.source)}</span></td>
-        <td><span class="lib">${esc(d.libelle || d.fichier)}</span><br /><span class="date">${esc(d.fichier)}</span></td>
-        <td class="aide">${esc(d.raison)}${verdict}</td>
-        <td><span class="date">${fmtJour(d.date)}</span></td>
+  rendreSiChange(
+    tb,
+    quarantaineElements
+      .map((d) => {
+        const t = d.tri;
+        const ton = { autre: 'err', client: 'ok' }[t?.verdict] || '';
+        const nom = d.libelle || d.fichier;
+        return `<tr>
+        <td class="nom">${esc(d.clientNom || '—')}</td>
+        <td>${esc(LIB_SOURCE[d.source] || d.source)}</td>
+        <td><a class="lien-ligne" href="/api/quarantaine/file?id=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title="${esc(d.fichier)}">${esc(nom)}</a></td>
+        <td class="aide">${esc(d.raison)}${t ? `<br /><strong class="verdict ${ton}">${esc(LIB_VERDICT[t.verdict] || t.verdict)}</strong> ${esc(t.motif)}` : ''}${
+          d.reintegrable ? '' : '<br />À supprimer : il sera récupéré à nouveau, avec les informations qui manquent pour le classer.'
+        }</td>
+        <td class="date">${fmtJour(d.date)}</td>
         <td><span class="row-actions">
-          <a class="btn small" href="/api/quarantaine/file?id=${encodeURIComponent(d.id)}" target="_blank" rel="noopener">Ouvrir</a>
-          ${
-            d.reintegrable
-              ? `<button class="btn small primary" data-q-ok="${esc(d.id)}" title="Ranger dans le dossier du client et l'enregistrer">C’est ce client</button>`
-              : `<button class="btn small" disabled title="Métadonnées absentes : supprime-le, il sera récupéré et classé au prochain passage">C’est ce client</button>`
-          }
-          <button class="btn small danger" data-q-del="${esc(d.id)}">Supprimer</button>
+          ${d.reintegrable ? `<button type="button" class="btn small primary" data-q-ok="${esc(d.id)}" title="Le classer dans le dossier du client">C’est ce client</button>` : ''}
+          <button type="button" class="btn small danger" data-q-del="${esc(d.id)}" aria-label="Supprimer ${esc(nom)}">Supprimer</button>
         </span></td>
       </tr>`;
-    })
-    .join('');
+      })
+      .join(''),
+  );
 }
 
 // ---- Vidage de la quarantaine (admin) --------------------------------------
@@ -2956,7 +3010,7 @@ function majBoutonVider() {
   const { total, filtres, params } = quarantaineTotaux;
   const n = aDesFiltres(params) ? filtres : total;
   b.hidden = moi?.role !== 'admin' || !n;
-  b.innerHTML = `<i class="ph ph-trash"></i> ${aDesFiltres(params) ? `Vider la sélection (${n})` : `Vider la quarantaine (${n})`}`;
+  b.textContent = aDesFiltres(params) ? `Supprimer les ${n} documents affichés` : `Vider la quarantaine (${n})`;
 }
 
 $('#q-vider')?.addEventListener('click', async () => {
@@ -2979,8 +3033,6 @@ $('#q-vider')?.addEventListener('click', async () => {
     return;
   const b = $('#q-vider');
   b.disabled = true;
-  const avant = b.innerHTML;
-  b.innerHTML = '<i class="ph ph-spinner"></i> Suppression…';
   try {
     const p = new URLSearchParams({ attendu: String(n) });
     if (params.q) p.set('q', params.q);
@@ -2991,7 +3043,6 @@ $('#q-vider')?.addEventListener('click', async () => {
     if (r.details?.length) console.warn('Échecs du vidage :', r.details);
   } catch (e) {
     toast(e.message, 'err');
-    b.innerHTML = avant;
   }
   b.disabled = false;
   quarantainePage = 1;

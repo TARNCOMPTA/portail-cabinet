@@ -64,12 +64,27 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "04-reglages",
+      "date": "2026-12-22",
+      "sujet": "Messages en deux volets, quarantaine en onglets, réglages rangés par sujet",
+      "notes": {
+        "esthetique": 85,
+        "ergonomie": 88,
+        "coherence": 85,
+        "accessibilite": 89,
+        "performance": 85
+      },
+      "total": 86.4,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "LCP mobile 6,5 s (transferts non compressés)",
-    "quarantaine",
-    "messages",
-    "paramètres"
+    "performance mobile",
+    "historique",
+    "page de connexion"
   ]
 }

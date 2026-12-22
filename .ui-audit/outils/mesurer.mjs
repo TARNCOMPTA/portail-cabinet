@@ -29,7 +29,7 @@ mkdirSync(CAPTURES, { recursive: true });
 mkdirSync(resolve(AUDIT, 'mesures'), { recursive: true });
 
 const ONGLETS = ['dashboard', 'documents', 'messages', 'par-client', 'quarantaine', 'impots', 'urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir'];
-const REGLAGES = ['impots', 'urssaf', 'users', 'acces', 'planif', 'moncompte'];
+const REGLAGES = ['comptes', 'planif', 'users', 'acces', 'cabinet', 'moncompte'];
 const PAGES = ['login', ...ONGLETS, ...REGLAGES.map((s) => `parametres-${s}`)];
 const VUES = {
   bureau: { ctx: { viewport: { width: 1440, height: 900 } }, theme: 'light', palette: 'bordeaux', pages: PAGES },
@@ -171,6 +171,9 @@ async function vue(nav, nomVue) {
       [onglet, sous],
     );
     await p.waitForTimeout(350);
+    // La bonne page est-elle vraiment à l'écran ? (sinon tout ce qui suit mesure autre chose)
+    const montre = await p.evaluate(() => [document.querySelector('.tab-pane:not([hidden])')?.id, document.querySelector('.subtab-pane:not([hidden])')?.id]);
+    if (montre[0] !== `tab-${onglet}` || (sous && montre[1] !== `sp-${sous}`)) throw new Error(`${nomVue}/${page} : page affichée ${montre}`);
     await mesurer(page);
   }
   await ctx.close();

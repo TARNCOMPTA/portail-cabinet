@@ -20,11 +20,14 @@
     $('#table-urssaf-cabinets tbody').innerHTML = cabinets
       .map(
         (c) => `
-      <tr><td>${esc(c.libelle || c.login)}</td><td class="siret">${esc(c.login)}</td><td class="num">${c.nb_clients}</td>
+      <tr><td class="nom">${esc(c.libelle || c.login)}</td><td>${esc(c.login)}</td><td class="num">${c.nb_clients}</td>
       <td><span class="row-actions">
-        <button class="btn small primary" data-ucab="sync" data-id="${c.id}">Synchroniser</button>
-        <button class="btn small reserve-admin" data-ucab="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger reserve-admin" data-ucab="del" data-id="${c.id}">Supprimer</button>
+        <button type="button" class="btn small primary" data-ucab="sync" data-id="${c.id}">Synchroniser</button>
+        <span class="reserve-admin">${menuLigne(
+          `ucab-${c.id}`,
+          c.libelle || c.login,
+          `<button type="button" data-ucab="edit" data-id="${c.id}">Modifier</button><button type="button" class="danger" data-ucab="del" data-id="${c.id}">Supprimer</button>`,
+        )}</span>
       </span></td></tr>`,
       )
       .join('');
@@ -39,10 +42,10 @@
   function resetCab() {
     formCab.reset();
     formCab.id.value = '';
+    $('#ucab-ajout-titre').textContent = 'Ajouter un compte URSSAF';
     $('#ucab-submit').textContent = 'Ajouter le compte';
-    $('#ucab-cancel').hidden = true;
   }
-  $('#ucab-cancel').addEventListener('click', resetCab);
+  formCab.closest('dialog').addEventListener('close', resetCab);
   formCab.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!e.isTrusted) return; // soumission de script/extension (gestionnaire de mdp), pas d'un clic
@@ -60,7 +63,7 @@
         await api('/api/urssaf/cabinets', { method: 'POST', body: JSON.stringify(payload) });
         toast('Compte ajouté.', 'ok');
       }
-      resetCab();
+      formCab.closest('dialog').close();
       chargerCabinets();
     } catch (err) {
       toast(err.message, 'err');
@@ -97,9 +100,9 @@
       formCab.libelle.value = cab.libelle || '';
       formCab.login.value = cab.login;
       formCab.password.value = '';
-      $('#ucab-submit').textContent = 'Mettre à jour';
-      $('#ucab-cancel').hidden = false;
-      formCab.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('#ucab-ajout-titre').textContent = 'Modifier le compte URSSAF';
+      $('#ucab-submit').textContent = 'Enregistrer';
+      formCab.closest('dialog').showModal();
     } else if (btn.dataset.ucab === 'del') {
       if (
         !(await confirmer(

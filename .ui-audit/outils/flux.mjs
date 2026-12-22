@@ -289,13 +289,93 @@ await etape('Fiche fusionnée : séparer', async () => {
   await p.locator('#table-par-client', { hasText: 'AAE FUSION' }).waitFor({ state: 'detached' });
 });
 
-await etape('Paramètres : planification et collaborateurs', async () => {
+await etape('Messages : lire, enchaîner, refermer', async () => {
+  await aller('messages');
+  assert.equal(await lignes('#table-messages').count(), 25);
+  await lignes('#table-messages').nth(1).click();
+  await p.locator('#msg-lecture[open] #msg-lecture-corps').waitFor();
+  const premier = await texte('#msg-lecture-info');
+  await lignes('#table-messages').nth(4).click();
+  await p.waitForTimeout(150);
+  assert.notEqual(await texte('#msg-lecture-info'), premier);
+  assert.equal(await p.locator('#table-messages tr.ouverte').count(), 1);
+  await vue('message');
+  await p.click('#msg-lecture [data-fermer]');
+  await p.locator('#table-messages tr.ouverte').waitFor({ state: 'detached' });
+  await p.fill('#msg-search', 'zzzz');
+  await p.locator('#msg-vide [data-effacer-filtres]').click();
+  assert.equal(await lignes('#table-messages').count(), 25);
+});
+
+await etape('Quarantaine : filtrer, supprimer après confirmation, doublons', async () => {
+  await aller('quarantaine');
+  const n = await lignes('#table-quarantaine').count();
+  await lignes('#table-quarantaine')
+    .first()
+    .getByRole('button', { name: /^Supprimer/ })
+    .click();
+  await vue('quarantaine-suppression');
+  await question().getByRole('button', { name: 'Supprimer' }).click();
+  await p.waitForTimeout(400);
+  assert.equal(await lignes('#table-quarantaine').count(), n - 1);
+  await p.click('[popovertarget=menu-quarantaine]');
+  await vue('quarantaine-menu');
+  assert.ok(await p.locator('#q-vider').isVisible());
+  await p.keyboard.press('Escape');
+  await p.click('#q-onglet-doublons');
+  await p.click('#q-doublons-chercher');
+  await p.waitForTimeout(300);
+  assert.match(await texte('#q-doublons-etat'), /copie|Aucun document/);
+  await vue('doublons');
+});
+
+await etape('Paramètres : horaires', async () => {
   await aller('parametres/planif');
+  await lignes('#table-planif').first().waitFor();
   const n = await lignes('#table-planif').count();
+  assert.ok(await p.locator('#planif-aucune').isVisible());
   await p.click('#planif-ajouter');
   assert.equal(await lignes('#table-planif').count(), n + 1);
+  assert.match(await lignes('#table-planif').last().locator('.planif-suite').innerText(), /à 2/);
+  await p.click('#planif-save');
+  await bulle(/Planification enregistrée/);
+  assert.ok(await p.locator('#planif-save').isDisabled());
+  await aller('dashboard');
+  await p.locator('#tab-dashboard', { hasText: /à 2/ }).waitFor();
+});
+
+await etape('Paramètres : comptes et équipe', async () => {
+  await aller('parametres');
+  await p.click('[data-ouvrir=cab-ajout]');
+  await vue('compte-ajout');
+  await p.locator('#cab-ajout').getByRole('button', { name: 'Annuler' }).click();
+  await p.locator('#table-cabinets .btn.icone').first().click();
+  await p.locator('.menu-actions:popover-open').getByRole('button', { name: 'Modifier' }).click();
+  assert.match(await texte('#cab-ajout-titre'), /Modifier/);
+  await p.fill('#form-cabinet [name=libelle]', 'Compte renommé');
+  await p.click('#cab-submit');
+  await p.locator('#table-cabinets', { hasText: 'Compte renommé' }).waitFor();
+  await p.click('[data-ouvrir=cab-ajout]');
+  assert.equal(await p.inputValue('#form-cabinet [name=login]'), '');
+  await p.keyboard.press('Escape');
   await aller('parametres/users');
-  await p.locator('#table-users tbody tr').first().waitFor();
+  await p.click('[data-ouvrir=user-ajout]');
+  await p.fill('#form-user [name=email]', 'essai@test.local');
+  await p.fill('#form-user [name=nom]', 'Essai UN');
+  await p.fill('#form-user [name=password]', 'Essai-mdp-123');
+  await p.locator('#form-user [type=submit]').click();
+  const ligne = p.locator('#table-users tr', { hasText: 'Essai UN' });
+  await ligne.locator('.btn.icone').click();
+  await vue('equipe-menu');
+  await p.locator('.menu-actions:popover-open').getByRole('button', { name: "Couper l'accès" }).click();
+  await p.locator('#table-users tr', { hasText: 'Accès coupé' }).waitFor();
+  await aller('parametres/acces');
+  await p.click('[data-ouvrir=cle-ajout]');
+  await p.fill('#form-cle [name=nom]', 'Essai');
+  await p.locator('#form-cle [type=submit]').click();
+  await p.locator('#acces-secret').waitFor();
+  assert.ok((await p.locator('#acces-secret').boundingBox()).y < 800, 'la clé créée doit être visible');
+  await vue('cle-creee');
 });
 
 await etape('rien n’est parti, aucune erreur', async () => {
