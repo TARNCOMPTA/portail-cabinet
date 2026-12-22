@@ -13,8 +13,9 @@ import {
   bannissementIp,
   getUserApparence,
   setUserApparence,
+  doubleAuth,
 } from '../db.js';
-import { verifierIdentifiants, hashPassword, requireAdmin, requireSessionHumaine } from '../auth.js';
+import { verifierMotDePasse, hashPassword, requireAdmin, requireSessionHumaine } from '../auth.js';
 import * as oauthDb from '../oauth-db.js';
 import { validerApparence } from '../apparence.js';
 
@@ -60,11 +61,14 @@ export function installerUtilisateurs(app) {
     if (req.user.viaApiKey) return res.status(403).json({ error: 'Changement de mot de passe indisponible via clé API.' });
     // Tentatives comptées comme une connexion (blocage puis bannissement de l'IP) : une session
     // détournée ne peut pas deviner le mot de passe actuel à volonté.
-    const v = verifierIdentifiants(req, req.user.email, String(req.body?.actuel || ''));
+    const v = verifierMotDePasse(req, req.user.email, String(req.body?.actuel || ''));
     if (v.bloque) return res.status(429).json({ error: 'Trop de tentatives. Réessaie dans 15 minutes.' });
     if (!v.user || v.user.id !== req.user.id) return res.status(403).json({ error: 'Mot de passe actuel incorrect.' });
     updateUserPassword(req.user.id, hashPassword(np));
     couperAcces(req.user.id);
+    // Clés d'accès supprimées aussi, sauf demande contraire : qui avait le mot de passe a pu
+    // enregistrer la sienne, et elle ouvrirait encore le compte.
+    if (req.body?.garder_passkeys !== true) doubleAuth.supprimerPasskeys(req.user.id);
     res.json({ ok: true });
   });
 
@@ -104,6 +108,16 @@ export function installerUtilisateurs(app) {
     if (req.body?.password) {
       if (String(req.body.password).length < 8) return res.status(400).json({ error: 'Mot de passe trop court (8 caractères minimum).' });
       updateUserPassword(id, hashPassword(String(req.body.password)));
+      couperAcces(id);
+      doubleAuth.supprimerPasskeys(id); // même raison que pour /api/me/password
+    }
+    // Téléphone perdu ou remplacé : le collaborateur se reconnecte avec son seul mot de passe,
+    // puis réactive la double authentification. Pour soi-même : « Mon compte » (mot de passe et
+    // code exigés), ou reinitialiser-2fa.js sur le serveur.
+    if (req.body?.reinitialiser_double_auth === true) {
+      if (u.id === req.user.id) return res.status(400).json({ error: 'Pour ton propre compte, passe par « Mon compte ».' });
+      doubleAuth.desactiverTotp(id);
+      doubleAuth.supprimerPasskeys(id);
       couperAcces(id);
     }
     res.json(getUserById(id));

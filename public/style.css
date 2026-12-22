@@ -2242,3 +2242,59 @@ body:not(.est-admin) .reserve-admin,
 body.est-admin .reserve-collab {
   display: none !important;
 }
+
+/* ===================== Mon compte : sécurité de la connexion ===================== */
+.ligne-case {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.ligne-case[hidden],
+.compteur[hidden],
+.form-grid label[hidden] {
+  display: none;
+}
+.da-scan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  font-size: 13.5px;
+}
+.da-scan > div:last-child {
+  flex: 1 1 280px;
+}
+/* Fond blanc dans tous les thèmes : un QR code clair sur fond sombre se scanne mal. */
+.da-qr {
+  width: 200px;
+  height: 200px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.da-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.da-cle {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.da-codes {
+  font-size: 13.5px;
+}
+.da-codes pre {
+  columns: 2;
+  max-width: 420px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  line-height: 1.8;
+}

@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import * as oauthDb from './oauth-db.js';
-import { verifierIdentifiants, creerThrottle } from './auth.js';
+import { verifierIdentifiants, verifierDeuxiemeEtape, verifierPasskey, creerThrottle } from './auth.js';
 import { getSetting, getUserById } from './db.js';
 
 /** Le collaborateur existe-t-il encore et est-il toujours actif ? */
@@ -73,7 +73,13 @@ const CHAMPS_OAUTH = ['client_id', 'response_type', 'redirect_uri', 'code_challe
 // (ChatGPT, Le Chat…) ; « Claude » pour le connecteur organisation et les clients
 // auto-enregistres (leur nom est fourni par le client lui-meme : on ne l'affiche pas).
 const nomDemandeur = (client) => (client?.statique === 2 && client.name ? client.name : 'Claude');
-function pageAutorisation(req, params, erreur = '', logiciel = 'Claude') {
+// `ticket` : mot de passe accepte, code de double authentification attendu (src/auth.js).
+function pageAutorisation(req, params, erreur = '', logiciel = 'Claude', ticket = '') {
+  const identification = ticket
+    ? `<input type="hidden" name="ticket" value="${esc(ticket)}">
+  <label>Code à 6 chiffres de ton application, ou code de secours<input type="text" name="code" required autofocus autocomplete="one-time-code" maxlength="24" placeholder="123456"></label>`
+    : `<label>E-mail<input type="email" name="email" required autofocus placeholder="collaborateur@cabinet.fr"></label>
+  <label>Mot de passe<input type="password" name="password" required placeholder="Mot de passe du portail"></label>`;
   const champs = CHAMPS_OAUTH.filter((k) => params?.[k] != null)
     .map((k) => `<input type="hidden" name="${k}" value="${esc(params[k])}">`)
     .join('');
@@ -86,8 +92,9 @@ function pageAutorisation(req, params, erreur = '', logiciel = 'Claude') {
   .card{background:var(--card);border:1px solid var(--bord);border-radius:16px;padding:28px;max-width:380px;width:100%;box-shadow:0 12px 32px rgba(124,45,94,.10)}
   h1{font-size:18px;margin:0 0 4px} p{color:var(--txt2);font-size:14px;margin:0 0 18px;line-height:1.4}
   label{display:block;font-size:13px;color:var(--txt2);margin:12px 0 4px}
-  input[type=email],input[type=password]{width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;font-size:14px}
+  input[type=email],input[type=password],input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;font-size:14px}
   button{margin-top:20px;width:100%;padding:11px;background:var(--accent);color:#fff;border:0;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer}
+  button.cle{margin-top:10px;background:none;color:var(--accent);border:1px solid var(--bord)} [hidden]{display:none}
   .err{background:#f8e6e2;color:#b3402f;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:14px}
   .app{font-weight:600;color:var(--accent)}
 </style></head><body>
@@ -96,10 +103,23 @@ function pageAutorisation(req, params, erreur = '', logiciel = 'Claude') {
   <p>${esc(logiciel)} demande l'accès au portail ${esc(nomCabinet())} (clients & récupérations). Connecte-toi avec ton compte collaborateur pour autoriser.</p>
   ${erreur ? `<div class="err">${esc(erreur)}</div>` : ''}
   ${champs}
-  <label>E-mail<input type="email" name="email" required autofocus placeholder="collaborateur@cabinet.fr"></label>
-  <label>Mot de passe<input type="password" name="password" required placeholder="Mot de passe du portail"></label>
+  ${identification}
   <button type="submit">Autoriser l'accès</button>
-</form></body></html>`;
+  <button type="button" class="cle" id="oauth-passkey" hidden>Autoriser avec une clé d'accès</button>
+  <input type="hidden" name="passkey">
+  <div class="err" id="oauth-err" style="margin:14px 0 0" hidden></div>
+</form><script src="/passkey.js"></script></body></html>`;
+}
+
+// Le formulaire se termine par une redirection vers le logiciel demandeur. Chrome et Edge
+// appliquent form-action a cette redirection aussi : avec « 'self' » seul (server.js), ils
+// bloquaient le retour vers Claude. On n'ajoute que l'adresse de retour, deja validee.
+function permettreRetour(res, redirectUri) {
+  const csp = res.get('Content-Security-Policy');
+  if (!csp) return;
+  const u = new URL(redirectUri);
+  const cible = u.origin === 'null' ? u.protocol : u.origin; // « null » : schema d'application (cursor://…)
+  res.set('Content-Security-Policy', csp.replace("form-action 'self'", `form-action 'self' ${cible}`));
 }
 
 export function installOAuth(app) {
@@ -149,30 +169,45 @@ export function installOAuth(app) {
     ensureStatic(req);
     const v = validerAuthorizeParams(req.query);
     if (v.err) return res.status(400).send(`Paramètres OAuth invalides : ${v.err}`);
+    permettreRetour(res, req.query.redirect_uri);
     res.set('Content-Type', 'text/html; charset=utf-8').send(pageAutorisation(req, req.query, '', nomDemandeur(v.client)));
   });
   app.post('/oauth/authorize', express.urlencoded({ extended: true }), (req, res) => {
     const p = req.body || {};
     const v = validerAuthorizeParams(p);
     if (v.err) return res.status(400).send(`Paramètres OAuth invalides : ${v.err}`);
-    const email = String(p.email || '')
-      .trim()
-      .toLowerCase();
-    // Meme anti-brute-force que /api/auth/login (throttle IP + compte, bannissement
-    // escalade) : cette route publique verifie le meme mot de passe collaborateur.
-    const auth = verifierIdentifiants(req, email, String(p.password || ''));
-    if (auth.bloque) {
-      return res
-        .status(429)
+    permettreRetour(res, p.redirect_uri);
+    // Meme connexion que le portail (src/auth.js) : anti-brute-force (throttle IP + compte,
+    // bannissement escalade), double authentification et cles d'acces. Cette route publique
+    // ouvre un acces complet : une verification plus faible ici annulerait celle du portail.
+    const refuser = (status, message, ticket = '') =>
+      res
+        .status(status)
         .set('Content-Type', 'text/html; charset=utf-8')
-        .send(pageAutorisation(req, p, 'Trop de tentatives. Réessaie dans 15 minutes.', nomDemandeur(v.client)));
+        .send(pageAutorisation(req, p, message, nomDemandeur(v.client), ticket));
+    let auth;
+    if (p.passkey) {
+      let reponse = null;
+      try {
+        reponse = JSON.parse(String(p.passkey));
+      } catch {
+        /* illisible : refusee par verifierPasskey */
+      }
+      auth = verifierPasskey(req, reponse);
+      if (!auth.bloque && !auth.user) return refuser(401, "Clé d'accès refusée. Utilise ton mot de passe.");
+    } else if (p.ticket) {
+      auth = verifierDeuxiemeEtape(req, String(p.ticket), String(p.code || ''));
+      if (auth.expire) return refuser(401, 'Délai dépassé : saisis à nouveau ton mot de passe.');
+      if (!auth.bloque && !auth.user) return refuser(401, 'Code incorrect ou déjà utilisé : attends le suivant.', String(p.ticket));
+    } else {
+      const email = String(p.email || '')
+        .trim()
+        .toLowerCase();
+      auth = verifierIdentifiants(req, email, String(p.password || ''));
+      if (auth.codeRequis) return refuser(200, '', auth.ticket);
+      if (!auth.bloque && !auth.user) return refuser(401, 'E-mail ou mot de passe incorrect.');
     }
-    if (!auth.user) {
-      return res
-        .status(401)
-        .set('Content-Type', 'text/html; charset=utf-8')
-        .send(pageAutorisation(req, p, 'E-mail ou mot de passe incorrect.', nomDemandeur(v.client)));
-    }
+    if (auth.bloque) return refuser(429, 'Trop de tentatives. Réessaie dans 15 minutes.');
     const u = auth.user;
     const code = oauthDb.rnd(24);
     oauthDb.saveCode({
@@ -229,15 +264,16 @@ export function installOAuth(app) {
     }
 
     if (b.grant_type === 'refresh_token') {
-      const row = oauthDb.getByRefresh(String(b.refresh_token || ''));
+      const refresh = String(b.refresh_token || ''); // en clair ici seulement : la base n'a que le hachage
+      const row = oauthDb.getByRefresh(refresh);
       if (!row || row.client_id !== client.client_id) return res.status(400).json({ error: 'invalid_grant' });
       // Compte desactive ou supprime : on ne renouvelle pas, et on brule le refresh au
       // passage — sinon un ancien collaborateur gardait un acces renouvelable sans fin.
       if (!utilisateurActif(row.user_id)) {
-        oauthDb.deleteByRefresh(row.refresh_token);
+        oauthDb.deleteByRefresh(refresh);
         return res.status(400).json({ error: 'invalid_grant', error_description: 'Compte désactivé.' });
       }
-      oauthDb.deleteByRefresh(row.refresh_token); // rotation du refresh (OAuth 2.1)
+      oauthDb.deleteByRefresh(refresh); // rotation du refresh (OAuth 2.1)
       return emettreJetons(res, client.client_id, row.user_id, row.scope || 'mcp');
     }
 

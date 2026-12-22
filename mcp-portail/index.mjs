@@ -25,6 +25,8 @@ async function login() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
   });
+  const rep = await r.json().catch(() => ({}));
+  if (rep.code_requis) throw new Error('Ce compte a la double authentification : utilise une clé API (PORTAIL_API_KEY).');
   if (!r.ok) throw new Error(`Connexion au portail refusée (HTTP ${r.status}). Vérifie l'URL et les identifiants.`);
   const sc = r.headers.get('set-cookie');
   if (sc) cookie = sc.split(';')[0];

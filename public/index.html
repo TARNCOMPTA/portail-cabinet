@@ -1475,9 +1475,124 @@
                     <input name="nouveau" type="password" minlength="8" required autocomplete="new-password" placeholder="8 caractères minimum" />
                   </label>
                 </div>
+                <label class="ligne-case" id="mdp-passkeys" hidden
+                  ><input type="checkbox" name="supprimer_passkeys" checked /> Supprimer aussi mes clés d'accès (à garder coché si quelqu'un d'autre a pu
+                  connaître mon mot de passe)</label
+                >
                 <div class="form-actions">
                   <button type="submit" class="btn">Changer mon mot de passe</button>
                 </div>
+              </form>
+            </section>
+
+            <section class="panel" id="panel-double-auth">
+              <h2>Double authentification <span class="compteur" id="da-etat"></span></h2>
+              <p class="aide">
+                En plus du mot de passe, un code à 6 chiffres affiché par une application de ton téléphone (Google Authenticator, Microsoft Authenticator,
+                Bitwarden…). Un mot de passe volé ne suffit plus à entrer, ni dans le portail, ni pour connecter Claude.
+              </p>
+              <p class="aide" id="da-info" hidden></p>
+
+              <form id="form-da-preparer" hidden>
+                <div class="form-grid">
+                  <label
+                    >Mot de passe actuel
+                    <input name="actuel" type="password" required autocomplete="current-password" />
+                  </label>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn primary">Activer la double authentification</button></div>
+              </form>
+
+              <form id="form-da-activer" hidden>
+                <div class="da-scan">
+                  <div class="da-qr" id="da-qr" role="img" aria-label="QR code à scanner avec l'application d'authentification"></div>
+                  <div>
+                    <p>1. Dans ton application d'authentification, ajoute un compte et <strong>scanne ce QR code</strong>.</p>
+                    <p>Sans appareil photo, saisis cette clé : <code class="da-cle" id="da-cle"></code></p>
+                    <div class="form-grid">
+                      <label
+                        >2. Code affiché par l'application
+                        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required />
+                      </label>
+                    </div>
+                    <div class="form-actions">
+                      <button type="submit" class="btn primary">Confirmer</button>
+                      <button type="button" class="btn" id="da-annuler">Annuler</button>
+                    </div>
+                  </div>
+                </div>
+              </form>
+
+              <div id="da-codes" class="da-codes" hidden>
+                <p>
+                  <strong>Tes 10 codes de secours.</strong> Chacun remplace une fois le code du téléphone, s'il est perdu ou cassé. Garde-les ailleurs que sur
+                  ce téléphone : <strong>ils ne seront plus jamais affichés</strong>.
+                </p>
+                <pre id="da-liste-codes"></pre>
+                <div class="form-actions">
+                  <button type="button" class="btn" id="da-copier">Copier</button>
+                  <button type="button" class="btn" id="da-telecharger">Télécharger</button>
+                  <button type="button" class="btn primary" id="da-codes-ok">Je les ai conservés</button>
+                </div>
+              </div>
+
+              <form id="form-da-gerer" hidden>
+                <div class="form-grid">
+                  <label
+                    >Mot de passe actuel
+                    <input name="actuel" type="password" required autocomplete="current-password" />
+                  </label>
+                  <label
+                    >Code de l'application (ou de secours)
+                    <input name="code" autocomplete="one-time-code" maxlength="24" required />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn" value="codes-secours">Nouveaux codes de secours</button>
+                  <button type="submit" class="btn danger" value="totp/desactiver">Désactiver</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel" id="panel-passkeys">
+              <h2>Clés d'accès (passkeys) <span class="compteur" id="pk-nombre" hidden></span></h2>
+              <p class="aide">
+                Connecte-toi avec l'empreinte, le visage ou le code PIN de ton appareil, sans mot de passe ni code. Une clé d'accès ne fonctionne qu'à l'adresse
+                de ce portail&nbsp;: une fausse page de connexion ne peut pas te la voler.
+              </p>
+              <p class="aide" id="pk-sans-da" hidden>
+                ⚠️ La connexion par mot de passe seul reste possible sur ton compte : active aussi la double authentification ci-dessus pour la fermer.
+              </p>
+              <table id="table-passkeys" hidden>
+                <thead>
+                  <tr>
+                    <th>Nom</th>
+                    <th>Ajoutée le</th>
+                    <th>Dernière connexion</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+              <p class="aide" id="pk-indisponible" hidden>
+                Ce navigateur ne peut pas créer de clé d'accès à cette adresse (il faut une adresse en https et un navigateur récent).
+              </p>
+              <form id="form-passkey" class="sous-form">
+                <div class="form-grid">
+                  <label
+                    >Nom de la clé
+                    <input name="nom" maxlength="60" required placeholder="ex : PC du bureau, téléphone" />
+                  </label>
+                  <label
+                    >Mot de passe actuel
+                    <input name="actuel" type="password" required autocomplete="current-password" />
+                  </label>
+                  <label id="pk-code" hidden
+                    >Code de l'application (ou de secours)
+                    <input name="code" autocomplete="one-time-code" maxlength="24" />
+                  </label>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn primary">Ajouter une clé d'accès</button></div>
               </form>
             </section>
             <section class="panel" id="panel-apparence">
@@ -1816,6 +1931,7 @@
                     <th>Nom</th>
                     <th>Rôle</th>
                     <th>État</th>
+                    <th>Protection</th>
                     <th>Dernière connexion</th>
                     <th>Actions</th>
                   </tr>
@@ -1992,6 +2108,9 @@
 
     <div id="toast"></div>
     <script src="app.js"></script>
+    <script src="vendor/qrcode/qrcode.js"></script>
+    <script src="passkey.js"></script>
+    <script src="securite-compte.js"></script>
     <script src="shared-ui.js"></script>
     <script src="source-ui.js"></script>
     <script src="carpimko.js"></script>

@@ -25,6 +25,7 @@ import { nomCabinet, initialesCabinet } from './src/marque.js';
 import { journalDe, aEuUnRunDepuis, suivis } from './src/suivi.js';
 import { envoyerWebhook } from './src/webhook.js';
 import { installerUtilisateurs } from './src/routes/utilisateurs.js';
+import { installerSecuriteCompte } from './src/routes/securite-compte.js';
 import { installerAcces } from './src/routes/acces.js';
 import { installerCabinets } from './src/routes/cabinets.js';
 import { installerClients } from './src/routes/clients.js';
@@ -131,7 +132,7 @@ app.get('/favicon.svg', (req, res) => {
 });
 
 // --- Assets accessibles SANS connexion (page de login) ---
-for (const f of ['login.html', 'login.js', 'style.css', 'favicon.ico']) {
+for (const f of ['login.html', 'login.js', 'passkey.js', 'style.css', 'favicon.ico']) {
   app.get('/' + f, (req, res) =>
     res.sendFile(resolve(PUBLIC_DIR, f), (e) => {
       if (e) res.status(404).end();
@@ -183,6 +184,7 @@ app.use(express.static(PUBLIC_DIR));
 // sont derrière la porte d'authentification ci-dessus. L'état partagé des récupérations
 // (en cours, avancement, arrêts) est dans src/suivi.js.
 installerUtilisateurs(app);
+installerSecuriteCompte(app);
 installerAcces(app);
 installerCabinets(app);
 installerClients(app);

@@ -1,8 +1,21 @@
 // Authentification des collaborateurs du cabinet (multi-utilisateurs).
 // Mots de passe haches (scrypt), sessions par cookie httpOnly stockees en base.
 import crypto from 'node:crypto';
-import { getUserByEmail, touchUserLogin, createSession, getSessionUser, deleteSession, getSetting, setSetting, bannissementIp } from './db.js';
+import {
+  getUserByEmail,
+  getUserById,
+  touchUserLogin,
+  createSession,
+  getSessionUser,
+  deleteSession,
+  getSetting,
+  setSetting,
+  bannissementIp,
+  doubleAuth,
+} from './db.js';
 import * as oauthDb from './oauth-db.js';
+import { emettreTicket, lireTicket, consommerTicket } from './jetons.js';
+import { defiDe, verifierConnexion } from './webauthn.js';
 
 // ---- Clés API (une par logiciel connecté) ----
 // Les clés sont gérées dans « Logiciels connectés » (src/oauth-db.js, table cles_api) :
@@ -90,8 +103,10 @@ function clearCookie(req, res) {
   res.append('Set-Cookie', parts.join('; '));
 }
 
+/** Jeton de la session en cours (cookie), ou chaîne vide. */
+export const jetonSession = (req) => parseCookies(req)[COOKIE] || '';
 export function currentUser(req) {
-  const token = parseCookies(req)[COOKIE];
+  const token = jetonSession(req);
   return token ? getSessionUser(token) : null;
 }
 
@@ -125,50 +140,168 @@ const LOGIN_FENETRE = 15 * 60 * 1000; // fenetre de 15 min
 const throttleIp = creerThrottle({ max: 10, fenetreMs: LOGIN_FENETRE });
 const throttleCompte = creerThrottle({ max: 5, fenetreMs: LOGIN_FENETRE });
 
-// Verification d'identifiants collaborateur AVEC anti-brute-force, mutualisee entre la
-// connexion au portail (/api/auth/login) et la page de consentement OAuth
-// (/oauth/authorize). Les deux verifient le meme mot de passe : sans ce point d'entree
-// unique, la page OAuth court-circuitait entierement le throttle + le bannissement
-// (elle est publique et un client_id s'obtient librement via /oauth/register).
+// Codes de double authentification : compteurs PROPRES au compte, que le bon mot de passe ne
+// remet pas a zero. Sinon quelqu'un qui connait le mot de passe pourrait essayer des codes
+// sans fin en se reconnectant entre deux essais. Le plafond par jour vise l'attaque lente
+// depuis beaucoup d'adresses.
+const throttleCode = creerThrottle({ max: 5, fenetreMs: LOGIN_FENETRE });
+const throttleCodeJour = creerThrottle({ max: 20, fenetreMs: 24 * 60 * 60 * 1000 });
+const ipDe = (req) => req.ip || req.socket?.remoteAddress || 'inconnu';
+
+function noterEchec(req, motif) {
+  throttleIp.echec(ipDe(req));
+  bannissementIp.echec(req, 2, motif); // alimente le bannissement escaladé
+}
+function noterReussite(req) {
+  throttleIp.reussite(ipDe(req)); // succes : on remet les compteurs a zero
+  bannissementIp.reussite(req);
+}
+
+// Verification du MOT DE PASSE seul, avec anti-brute-force. Ne suffit pas a ouvrir un acces :
+// pour une connexion, passer par verifierIdentifiants (double authentification).
 //
 // Renvoie { bloque } si l'IP ou le compte a depasse le seuil (message identique dans les
 // deux cas : ne revele pas l'existence de l'e-mail), { user: null } sur identifiants
-// invalides (compteurs incrementes), ou { user } sur succes (compteurs remis a zero).
-export function verifierIdentifiants(req, email, pwd) {
-  const ip = req.ip || req.socket?.remoteAddress || 'inconnu';
-  if (throttleIp.bloque(ip) || throttleCompte.bloque(email)) return { bloque: true };
+// invalides (compteurs incrementes), ou { user } sur succes.
+export function verifierMotDePasse(req, email, pwd) {
+  if (throttleIp.bloque(ipDe(req)) || throttleCompte.bloque(email)) return { bloque: true };
   const u = getUserByEmail(email);
   if (!u || !u.actif || !verifyPassword(String(pwd), u.password_hash)) {
-    throttleIp.echec(ip);
     throttleCompte.echec(email);
-    bannissementIp.echec(req, 2, 'connexion échouée'); // alimente le bannissement escaladé
+    noterEchec(req, 'connexion échouée');
     return { user: null };
   }
-  throttleIp.reussite(ip); // succes : on remet les compteurs a zero
   throttleCompte.reussite(email);
-  bannissementIp.reussite(req);
+  // Double authentification active : l'IP n'est blanchie qu'apres le code.
+  if (!doubleAuth.totpActif(u.id)) noterReussite(req);
   return { user: u };
 }
 
+/** Code a 6 chiffres ou code de secours d'un collaborateur, avec anti-brute-force. */
+export function verifierCode(req, userId, code) {
+  if (throttleIp.bloque(ipDe(req)) || throttleCode.bloque(userId) || throttleCodeJour.bloque(userId)) return { bloque: true };
+  if (!doubleAuth.utiliserCode(userId, code)) {
+    throttleCode.echec(userId);
+    throttleCodeJour.echec(userId);
+    noterEchec(req, 'code de double authentification refusé');
+    return { ok: false };
+  }
+  throttleCode.reussite(userId);
+  noterReussite(req);
+  return { ok: true };
+}
+
+// Connexion, mutualisee entre le portail (/api/auth/login) et la page de consentement OAuth
+// (/oauth/authorize). Les deux ouvrent un acces complet : sans ce point d'entree unique, la
+// page OAuth court-circuitait entierement le throttle + le bannissement (elle est publique et
+// un client_id s'obtient librement via /oauth/register), et contournerait aujourd'hui la
+// double authentification.
+//
+// Etape 1 : { bloque }, { user: null } ou { user } comme verifierMotDePasse. Si le compte a la
+// double authentification : { user: null, codeRequis: true, ticket }. `user` reste null expres :
+// un appelant qui oublierait cette etape refuse la connexion au lieu de l'ouvrir.
+const TICKET_CODE = 'code';
+const DUREE_ETAPE = 5 * 60 * 1000;
+// Un ticket ne survit pas a un changement de mot de passe.
+const empreinteMdp = (u) => sha256(u.password_hash).slice(0, 16);
+export function verifierIdentifiants(req, email, pwd) {
+  const r = verifierMotDePasse(req, email, pwd);
+  if (!r.user || !doubleAuth.totpActif(r.user.id)) return r;
+  return { user: null, codeRequis: true, ticket: emettreTicket(TICKET_CODE, { id: r.user.id, mdp: empreinteMdp(r.user) }, DUREE_ETAPE) };
+}
+// Etape 2 : { bloque }, { expire } (recommencer au mot de passe), { user: null } ou { user }.
+export function verifierDeuxiemeEtape(req, ticket, code) {
+  const t = lireTicket(TICKET_CODE, ticket);
+  const u = t && getUserByEmail(getUserById(t.id)?.email);
+  if (!u || !u.actif || empreinteMdp(u) !== t.mdp) return { expire: true };
+  const r = verifierCode(req, u.id, code);
+  if (r.bloque) return r;
+  if (!r.ok) return { user: null };
+  consommerTicket(ticket);
+  return { user: u };
+}
+
+// ---- Clés d'accès (passkeys) ----
+// Une clé d'accès remplace le mot de passe ET le code : elle réunit déjà deux facteurs
+// (l'appareil, et l'empreinte / le visage / le code PIN qu'il a vérifié).
+// Adresse du portail vue par le navigateur (en-tête Host, transmis tel quel par Caddy ; la
+// protection anti-CSRF s'y fie déjà). La falsifier ne sert à rien : l'appareil signe
+// lui-même l'adresse de la page où il se trouve.
+export function adressePortail(req) {
+  const hote = String(req.get('host') || '');
+  return { hote, rpId: hote.replace(/:\d+$/, '') };
+}
+const DEFI_CONNEXION = 'passkey-connexion';
+/** Options à donner au navigateur ; aucune liste de clés : rien n'est révélé sur les comptes. */
+export function optionsConnexionPasskey(req) {
+  const defi = emettreTicket(DEFI_CONNEXION, {}, DUREE_ETAPE);
+  return { challenge: Buffer.from(defi).toString('base64url'), rpId: adressePortail(req).rpId, userVerification: 'required', timeout: DUREE_ETAPE };
+}
+/** { bloque }, { user: null } ou { user }. */
+export function verifierPasskey(req, reponse) {
+  if (throttleIp.bloque(ipDe(req))) return { bloque: true };
+  try {
+    const { hote, rpId } = adressePortail(req);
+    const defi = defiDe(reponse);
+    if (!lireTicket(DEFI_CONNEXION, defi)) throw new Error('défi expiré ou déjà utilisé');
+    const cle = doubleAuth.trouverPasskey(reponse?.id);
+    if (!cle || cle.adresse !== rpId) throw new Error('clé inconnue');
+    const { compteur } = verifierConnexion(reponse, cle, { defi, hote, rpId });
+    const u = getUserById(cle.user_id);
+    if (!u?.actif) throw new Error('compte désactivé');
+    consommerTicket(defi);
+    doubleAuth.noterPasskey(cle.id, compteur);
+    noterReussite(req);
+    return { user: u };
+  } catch (e) {
+    // Raison au journal du serveur seulement : la réponse ne dit pas ce qui a échoué. Pas de
+    // compteur ni de bannissement : une signature ne se devine pas, et une clé supprimée du
+    // portail mais restée sur un téléphone bloquerait l'adresse IP de tout le cabinet.
+    console.warn(`  [connexion] clé d'accès refusée : ${e.message}`);
+    return { user: null };
+  }
+}
+
+const TROP = 'Trop de tentatives. Réessaie dans 15 minutes.';
 export function installAuthRoutes(app) {
+  const ouvrirSession = (req, res, u) => {
+    const token = crypto.randomBytes(32).toString('hex');
+    createSession(token, u.id, new Date(Date.now() + SESSION_MS).toISOString());
+    touchUserLogin(u.id);
+    setCookie(req, res, token, SESSION_MS);
+    res.json({ user: { id: u.id, email: u.email, nom: u.nom, role: u.role } });
+  };
+
   app.post('/api/auth/login', (req, res) => {
     const email = String(req.body?.email || '')
       .trim()
       .toLowerCase();
     const r = verifierIdentifiants(req, email, String(req.body?.password || ''));
     // Meme message pour IP et compte bloques : ne revele pas si l'e-mail existe.
-    if (r.bloque) return res.status(429).json({ error: 'Trop de tentatives. Réessaie dans 15 minutes.' });
+    if (r.bloque) return res.status(429).json({ error: TROP });
+    if (r.codeRequis) return res.status(401).json({ error: 'Code de double authentification requis.', code_requis: true, ticket: r.ticket });
     if (!r.user) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' });
-    const u = r.user;
-    const token = crypto.randomBytes(32).toString('hex');
-    createSession(token, u.id, new Date(Date.now() + SESSION_MS).toISOString());
-    touchUserLogin(u.id);
-    setCookie(req, res, token, SESSION_MS);
-    res.json({ user: { id: u.id, email: u.email, nom: u.nom, role: u.role } });
+    ouvrirSession(req, res, r.user);
+  });
+
+  app.post('/api/auth/code', (req, res) => {
+    const r = verifierDeuxiemeEtape(req, req.body?.ticket, req.body?.code);
+    if (r.bloque) return res.status(429).json({ error: TROP });
+    if (r.expire) return res.status(401).json({ error: 'Délai dépassé : saisis à nouveau ton mot de passe.', expire: true });
+    if (!r.user) return res.status(401).json({ error: 'Code incorrect ou déjà utilisé : attends le suivant.' });
+    ouvrirSession(req, res, r.user);
+  });
+
+  app.post('/api/auth/passkey/options', (req, res) => res.json(optionsConnexionPasskey(req)));
+  app.post('/api/auth/passkey', (req, res) => {
+    const r = verifierPasskey(req, req.body);
+    if (r.bloque) return res.status(429).json({ error: TROP });
+    if (!r.user) return res.status(401).json({ error: 'Clé d’accès refusée. Utilise ton mot de passe.' });
+    ouvrirSession(req, res, r.user);
   });
 
   app.post('/api/auth/logout', (req, res) => {
-    const token = parseCookies(req)[COOKIE];
+    const token = jetonSession(req);
     if (token) deleteSession(token);
     clearCookie(req, res);
     res.json({ ok: true });

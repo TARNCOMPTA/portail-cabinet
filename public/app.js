@@ -2344,7 +2344,11 @@ $('#form-moncompte').addEventListener('submit', async (e) => {
   try {
     await api('/api/me/password', {
       method: 'POST',
-      body: JSON.stringify({ actuel: e.target.actuel.value, nouveau: e.target.nouveau.value }),
+      body: JSON.stringify({
+        actuel: e.target.actuel.value,
+        nouveau: e.target.nouveau.value,
+        garder_passkeys: !e.target.supprimer_passkeys.checked,
+      }),
     });
     e.target.reset();
     toast('Mot de passe changé. Reconnecte-toi.', 'ok');
@@ -2362,11 +2366,17 @@ async function chargerUsers() {
     tr.innerHTML = `<td>${esc(u.email)}</td><td>${esc(u.nom || '—')}</td>
       <td>${u.role === 'admin' ? 'Admin' : 'Membre'}</td>
       <td>${u.actif ? 'Actif' : 'Désactivé'}</td>
+      <td>${u.double_auth ? 'Double auth.' : 'Mot de passe seul'}${u.nb_passkeys ? ` + ${u.nb_passkeys} clé${u.nb_passkeys > 1 ? 's' : ''} d'accès` : ''}</td>
       <td>${u.last_login ? new Date(u.last_login + 'Z').toLocaleString('fr-FR') : '—'}</td>
       <td><div class="row-actions">
         <button class="btn small" data-uact="pwd" data-id="${u.id}">Mot de passe</button>
         <button class="btn small" data-uact="role" data-id="${u.id}" data-role="${u.role}">${u.role === 'admin' ? '→ Membre' : '→ Admin'}</button>
         <button class="btn small" data-uact="actif" data-id="${u.id}" data-actif="${u.actif}">${u.actif ? 'Désactiver' : 'Activer'}</button>
+        ${
+          (u.double_auth || u.nb_passkeys) && u.id !== moi?.id
+            ? `<button class="btn small" data-uact="2fa" data-id="${u.id}" title="Téléphone perdu ou remplacé">Réinit. double auth.</button>`
+            : ''
+        }
         <button class="btn small danger" data-uact="del" data-id="${u.id}">Suppr.</button>
       </div></td>`;
     tbody.appendChild(tr);
@@ -2381,7 +2391,7 @@ if (tableUsers)
     const act = btn.dataset.uact;
     try {
       if (act === 'pwd') {
-        const np = prompt('Nouveau mot de passe (8 caractères min.) :');
+        const np = prompt("Nouveau mot de passe (8 caractères min.). Les clés d'accès de ce compte seront supprimées :");
         if (!np) return;
         await api(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify({ password: np }) });
         toast('Mot de passe réinitialisé.', 'ok');
@@ -2390,6 +2400,11 @@ if (tableUsers)
         chargerUsers();
       } else if (act === 'actif') {
         await api(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify({ actif: btn.dataset.actif !== 'true' }) });
+        chargerUsers();
+      } else if (act === '2fa') {
+        if (!confirm("Retirer la double authentification et les clés d'accès de ce collaborateur ? Il se reconnectera avec son seul mot de passe.")) return;
+        await api(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify({ reinitialiser_double_auth: true }) });
+        toast('Double authentification réinitialisée.', 'ok');
         chargerUsers();
       } else if (act === 'del') {
         if (!confirm('Supprimer ce collaborateur ?')) return;

@@ -2,7 +2,7 @@
 //   node changer-mdp.js <email> <nouveau_mot_de_passe>
 // Astuce shell : entoure le mot de passe de guillemets SIMPLES 'monMdp' pour eviter
 // que le terminal n'interprete $ & ! etc.
-import { getUserByEmail, updateUserPassword, deleteUserSessions } from './src/db.js';
+import { getUserByEmail, updateUserPassword, deleteUserSessions, doubleAuth } from './src/db.js';
 import { hashPassword } from './src/auth.js';
 
 const [, , email, pwd] = process.argv;
@@ -21,5 +21,7 @@ if (!u) {
 }
 updateUserPassword(u.id, hashPassword(pwd));
 deleteUserSessions(u.id);
-console.log(`Mot de passe change pour ${u.email}. (sessions existantes deconnectees)`);
+const cles = doubleAuth.supprimerPasskeys(u.id); // elles ouvriraient encore le compte
+console.log(`Mot de passe change pour ${u.email}. (sessions existantes deconnectees${cles ? `, ${cles} cle(s) d'acces supprimee(s)` : ''})`);
+if (doubleAuth.totpActif(u.id)) console.log('La double authentification reste active. Pour la retirer : node reinitialiser-2fa.js <email>');
 process.exit(0);

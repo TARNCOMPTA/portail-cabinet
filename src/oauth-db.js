@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import { hacherJeton, hacherColonne, effacerTraces } from './jetons.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '..', 'data');
@@ -51,13 +52,24 @@ db.exec(`
 // balayaient toute la table : refresh_token n'est pas la cle primaire.
 db.exec('CREATE INDEX IF NOT EXISTS idx_tokens_refresh ON tokens(refresh_token);');
 
+// Jetons, codes d'autorisation et liens de telechargement ne sont enregistres que HACHES
+// (src/jetons.js) : le clair n'existe que chez leur porteur. Migration des jetons en clair
+// d'avant la 1.13.49 : haches sur place, les connecteurs en service continuent de marcher.
+// Codes (5 min) et liens (10 min) en clair : simplement supprimes.
+{
+  let n = hacherColonne(db, 'tokens', 'access_token') + hacherColonne(db, 'tokens', 'refresh_token');
+  n += Number(db.prepare("DELETE FROM codes WHERE code NOT LIKE 'sha256:%'").run().changes);
+  n += Number(db.prepare("DELETE FROM download_tokens WHERE token NOT LIKE 'sha256:%'").run().changes);
+  if (n) effacerTraces(db);
+}
+
 const rnd = (n = 32) => crypto.randomBytes(n).toString('base64url');
 
 // ---- Clients --------------------------------------------------------------
 // Le client_secret est stocké HACHÉ (« sha256:<hex> ») : le clair n'est visible
 // qu'à la création/régénération. Les anciens secrets en clair sont migrés au
 // démarrage (hachés sur place) et restent valides.
-const hashSecret = (s) => 'sha256:' + crypto.createHash('sha256').update(s).digest('hex');
+const hashSecret = hacherJeton;
 for (const row of db.prepare("SELECT client_id, client_secret FROM clients WHERE client_secret IS NOT NULL AND client_secret NOT LIKE 'sha256:%'").all()) {
   db.prepare('UPDATE clients SET client_secret = ? WHERE client_id = ?').run(hashSecret(row.client_secret), row.client_id);
 }
@@ -233,12 +245,12 @@ export function saveCode(o) {
   db.prepare(
     `INSERT INTO codes (code, client_id, redirect_uri, code_challenge, scope, user_id, resource, expires_at)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(o.code, o.client_id, o.redirect_uri, o.code_challenge, o.scope, o.user_id, o.resource, o.expires_at);
+  ).run(hacherJeton(o.code), o.client_id, o.redirect_uri, o.code_challenge, o.scope, o.user_id, o.resource, o.expires_at);
 }
 export function takeCode(code) {
   // recupere puis supprime (usage unique)
-  const r = db.prepare('SELECT * FROM codes WHERE code = ?').get(code);
-  if (r) db.prepare('DELETE FROM codes WHERE code = ?').run(code);
+  const r = db.prepare('SELECT * FROM codes WHERE code = ?').get(hacherJeton(code));
+  if (r) db.prepare('DELETE FROM codes WHERE code = ?').run(r.code);
   return r || null;
 }
 
@@ -247,13 +259,13 @@ export function saveToken(o) {
   db.prepare(
     `INSERT INTO tokens (access_token, refresh_token, client_id, user_id, scope, expires_at)
               VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(o.access_token, o.refresh_token, o.client_id, o.user_id, o.scope, o.expires_at);
+  ).run(hacherJeton(o.access_token), hacherJeton(o.refresh_token), o.client_id, o.user_id, o.scope, o.expires_at);
 }
 export function getByAccess(token) {
-  return db.prepare('SELECT * FROM tokens WHERE access_token = ?').get(token) || null;
+  return db.prepare('SELECT * FROM tokens WHERE access_token = ?').get(hacherJeton(token)) || null;
 }
 export function getByRefresh(token) {
-  return db.prepare('SELECT * FROM tokens WHERE refresh_token = ?').get(token) || null;
+  return db.prepare('SELECT * FROM tokens WHERE refresh_token = ?').get(hacherJeton(token)) || null;
 }
 /** Coupe tous les connecteurs d'un collaborateur (mot de passe changé, compte désactivé…). */
 export function revoquerJetonsUtilisateur(userId) {
@@ -261,17 +273,17 @@ export function revoquerJetonsUtilisateur(userId) {
   db.prepare('DELETE FROM codes WHERE user_id = ?').run(Number(userId));
 }
 export function deleteByRefresh(token) {
-  db.prepare('DELETE FROM tokens WHERE refresh_token = ?').run(token);
+  db.prepare('DELETE FROM tokens WHERE refresh_token = ?').run(hacherJeton(token));
 }
 
 // ---- Jetons de telechargement (lien direct, usage unique) -----------------
 export function saveDl(o) {
-  db.prepare('INSERT INTO download_tokens (token, path, filename, expires_at) VALUES (?, ?, ?, ?)').run(o.token, o.path, o.filename, o.expires_at);
+  db.prepare('INSERT INTO download_tokens (token, path, filename, expires_at) VALUES (?, ?, ?, ?)').run(hacherJeton(o.token), o.path, o.filename, o.expires_at);
 }
 export function takeDl(token) {
   // recupere puis supprime (usage unique)
-  const r = db.prepare('SELECT * FROM download_tokens WHERE token = ?').get(token);
-  if (r) db.prepare('DELETE FROM download_tokens WHERE token = ?').run(token);
+  const r = db.prepare('SELECT * FROM download_tokens WHERE token = ?').get(hacherJeton(token));
+  if (r) db.prepare('DELETE FROM download_tokens WHERE token = ?').run(r.token);
   return r || null;
 }
 
