@@ -165,14 +165,14 @@
         <td class="num">${lienDocs(c, `data-u-docs="${c.id}"`)}</td>
         <td>${celluleEtat(c)}</td>
         <td><div class="row-actions">
-          <button type="button" class="btn small primary" data-u-scrape="${c.id}"${c.cabinet_id ? '' : ' disabled title="Rattache d\'abord ce client à un compte (Modifier)"'}>Récupérer</button>
+          ${boutonRecuperer(c, `data-u-scrape="${c.id}"${c.cabinet_id ? '' : ' disabled title="Rattache d\'abord ce client à un compte (Modifier)"'}`)}
           ${menuLigne(
             `u-${c.id}`,
             c.nom,
             `<button type="button" data-u-docs="${c.id}">Voir les documents</button>
             <button type="button" data-u-syncun="${c.id}" title="Met à jour le nom et le rattachement, pas les documents">Actualiser la fiche depuis l'URSSAF</button>
             <button type="button" data-u-edit="${c.id}">Modifier</button>
-            <button type="button" class="danger" data-u-del="${c.id}">Supprimer</button>`,
+            <button type="button" data-u-del="${c.id}">Retirer</button>`,
           )}
         </div></td>
       </tr>`,
@@ -253,7 +253,7 @@
     const a = e.target.closest('[data-u-docs]');
     if (a) {
       e.preventDefault();
-      return voirDocs(Number(a.dataset.uDocs));
+      return ouvrirFicheDe('urssaf', Number(a.dataset.uDocs));
     }
     // Synchronisation d'UNE fiche depuis le portefeuille URSSAF (pas les documents).
     const sy = e.target.closest('button[data-u-syncun]');
@@ -289,15 +289,14 @@
       const c = clients.find((x) => x.id === Number(btn.dataset.uDel));
       if (
         !(await confirmer(
-          `Supprimer ${c?.nom} de l'URSSAF ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
-          'Supprimer',
-          { danger: true },
+          `Retirer ${c?.nom} de l'URSSAF ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
+          'Retirer',
         ))
       )
         return;
       try {
         await api(`/api/urssaf/clients/${btn.dataset.uDel}`, { method: 'DELETE' });
-        toast('Client supprimé. Il reste dans « Clients retirés ».', 'ok');
+        toast('Client retiré. Il reste dans « Clients retirés ».', 'ok');
         chargerClients();
         chargerListeNoire('/api/urssaf', 'u');
       } catch (err) {
@@ -354,25 +353,6 @@
       toast(err.message, 'err');
     }
   });
-
-  async function voirDocs(id) {
-    const c = clients.find((x) => x.id === id);
-    try {
-      const docs = await api(`/api/urssaf/clients/${id}/documents`);
-      $('#docs-titre').textContent = `Documents URSSAF de ${c?.nom || ''}`;
-      $('#docs-liste').innerHTML = docs.length
-        ? docs
-            .map(
-              (d) => `<li><span class="lib">${esc(d.libelle || d.fichier.split(/[\\/]/).pop())}</span>
-            <a class="btn small" href="/api/urssaf/documents/${d.id}/file" target="_blank" rel="noopener">Ouvrir</a></li>`,
-            )
-            .join('')
-        : '<li class="aide">Aucun document récupéré.</li>';
-      $('#dialog-docs').showModal();
-    } catch (err) {
-      toast(err.message, 'err');
-    }
-  }
 
   // ---- Import ----
   function parseImport(texte) {

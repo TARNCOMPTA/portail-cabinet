@@ -13,6 +13,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 | 06-suivi-partout | Téléphone, suivi d'une récupération depuis toutes les pages, critique indépendante (points 1 à 4) | 86 | 88 | 83 | 89 | 98 | **88.8** | auteur | gardée |
 | 07-outils-communs | Mêmes outils sur toutes les pages d'organismes : tri, choix des documents, ajout et import, notifications | 87 | 90 | 85 | 89 | 98 | **89.8** | auteur | gardée |
 | 08-telephone | Listes, planification et collaborateurs sur téléphone ; icônes inutilisées retirées | 88 | 91 | 85 | 89 | 98 | **90.2** | auteur | gardée |
+| 09-calme | Seconde critique : identifiants pour distinguer les lignes, motifs d'échec courts, listes à traiter et clients filtrables, fiche unique, couleur réservée aux anomalies, filtres repliés au téléphone | 89 | 93 | 86 | 90 | 97 | **91** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
@@ -21,4 +22,6 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 
 ## Reste à faire
 
-- Seconde critique indépendante à traiter
+- Petites cibles sur ordinateur
+- Temps d'affichage mobile
+- Finitions

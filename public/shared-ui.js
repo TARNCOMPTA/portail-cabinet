@@ -41,10 +41,26 @@ function statut(etat) {
   const e = ETATS[etat];
   return `<span class="statut ${e.classe}"><i class="${e.icone}" aria-hidden="true"></i>${e.nom}</span>`;
 }
+// La raison d'un échec en trois mots, pour les listes : assez pour savoir quoi faire. Le message
+// complet du robot reste au survol et dans la fiche du client. Rien de reconnu : le message tel quel.
+const MOTIFS = [
+  [/habilitation/i, 'Habilitation manquante'],
+  [/aucun r[ée]sultat|dossier.*introuvable/i, 'Dossier introuvable sur le site'],
+  [/code de sécurité|double authentification/i, 'Code de sécurité non reçu'],
+  [/session.*(expir|introuvable)|captcha/i, 'Session expirée'],
+  [/compte.*bloqué/i, 'Compte bloqué par la caisse'],
+  [/non configuré?/i, 'Compte non configuré'],
+  [/indisponible|erreur technique|maintenance|HTTP 5\d\d/i, 'Site indisponible'],
+  [/timeout|exceeded|délai|\b\d+ ?s\b/i, 'Pas de réponse du site'],
+  [/net::|ECONN|ENOTFOUND|fetch failed/i, 'Connexion au site perdue'],
+  [/t[ée]l[ée]chargement|non-PDF/i, 'Téléchargement impossible'],
+];
+const motifCourt = (message) => MOTIFS.find(([forme]) => forme.test(message))?.[1] || message;
 // Cellule « Dernière récupération » : état, date, et la raison quand il y a un problème.
-function celluleEtat(c) {
+function celluleEtat(c, { complet = false } = {}) {
   const etat = etatClient(c);
-  const motif = etat === 'echec' && c.dernier_message ? `<span class="motif" title="${esc(c.dernier_message)}">${esc(c.dernier_message)}</span>` : '';
+  const message = etat === 'echec' && c.dernier_message;
+  const motif = message ? `<span class="motif" title="${esc(message)}">${esc(complet ? message : motifCourt(message))}</span>` : '';
   return `<div class="etat-client">${statut(etat)}${c.dernier_run ? `<span class="date" title="${fmtDate(c.dernier_run)}">${fmtJour(c.dernier_run)}</span>` : ''}${motif}</div>`;
 }
 
@@ -104,7 +120,13 @@ document.addEventListener('click', (e) => {
 // Le bouton principal d'un client, le même partout : corriger si le mot de passe est refusé.
 function boutonClient(source, c) {
   const [action, nom] = etatClient(c) === 'bloque' ? ['editer', 'Corriger'] : ['recuperer', etatClient(c) === 'echec' ? 'Réessayer' : 'Récupérer'];
-  return `<button type="button" class="btn small primary" data-pf="${action}:${source}:${c.id}" aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
+  return `<button type="button" class="btn small${etatClient(c) === 'succes' ? '' : ' primary'}" data-pf="${action}:${source}:${c.id}" aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
+}
+// Le même, dans la liste d'un organisme. La couleur est réservée aux clients qui attendent quelque chose.
+function boutonRecuperer(c, attributs) {
+  const etat = etatClient(c);
+  const nom = etat === 'echec' ? 'Réessayer' : 'Récupérer';
+  return `<button type="button" class="btn small${etat === 'succes' ? '' : ' primary'}" ${attributs} aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
 }
 
 // ---- Rendu -----------------------------------------------------------------------
@@ -128,8 +150,8 @@ function triable(table, rendre) {
   choix.className = 'choix-tri';
   choix.setAttribute('aria-label', 'Trier par');
   choix.innerHTML = ths.map((th) => `<option value="${th.dataset.sort}">Tri : ${esc(th.textContent.trim().toLowerCase())}</option>`).join('');
-  const recherche = table.closest('.panel').querySelector('.toolbar input[type="search"]');
-  recherche.after(choix);
+  const barre = table.closest('.panel').querySelector('.toolbar');
+  (barre.querySelector('.filtres') || barre.querySelector('input[type="search"]')).after(choix);
   const marquer = () => {
     for (const th of ths) {
       if (th.dataset.sort === tri.col) th.setAttribute('aria-sort', tri.dir === 1 ? 'ascending' : 'descending');
@@ -158,6 +180,27 @@ function triable(table, rendre) {
     });
 }
 
+// ---- Filtres sur téléphone -------------------------------------------------------
+// Les listes d'une barre d'outils s'y replient derrière « Filtres », qui dit combien sont actifs.
+document.querySelectorAll('.toolbar').forEach((barre) => {
+  const listes = () => [...barre.querySelectorAll('select:not(.choix-tri)')].filter((s) => !s.nextElementSibling?.classList.contains('segments'));
+  const recherche = barre.querySelector('input[type="search"]');
+  if (!recherche || barre.querySelectorAll('select').length < 2) return;
+  const bouton = document.createElement('button');
+  bouton.type = 'button';
+  bouton.className = 'btn filtres';
+  const maj = () => {
+    const n = listes().filter((s) => s.value).length;
+    bouton.textContent = n ? `Filtres (${n})` : 'Filtres';
+  };
+  bouton.setAttribute('aria-expanded', 'false');
+  bouton.addEventListener('click', () => bouton.setAttribute('aria-expanded', barre.classList.toggle('ouverte')));
+  barre.addEventListener('change', maj);
+  maj();
+  recherche.after(bouton);
+  barre.classList.add('repliable');
+});
+
 // ---- Fenêtres --------------------------------------------------------------------
 // Écrites dans index.html à côté de leur page, mais rattachées au <body> : une page masquée
 // cacherait sa fenêtre, or on corrige aussi un client depuis le tableau de bord ou sa fiche.
@@ -170,6 +213,8 @@ document.addEventListener('click', (e) => {
     document.getElementById(ouvrir.dataset.ouvrir).showModal();
   }
   e.target.closest?.('[data-fermer]')?.closest('dialog').close();
+  const copier = e.target.closest?.('[data-copier-valeur]');
+  if (copier) copierTexte(document.getElementById(copier.dataset.copierValeur).value);
 });
 
 // Remplacent confirm() et prompt(). La première ligne de la question devient le titre ; le bouton

@@ -64,7 +64,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
           ${
             bloque
               ? `<button type="button" class="btn small primary" data-${P}-edit="${c.id}">Corriger</button>`
-              : `<button type="button" class="btn small primary" data-${P}-scrape="${c.id}">Récupérer</button>`
+              : boutonRecuperer(c, `data-${P}-scrape="${c.id}"`)
           }
           ${menuLigne(
             `${P}-${c.id}`,
@@ -163,7 +163,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     const a = e.target.closest(`[data-${P}-docs]`);
     if (a) {
       e.preventDefault();
-      return voirDocs(Number(a.dataset[`${P}Docs`]));
+      return ouvrirFicheDe(source, Number(a.dataset[`${P}Docs`]));
     }
     const btn = e.target.closest(`button[data-${P}-scrape], button[data-${P}-edit], button[data-${P}-del]`);
     if (!btn) return;
@@ -251,25 +251,6 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       toast(err.message, 'err');
     }
   });
-
-  async function voirDocs(id) {
-    const c = clients.find((x) => x.id === id);
-    try {
-      const docs = await api(ep(`/clients/${id}/documents`));
-      $('#docs-titre').textContent = `Documents ${label} de ${c?.nom || ''}`;
-      $('#docs-liste').innerHTML = docs.length
-        ? docs
-            .map(
-              (d) => `<li><span class="lib">${esc(d.libelle || d.fichier.split(/[\\/]/).pop())}</span>
-            <a class="btn small" href="${ep(`/documents/${d.id}/file`)}" target="_blank" rel="noopener">Ouvrir</a></li>`,
-            )
-            .join('')
-        : '<li class="aide">Aucun document récupéré.</li>';
-      $('#dialog-docs').showModal();
-    } catch (err) {
-      toast(err.message, 'err');
-    }
-  }
 
   function parseImport(texte) {
     const lignes = texte

@@ -150,9 +150,9 @@ await etape('Impôts : ajouter, modifier, supprimer, réintégrer', async () => 
   await p.click('#btn-submit');
   await p.locator('#table-clients td.nom', { hasText: 'AAA RENOMMÉ' }).waitFor();
   await menu.click();
-  await p.locator('.menu-actions:popover-open').getByText('Supprimer').click();
-  await vue('question-danger');
-  await question().getByRole('button', { name: 'Supprimer' }).click();
+  await p.locator('.menu-actions:popover-open').getByText('Retirer').click();
+  await vue('question-retirer');
+  await question().getByRole('button', { name: 'Retirer' }).click();
   await bulle(/Clients retirés/);
   await p.click('#imp-onglet-ln');
   await p.locator('#imp-ln-table', { hasText: 'AAA RENOMMÉ' }).waitFor();
@@ -201,8 +201,8 @@ await etape('URSSAF : ajouter, modifier, supprimer', async () => {
   const l = p.locator('#table-urssaf-clients tr', { hasText: 'AAD ESSAI' });
   await l.waitFor();
   await l.locator('.btn.icone').click();
-  await p.locator('.menu-actions:popover-open').getByText('Supprimer').click();
-  await question().getByRole('button', { name: 'Supprimer' }).click();
+  await p.locator('.menu-actions:popover-open').getByText('Retirer').click();
+  await question().getByRole('button', { name: 'Retirer' }).click();
   await bulle(/Clients retirés/);
   await l.waitFor({ state: 'detached' });
 });
@@ -229,21 +229,26 @@ await etape('Clients : fusionner puis séparer', async () => {
   await p.locator('#table-par-client', { hasText: 'AAE FUSION' }).waitFor();
 });
 
-await etape('fenêtre des documents d’un client', async () => {
+await etape('Impôts : documents d’un client dans sa fiche', async () => {
   await aller('impots');
   await p.fill('#clients-recherche', '');
   await p.locator('#table-clients td .lien').first().click();
-  await p.locator('#dialog-docs[open]').waitFor();
-  await p.waitForTimeout(200);
-  await vue('fenetre-documents');
+  await p.locator('#fiche-client[open] #fiche-docs tbody tr').first().waitFor();
+  assert.deepEqual([...new Set((await p.locator('#fiche-docs tbody td:nth-child(2)').allInnerTexts()).map((x) => x.split(' ')[0]))], ['Impôts']);
+  await vue('fiche-impots');
   await p.keyboard.press('Escape');
 });
 
 await etape('Tableau de bord : liste à traiter, corriger, réessayer', async () => {
   await aller('dashboard');
-  const nb = Number(await texte('#dash-traiter-nb'));
+  const segment = (v) => p.locator(`#dash-traiter-filtre + .segments [data-valeur="${v}"]`);
+  const nb = parseInt((await segment('').innerText()).match(/\d+/)[0], 10);
   await p.click('#dash-traiter-plus');
   assert.equal(await lignes('#dash-traiter-table').count(), nb);
+  await segment('echec').click();
+  assert.equal(await p.locator('#dash-traiter-table', { hasText: 'Mot de passe refusé' }).count(), 0);
+  await vue('a-traiter-echecs');
+  await segment('').click();
   await p
     .locator('#dash-traiter-table')
     .getByRole('button', { name: /^Corriger/ })
@@ -280,6 +285,20 @@ await etape('Recherche globale au clavier, fiche client', async () => {
   await p.keyboard.press('Enter');
   await titre(/^Documents/);
   assert.equal(await p.inputValue('#search-docs'), 'avis cfe');
+});
+
+await etape('Clients : filtrer par état, trier', async () => {
+  await aller('par-client');
+  await p.click('#pc-filtre-etat + .segments [data-valeur=echec]');
+  assert.deepEqual([...new Set((await p.locator('#table-par-client .statut').allInnerTexts()).map((x) => x.trim()))], ['En échec']);
+  await p.click('#pc-filtre-etat + .segments [data-valeur=""]');
+  await p.click('#table-par-client th[data-sort=nb_docs] button');
+  const nb = (await p.locator('#table-par-client tbody td.num').allInnerTexts()).map((x) => parseInt(x, 10));
+  assert.deepEqual(
+    nb,
+    [...nb].sort((a, b) => b - a),
+  );
+  await p.click('#table-par-client th[data-sort=nom] button');
 });
 
 await etape('Fiche fusionnée : séparer', async () => {
@@ -475,6 +494,21 @@ await etape('Téléphone : menu, fiche, formulaire', async () => {
   await vueTel('menu-ligne');
   const large = await q.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(large <= 390, `page large de ${large}px`);
+});
+await etape('Téléphone : filtres repliés, tri', async () => {
+  await q.goto(`${BASE}/#impots`);
+  await q.locator('#table-clients tbody tr').first().waitFor();
+  assert.ok(await q.locator('#clients-filtre-cabinet').isHidden());
+  await q.locator('#imp-vue-clients .filtres').tap();
+  await q.selectOption('#clients-filtre-cabinet', { index: 1 });
+  assert.equal(await q.locator('#imp-vue-clients .filtres').innerText(), 'Filtres (1)');
+  await q.selectOption('#imp-vue-clients .choix-tri', 'nb_docs');
+  await vueTel('filtres');
+  const nb = (await q.locator('#table-clients tbody td.num').allInnerTexts()).map((x) => parseInt(x, 10));
+  assert.deepEqual(
+    nb,
+    [...nb].sort((a, b) => b - a),
+  );
 });
 await nav.close();
 console.log(`${ok} étapes réussies, ${ko.length} en échec`);

@@ -299,13 +299,13 @@ function renderClients() {
       <td class="num">${lienDocs(c, `data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}"`)}</td>
       <td>${celluleEtat(c)}</td>
       <td><div class="row-actions">
-        <button type="button" class="btn small primary" data-act="scrape" data-id="${c.id}">Récupérer</button>
+        ${boutonRecuperer(c, `data-act="scrape" data-id="${c.id}"`)}
         ${menuLigne(
           `imp-${c.id}`,
           c.nom,
           `<button type="button" data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}">Voir les documents</button>
           <button type="button" data-act="edit" data-id="${c.id}">Modifier</button>
-          <button type="button" class="danger" data-act="del" data-id="${c.id}">Supprimer</button>`,
+          <button type="button" data-act="del" data-id="${c.id}">Retirer</button>`,
         )}
       </div></td>
     </tr>`,
@@ -446,20 +446,19 @@ $('#table-clients').addEventListener('click', async (e) => {
       rafraichir();
     }, 1500);
   } else if (act === 'docs') {
-    ouvrirDocs(id, btn.dataset.nom);
+    ouvrirFicheDe('impots', id);
   } else if (act === 'edit') {
     remplir(id);
   } else if (act === 'del') {
     const nom = clientsAll.find((c) => c.id === id)?.nom || 'ce client';
     if (
       await confirmer(
-        `Supprimer ${nom} des Impôts ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
-        'Supprimer',
-        { danger: true },
+        `Retirer ${nom} des Impôts ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
+        'Retirer',
       )
     ) {
       await api(`/api/clients/${id}`, { method: 'DELETE' });
-      toast('Client supprimé. Il reste dans « Clients retirés ».', 'ok');
+      toast('Client retiré. Il reste dans « Clients retirés ».', 'ok');
       chargerClients();
       chargerListeNoire('/api', 'imp');
     }
@@ -623,21 +622,6 @@ sonde(suivreEtat, 4000);
 
 // ---- Documents ----
 const dialogDocs = $('#dialog-docs');
-async function ouvrirDocs(id, nom) {
-  const docs = await api(`/api/clients/${id}/documents`);
-  $('#docs-titre').textContent = `Documents Impôts de ${nom}`;
-  const ul = $('#docs-liste');
-  ul.innerHTML = docs.length ? '' : '<li class="vide">Aucun document récupéré.</li>';
-  for (const d of docs) {
-    const li = document.createElement('li');
-    li.innerHTML = `<span><span class="lib">${esc(d.libelle || d.fichier.split(/[\\/]/).pop())}</span> ${badgePaiementCfe(d.paiement)}<br/>
-      <span class="date">${fmtDate(d.recupere_le)}</span></span>
-      <a class="btn small" href="/api/documents/file?path=${encodeURIComponent(d.fichier)}" target="_blank">Ouvrir</a>`;
-    ul.appendChild(li);
-  }
-  dialogDocs.showModal();
-}
-
 // ---- Habilitations (tableau par compte espace pro) ----
 // Reutilise la modale #dialog-docs : liste des tableaux deja telecharges + bouton pour
 // en recuperer un nouveau (ouvre une session captcha cote serveur).
@@ -1179,11 +1163,11 @@ function afficherPageDocs() {
     const docs = tousDocs.filter((d) => contient(norm(`${d.client_nom || ''} ${d._libelle || ''} ${d.source} ${d._annee}`)));
     choix = [
       ...clients.slice(0, 6).map((c) => ({
-        html: `<b>${esc(c.nom)}</b><span>${[...new Set(c.refs.map((r) => r.source))].map(esc).join(', ')}</span>`,
+        html: `<b>${esc(c.nom)}</b><span>${c.refs.map((r) => `${esc(r.source)} ${esc(r.ident)}`).join(', ')}</span>`,
         ouvrir: () => ouvrirFiche(c.key),
       })),
       ...docs.slice(0, 5).map((d) => ({
-        html: `<b>${esc(d._libelle)}</b><span>${esc(d.client_nom || '')}, ${esc(d.source)}</span>`,
+        html: `<b>${esc(d._libelle)}</b><span>${esc(d.client_nom || '')}, ${esc(d.source)}, ${esc(d._date)}</span>`,
         ouvrir: () => open(d._href, '_blank', 'noopener'),
       })),
       {
@@ -1470,10 +1454,10 @@ function regrouperClients() {
     for (const c of PORTEFEUILLE[s.key]?.clients || []) {
       const f = fusionDe.get(`${s.label}:${c.id}`);
       const key = f ? `fusion:${f.id}` : `nom:${norm(c.nom)}`;
-      if (!groups.has(key)) groups.set(key, { nom: f ? f.nom : c.nom, key, fusionId: f ? f.id : null, refs: [], nbDocs: 0 });
+      if (!groups.has(key)) groups.set(key, { nom: f ? f.nom : c.nom, key, fusionId: f ? f.id : null, refs: [], nb_docs: 0 });
       const g = groups.get(key);
       g.refs.push({ source: s.label, cle: s.key, id: c.id, ident: c[s.cleId] || '', nom: c.nom, client: c });
-      g.nbDocs += c.nb_docs || 0;
+      g.nb_docs += c.nb_docs || 0;
     }
   pcClients = [...groups.values()].sort((a, b) => a.nom.localeCompare(b.nom));
   // L'état d'une fiche est celui de son organisme le plus en difficulté.
@@ -1483,10 +1467,23 @@ function regrouperClients() {
   rendreParClient();
 }
 function pcAffiches() {
-  if (!pcFiltre) return pcClients;
   const q = norm(pcFiltre);
-  return pcClients.filter((c) => norm(c.nom).includes(q) || c.refs.some((r) => String(r.ident || '').includes(pcFiltre)));
+  const liste = q ? pcClients.filter((c) => norm(c.nom).includes(q) || c.refs.some((r) => String(r.ident || '').includes(pcFiltre))) : pcClients;
+  const filtre = $('#pc-filtre-etat');
+  majSegments(
+    filtre,
+    liste.map((c) => c.pire.client),
+  );
+  return trierFiches(filtre.value ? liste.filter((c) => etatClient(c.pire.client) === filtre.value) : liste);
 }
+const trierFiches = triable($('#table-par-client'), () => {
+  pcPage = 1;
+  rendreParClient();
+});
+$('#pc-filtre-etat').addEventListener('change', () => {
+  pcPage = 1;
+  rendreParClient();
+});
 function majBoutonFusion() {
   const b = $('#pc-fusionner');
   if (b) {
@@ -1513,7 +1510,7 @@ function rendreParClient() {
       <td class="col-check"><input type="checkbox" class="pc-check" aria-label="Sélectionner ${esc(c.nom)}" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></td>
       <td class="nom"><button type="button" class="lien-ligne" data-pc="${esc(c.key)}">${esc(c.nom)}</button>${c.fusionId ? ' <span class="badge">Fusionné</span>' : ''}</td>
       <td class="refs">${c.refs.map((r) => `<span class="ref">${esc(r.source)} <span class="siret">${esc(r.ident)}</span></span>`).join(' ')}</td>
-      <td class="num">${c.nbDocs}<span class="sur-tel">&nbsp;${c.nbDocs > 1 ? 'documents' : 'document'}</span></td>
+      <td class="num">${c.nb_docs}<span class="sur-tel">&nbsp;${c.nb_docs > 1 ? 'documents' : 'document'}</span></td>
       <td><span class="etat-client">${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? `<span class="date">${esc(c.pire.source)}</span>` : ''}</span></td>
     </tr>`;
       })
@@ -1541,6 +1538,13 @@ function rendreParClient() {
 }
 // Fiche client : ses organismes (état, action) et tous ses documents.
 let ficheOuverte = '';
+let ficheDocs = [];
+let ficheSource = ''; // organisme dont on montre les documents ('' : tous)
+// Depuis la page d'un organisme : la fiche du client, sur les documents de cet organisme.
+function ouvrirFicheDe(source, id) {
+  const fiche = pcClients.find((c) => c.refs.some((r) => r.cle === source && r.id === id));
+  if (fiche) ouvrirFiche(fiche.key, SOURCES.find((s) => s.key === source).label);
+}
 function rendreFiche() {
   const c = pcClients.find((x) => x.key === ficheOuverte);
   if (!c) return;
@@ -1553,7 +1557,7 @@ function rendreFiche() {
         (r) => `<tr>
         <td class="nom">${esc(r.source)}</td>
         <td class="siret">${esc(r.ident)}</td>
-        <td>${celluleEtat(r.client)}</td>
+        <td>${celluleEtat(r.client, { complet: true })}</td>
         <td><div class="row-actions">${boutonClient(r.cle, r.client)}</div></td>
       </tr>`,
       )
@@ -1561,29 +1565,47 @@ function rendreFiche() {
   );
 }
 addEventListener('portefeuille', () => $('#fiche-client').open && rendreFiche());
-async function ouvrirFiche(key) {
+async function ouvrirFiche(key, source = '') {
   const c = pcClients.find((x) => x.key === key);
   if (!c) return;
   ficheOuverte = key;
+  ficheSource = source;
+  ficheDocs = [];
   rendreFiche();
-  const tb = $('#fiche-docs tbody');
-  tb.innerHTML = '';
+  $('#fiche-sources').hidden = true;
   $('#fiche-docs').hidden = true;
   $('#fiche-vide').hidden = false;
   $('#fiche-vide').textContent = 'Chargement…';
   $('#fiche-client').showModal();
   const listes = await Promise.all(
     c.refs.map(async (r) => {
-      const ds = await api(`${PC_ENDPOINTS[r.source]}/${r.id}/documents`).catch(() => []);
+      const ds = await api(`${PC_ENDPOINTS[r.source]}/${r.id}/documents`).catch((err) => {
+        toast(`${r.source} : ${err.message}`, 'err'); // sinon la fiche affirmerait « aucun document »
+        return [];
+      });
       return ds.map((d) => ({ ...d, source: r.source, ident: r.ident, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
     }),
   );
   if (ficheOuverte !== key) return; // une autre fiche a été ouverte entre-temps
-  const docs = listes.flat();
-  docs.sort((a, b) => String(b._cle).slice(0, 10).localeCompare(String(a._cle).slice(0, 10))); // la date affichée
+  ficheDocs = listes.flat().sort((a, b) => String(b._cle).slice(0, 10).localeCompare(String(a._cle).slice(0, 10))); // la date affichée
+  rendreFicheDocs();
+}
+function rendreFicheDocs() {
+  const c = pcClients.find((x) => x.key === ficheOuverte);
+  if (!c) return;
+  const sources = [...new Set(c.refs.map((r) => r.source))];
+  const nb = (s) => ficheDocs.filter((d) => !s || d.source === s).length;
+  $('#fiche-sources').hidden = sources.length < 2;
+  $('#fiche-sources').innerHTML = ['', ...sources]
+    .map(
+      (s) =>
+        `<button type="button" data-fiche-source="${esc(s)}" aria-pressed="${s === ficheSource}">${esc(s || 'Tous')} <span class="compteur">${nb(s)}</span></button>`,
+    )
+    .join('');
   // Deux comptes chez le même organisme : sans leur numéro, leurs documents se confondent.
   const double = (s) => c.refs.filter((r) => r.source === s).length > 1;
-  tb.innerHTML = docs
+  const docs = ficheDocs.filter((d) => !ficheSource || d.source === ficheSource);
+  $('#fiche-docs tbody').innerHTML = docs
     .map(
       (d) => `<tr>
       <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a> ${badgePaiementCfe(d.paiement)}</td>
@@ -1596,6 +1618,13 @@ async function ouvrirFiche(key) {
   $('#fiche-vide').hidden = !!docs.length;
   $('#fiche-vide').textContent = 'Aucun document récupéré pour ce client.';
 }
+$('#fiche-sources').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fiche-source]');
+  if (!b) return;
+  ficheSource = b.dataset.ficheSource;
+  rendreFicheDocs();
+  $(`#fiche-sources [data-fiche-source="${ficheSource}"]`).focus();
+});
 $('#fiche-separer').addEventListener('click', async () => {
   const c = pcClients.find((x) => x.key === ficheOuverte);
   if (!(await confirmer("Séparer à nouveau ces fiches ?\nChaque organisme retrouve sa propre fiche ; aucun document n'est perdu.", 'Séparer'))) return;
@@ -1919,9 +1948,16 @@ function rendreATraiter() {
   const lignes = SOURCES.flatMap((o) =>
     (PORTEFEUILLE[o.key]?.clients || []).filter((c) => ['bloque', 'echec'].includes(etatClient(c))).map((c) => ({ o, c, etat: etatClient(c) })),
   ).sort((a, b) => (a.etat === b.etat ? String(b.c.dernier_run).localeCompare(String(a.c.dernier_run)) : a.etat === 'bloque' ? -1 : 1));
-  const n = lignes.length;
-  const montrees = toutATraiter ? lignes : lignes.slice(0, A_TRAITER);
-  $('#dash-traiter-nb').textContent = n || '';
+  const filtre = $('#dash-traiter-filtre');
+  if (!lignes.some((l) => l.etat === filtre.value)) filtre.value = ''; // le dernier vient d'être réglé
+  majSegments(
+    filtre,
+    lignes.map((l) => l.c),
+  );
+  filtre.nextElementSibling.hidden = !lignes.length;
+  const choisies = filtre.value ? lignes.filter((l) => l.etat === filtre.value) : lignes;
+  const n = choisies.length;
+  const montrees = toutATraiter ? choisies : choisies.slice(0, A_TRAITER);
   $('#dash-traiter-table').hidden = !n;
   $('#dash-traiter-vide').hidden = !!n;
   rendreSiChange(
@@ -1930,7 +1966,7 @@ function rendreATraiter() {
       .map(
         ({ o, c }) => `<tr>
         <td class="nom">${esc(c.nom)}</td>
-        <td>${esc(o.label)}</td>
+        <td>${esc(o.label)} <span class="siret">${esc(c[o.cleId] || '')}</span></td>
         <td>${celluleEtat(c)}</td>
         <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
       </tr>`,
@@ -1943,6 +1979,7 @@ function rendreATraiter() {
   $('#dash-quarantaine').hidden = !enQuarantaine;
   $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine || 0, 'document')} en quarantaine, à vérifier avant classement.`;
 }
+$('#dash-traiter-filtre').addEventListener('change', rendreATraiter);
 $('#dash-traiter-plus').addEventListener('click', () => {
   toutATraiter = !toutATraiter;
   rendreATraiter();
@@ -2338,12 +2375,20 @@ async function chargerMaj() {
     etatMaj = r;
     if ($('#maj-actuelle')) {
       $('#maj-actuelle').value = 'v' + (r.current || '?');
-      $('#maj-derniere').value = r.latest ? 'v' + r.latest : '—';
+      $('#maj-derniere').value = r.latest ? 'v' + r.latest : 'Inconnue';
       $('#maj-notes').value = r.notes || '';
       $('#maj-notes-bloc').hidden = !r.notes;
       $('#maj-installer').hidden = !r.updateAvailable;
     }
-    setEtatMaj(r.erreur ? 'Vérification impossible : ' + r.erreur : r.updateAvailable ? 'Une mise à jour est disponible.' : 'Le portail est à jour.');
+    setEtatMaj(
+      r.erreur
+        ? 'Vérification impossible : ' + r.erreur
+        : r.updateAvailable
+          ? 'Une mise à jour est disponible.'
+          : r.latest
+            ? 'Le portail est à jour.'
+            : 'Aucune version publiée trouvée.',
+    );
     majBadgeVersion();
   } catch (err) {
     setEtatMaj(err.message);
@@ -2400,7 +2445,7 @@ $('#brand-version')?.addEventListener('click', async () => {
   if (etatMaj?.updateAvailable) return installerMaj();
   await chargerMaj();
   if (etatMaj?.updateAvailable) installerMaj();
-  else toast(`Le portail est à jour (v${etatMaj?.current || '?'}).`, 'ok');
+  else toast(etatMaj?.latest ? `Le portail est à jour (v${etatMaj.current}).` : $('#maj-etat').textContent, etatMaj?.latest ? 'ok' : 'err');
 });
 
 // ---- Logiciels connectés : clés API nommées + connecteurs MCP (OAuth) ------
@@ -2509,7 +2554,9 @@ async function chargerAcces() {
   if (r.secret_nouveau) montrerConnecteur({ ...r.secret_nouveau, url_mcp: r.url_mcp });
 
   const tc = $('#table-cles tbody');
-  tc.innerHTML = r.cles.length ? '' : '<tr><td colspan="8" class="vide">Aucune clé.</td></tr>';
+  tc.innerHTML = '';
+  $('#table-cles').hidden = !r.cles.length;
+  $('#cles-vide').hidden = !!r.cles.length;
   for (const k of r.cles) {
     const active = k.etat === 'active';
     const etat = {

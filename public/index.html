@@ -74,7 +74,7 @@
             id="global-search"
             type="search"
             aria-label="Rechercher un client ou un document"
-            placeholder="Client ou document"
+            placeholder="Rechercher partout"
             autocomplete="off"
             role="combobox"
             aria-expanded="false"
@@ -194,7 +194,12 @@
 
           <section class="panel" aria-labelledby="dash-traiter-titre">
             <div class="panel-head">
-              <h2 id="dash-traiter-titre">À traiter <span class="compteur" id="dash-traiter-nb"></span></h2>
+              <h2 id="dash-traiter-titre">À traiter</h2>
+              <select id="dash-traiter-filtre" aria-label="Filtrer la liste à traiter">
+                <option value="">Tous</option>
+                <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+              </select>
             </div>
             <table id="dash-traiter-table" class="clients compacte" hidden>
               <thead>
@@ -267,7 +272,9 @@
                 <label><input type="checkbox" id="chk-tva" /> Déclarations de TVA</label>
               </fieldset>
               <button type="button" class="btn danger" id="btn-stop-all" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="imp-ajout">Ajouter un client</button>
+              <button type="button" class="btn" data-ouvrir="imp-ajout">
+                <i class="ph ph-plus sur-tel" aria-hidden="true"></i><span class="sauf-tel">Ajouter un client</span>
+              </button>
               <button type="button" class="btn primary" id="btn-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
           </div>
@@ -393,7 +400,9 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="u-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="u-ajout">Ajouter un client</button>
+              <button type="button" class="btn" data-ouvrir="u-ajout">
+                <i class="ph ph-plus sur-tel" aria-hidden="true"></i><span class="sauf-tel">Ajouter un client</span>
+              </button>
               <button type="button" class="btn primary" id="u-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
           </div>
@@ -525,7 +534,9 @@
                 <label><input type="checkbox" id="cp-tous-docs" checked /> Autres documents</label>
               </fieldset>
               <button type="button" class="btn danger" id="cp-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cp-ajout">Ajouter un client</button>
+              <button type="button" class="btn" data-ouvrir="cp-ajout">
+                <i class="ph ph-plus sur-tel" aria-hidden="true"></i><span class="sauf-tel">Ajouter un client</span>
+              </button>
               <button type="button" class="btn primary" id="cp-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
           </div>
@@ -634,7 +645,9 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="cm-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cm-ajout">Ajouter un client</button>
+              <button type="button" class="btn" data-ouvrir="cm-ajout">
+                <i class="ph ph-plus sur-tel" aria-hidden="true"></i><span class="sauf-tel">Ajouter un client</span>
+              </button>
               <button type="button" class="btn primary" id="cm-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
           </div>
@@ -730,7 +743,9 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="cc-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cc-ajout">Ajouter un client</button>
+              <button type="button" class="btn" data-ouvrir="cc-ajout">
+                <i class="ph ph-plus sur-tel" aria-hidden="true"></i><span class="sauf-tel">Ajouter un client</span>
+              </button>
               <button type="button" class="btn primary" id="cc-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
           </div>
@@ -743,7 +758,7 @@
           <section class="panel" id="cc-vue-clients" role="tabpanel" aria-labelledby="cc-onglet-clients">
             <p class="note" id="cc-verrous" hidden></p>
             <div class="toolbar">
-              <input type="search" id="cc-recherche" aria-label="Rechercher un client CARCDSF" placeholder="Nom, profession, identifiant" />
+              <input type="search" id="cc-recherche" aria-label="Rechercher un client CARCDSF" placeholder="Nom, identifiant" />
               <select id="cc-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
                 <option value="succes">À jour</option>
@@ -834,7 +849,9 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="cv-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cv-ajout">Ajouter un client</button>
+              <button type="button" class="btn" data-ouvrir="cv-ajout">
+                <i class="ph ph-plus sur-tel" aria-hidden="true"></i><span class="sauf-tel">Ajouter un client</span>
+              </button>
               <button type="button" class="btn primary" id="cv-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
           </div>
@@ -930,7 +947,9 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="ir-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="ir-ajout">Ajouter un client</button>
+              <button type="button" class="btn" data-ouvrir="ir-ajout">
+                <i class="ph ph-plus sur-tel" aria-hidden="true"></i><span class="sauf-tel">Ajouter un client</span>
+              </button>
               <button type="button" class="btn primary" id="ir-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
           </div>
@@ -943,7 +962,7 @@
           <section class="panel" id="ir-vue-clients" role="tabpanel" aria-labelledby="ir-onglet-clients">
             <p class="note" id="ir-verrous" hidden></p>
             <div class="toolbar">
-              <input type="search" id="ir-recherche" aria-label="Rechercher un client Impôt sur le revenu" placeholder="Nom, numéro fiscal, notes" />
+              <input type="search" id="ir-recherche" aria-label="Rechercher un client Impôt sur le revenu" placeholder="Nom, n° fiscal, notes" />
               <select id="ir-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
                 <option value="succes">À jour</option>
@@ -1222,21 +1241,27 @@
           <div class="page-head">
             <div>
               <h1>Clients</h1>
-              <p>Une fiche par personne ou société, tous organismes réunis.</p>
+              <p>Une fiche par personne ou société. Coche deux fiches du même client pour les fusionner.</p>
             </div>
           </div>
           <section class="panel">
             <div class="toolbar">
               <input type="search" id="pc-recherche" aria-label="Rechercher un client" placeholder="Nom, SIREN, identifiant" autocomplete="off" />
-              <span class="aide">Une même personne sous deux noms&nbsp;? Coche ses fiches pour les fusionner.</span>
+              <select id="pc-filtre-etat" aria-label="Filtrer par état">
+                <option value="">Tous</option>
+                <option value="succes">À jour</option>
+                <option value="echec">En échec</option>
+                <option value="bloque">Mot de passe refusé</option>
+                <option value="jamais">Jamais récupérés</option>
+              </select>
             </div>
             <table id="table-par-client" class="clients compacte">
               <thead>
                 <tr>
                   <th class="col-check"><span class="hors-ecran">Sélection</span></th>
-                  <th>Client</th>
+                  <th class="triable" data-sort="nom"><button type="button">Client</button></th>
                   <th>Organismes</th>
-                  <th class="num">Documents</th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
                   <th data-carte="large">État</th>
                 </tr>
               </thead>
@@ -1616,16 +1641,16 @@
               <p class="aide">
                 Chaque logiciel reçoit son propre accès&nbsp;: tu vois quand il s'en est servi, tu limites ses droits et tu le coupes sans toucher aux autres.
               </p>
-              <div class="form-grid">
-                <label
-                  >Adresse du serveur MCP
-                  <input id="acces-url-mcp" type="text" readonly />
-                </label>
-                <label
-                  >Adresse de l'API REST
-                  <input id="acces-url-api" type="text" readonly />
-                </label>
-              </div>
+              <dl class="valeurs">
+                <div>
+                  <dt>Adresse du serveur MCP</dt>
+                  <dd><output id="acces-url-mcp"></output> <button type="button" class="btn small" data-copier-valeur="acces-url-mcp">Copier</button></dd>
+                </div>
+                <div>
+                  <dt>Adresse de l'API REST</dt>
+                  <dd><output id="acces-url-api"></output> <button type="button" class="btn small" data-copier-valeur="acces-url-api">Copier</button></dd>
+                </div>
+              </dl>
 
               <div class="acces-secret" id="acces-secret" hidden>
                 <h3 id="acces-secret-titre"></h3>
@@ -1671,6 +1696,7 @@
                 </thead>
                 <tbody></tbody>
               </table>
+              <p class="vide" id="cles-vide" hidden>Aucune clé pour l’instant.</p>
 
               <div class="panel-head acces-titre">
                 <h3>Connecteurs MCP (OAuth)</h3>
@@ -1830,20 +1856,20 @@
             <section class="panel" id="panel-maj" hidden>
               <h2>Mise à jour du portail</h2>
               <p class="aide">L'installation redémarre le portail en quelques secondes. Clients, documents et clés ne sont pas touchés.</p>
-              <div class="form-grid">
-                <label
-                  >Version installée
-                  <input id="maj-actuelle" type="text" readonly />
-                </label>
-                <label
-                  >Dernière version publiée
-                  <input id="maj-derniere" type="text" readonly />
-                </label>
-                <label class="full" id="maj-notes-bloc" hidden
-                  >Nouveautés
-                  <textarea id="maj-notes" readonly rows="3"></textarea>
-                </label>
-              </div>
+              <dl class="valeurs">
+                <div>
+                  <dt>Version installée</dt>
+                  <dd><output id="maj-actuelle"></output></dd>
+                </div>
+                <div>
+                  <dt>Dernière version publiée</dt>
+                  <dd><output id="maj-derniere"></output></dd>
+                </div>
+                <div id="maj-notes-bloc" hidden>
+                  <dt>Nouveautés</dt>
+                  <dd><output id="maj-notes"></output></dd>
+                </div>
+              </dl>
               <div class="form-actions">
                 <button type="button" class="btn" id="maj-verifier">Vérifier</button>
                 <button type="button" class="btn primary" id="maj-installer" hidden>Mettre à jour maintenant</button>
@@ -2185,7 +2211,10 @@
         </thead>
         <tbody></tbody>
       </table>
-      <h3>Documents</h3>
+      <div class="panel-head">
+        <h3>Documents</h3>
+        <div class="segments" id="fiche-sources" role="group" aria-label="Documents par organisme" hidden></div>
+      </div>
       <table id="fiche-docs" class="compacte deux-rangs" hidden>
         <thead>
           <tr>

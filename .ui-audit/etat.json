@@ -144,9 +144,27 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "09-calme",
+      "date": "2026-12-22",
+      "sujet": "Seconde critique : identifiants pour distinguer les lignes, motifs d'échec courts, listes à traiter et clients filtrables, fiche unique, couleur réservée aux anomalies, filtres repliés au téléphone",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 93,
+        "coherence": 86,
+        "accessibilite": 90,
+        "performance": 97
+      },
+      "total": 91,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "Seconde critique indépendante à traiter"
+    "Petites cibles sur ordinateur",
+    "Temps d'affichage mobile",
+    "Finitions"
   ]
 }

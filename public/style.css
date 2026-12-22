@@ -364,6 +364,7 @@ summary:hover {
 }
 /* Seul compteur qui demande une action. */
 #nav-quarantaine-count:not(:empty) {
+  margin-right: -7px; /* le chiffre reste aligné sur les autres compteurs */
   padding: 0 7px;
   border-radius: 9px;
   background: #fff;
@@ -435,11 +436,11 @@ summary:hover {
 .search {
   position: relative;
   flex: 1;
-  max-width: 520px;
+  max-width: 420px;
 }
 .search i {
   position: absolute;
-  left: 0;
+  left: 9px;
   top: 50%;
   transform: translateY(-50%);
   font-size: var(--t-lg);
@@ -448,14 +449,17 @@ summary:hover {
 .search input {
   width: 100%;
   height: var(--h);
-  padding: 0 8px 0 28px;
-  border: 0;
-  background: none;
+  padding: 0 30px 0 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--accent-tint);
   font-size: var(--t);
 }
 .search input:focus-visible {
   outline: 0;
-  box-shadow: 0 2px 0 var(--accent);
+  border-color: var(--accent);
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 input[type='search']::-webkit-search-cancel-button {
   filter: grayscale(1);
@@ -463,7 +467,7 @@ input[type='search']::-webkit-search-cancel-button {
 /* Le raccourci « / », montré tant que le champ n'a pas le focus. */
 .search kbd {
   position: absolute;
-  right: 4px;
+  right: 7px;
   top: 50%;
   transform: translateY(-50%);
   min-width: 20px;
@@ -483,7 +487,7 @@ input[type='search']::-webkit-search-cancel-button {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  right: 0;
+  width: max(100%, min(600px, calc(100vw - 32px)));
   max-height: min(70vh, 520px);
   margin: 0;
   padding: 4px;
@@ -1106,16 +1110,19 @@ tr.acces-inactif td {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-weight: 600;
   white-space: nowrap;
 }
 .statut i {
   font-size: 15px;
 }
 .statut.ok {
+  color: var(--ink-soft);
+}
+.statut.ok i {
   color: var(--ok);
 }
 .statut.ko {
+  font-weight: 600;
   color: var(--err);
 }
 .statut.neutre {
@@ -1160,8 +1167,37 @@ table.clients td {
   color: var(--ink-soft);
   font-weight: 400;
 }
-.sur-tel {
+.sur-tel,
+.btn.filtres {
   display: none;
+}
+/* Valeurs à lire ou à copier : du texte, pas des champs grisés. */
+.valeurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0 0 16px;
+}
+.valeurs dt {
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+.valeurs dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--h-sm);
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.valeurs #maj-notes-bloc {
+  flex-basis: 100%;
+}
+.valeurs #maj-notes {
+  max-width: 80ch;
+  font-weight: 400;
+  white-space: pre-line;
 }
 /* Affiché d'un bloc quand tout est arrivé : rien ne se décale sous le curseur (app.js, rendreATraiter). */
 .attente > .panel:not(.progress-panel) {
@@ -1978,6 +2014,12 @@ dialog::backdrop {
   margin: 28px 0 8px;
   font-size: var(--t-lg);
 }
+.fiche .panel-head {
+  margin: 24px 0 4px;
+}
+.fiche .panel-head h3 {
+  margin: 0;
+}
 .fiche thead th {
   position: static;
 }
@@ -2159,15 +2201,6 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   }
   table.clients .nom {
     white-space: normal;
-  }
-  #table-cles,
-  #table-connecteurs {
-    display: block;
-    overflow-x: auto;
-  }
-  /* Dans un cadre qui défile, un en-tête collant se décale de la hauteur de la barre du haut. */
-  :is(#table-cles, #table-connecteurs) thead th {
-    position: static;
   }
 }
 @media (max-width: 1000px) {
@@ -2427,6 +2460,38 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   .sur-tel {
     display: inline;
   }
+  /* « Ajouter un client » se réduit au « + » : les actions d'une page tiennent sur un rang. */
+  .sauf-tel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .page-head .row-actions > .btn:has(> .sauf-tel) {
+    position: relative;
+    flex: none;
+    width: var(--h-doigt);
+    padding: 0;
+  }
+  .page-head .row-actions > .btn[popovertarget]:not(.icone) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 12px;
+  }
+  .page-head .row-actions:has(> .btn[popovertarget]:not(.icone)) > .btn.primary {
+    flex: none;
+  }
+  .panel-head:has(> .segments) {
+    flex-wrap: wrap;
+  }
+  .panel-head:has(> .segments) > :is(h2, h3) {
+    flex: 1 0 100%;
+  }
+  .page-head .row-actions > .btn[popovertarget] > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   table.compacte tbody tr {
     display: flex;
     flex-wrap: wrap;
@@ -2573,6 +2638,22 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   .toolbar select.choix-tri {
     display: block;
     flex: 0 0 132px;
+  }
+  .toolbar.repliable .btn.filtres {
+    display: inline-flex;
+    flex: none;
+  }
+  .toolbar.repliable .btn.filtres[aria-expanded='true'] {
+    background: var(--accent-soft);
+  }
+  .toolbar.repliable input[type='search'] {
+    flex: 1 1 190px;
+  }
+  .toolbar.repliable:not(.ouverte) select {
+    display: none;
+  }
+  .toolbar.repliable select.choix-tri {
+    flex: 1 1 140px;
   }
   .toolbar-spacer {
     display: none;
