@@ -84,7 +84,7 @@
       try {
         const r = await api(`/api/urssaf/cabinets/${id}/sync`, { method: 'POST' });
         let msg = `${pluriel(r.total, 'client')} : ${pluriel(r.crees, 'ajouté')}, ${r.maj} mis à jour`;
-        if (r.liste_noire) msg += `, ${r.liste_noire} en liste noire`;
+        if (r.liste_noire) msg += `, ${pluriel(r.liste_noire, 'retiré', 'retirés')}`;
         if (r.erreurs?.length) msg += `, ${pluriel(r.erreurs.length, 'erreur')}`;
         toast(msg, 'ok');
         chargerCabinets();
@@ -138,6 +138,10 @@
     publierClients('urssaf', clients, { recuperer, editer });
     chargerRuns();
   }
+  const trier = triable($('#table-urssaf-clients'), () => {
+    page = 1;
+    rendre();
+  });
   function rendre() {
     const q = filtre.toLowerCase();
     let liste = clients;
@@ -145,6 +149,7 @@
     if (q) liste = liste.filter((c) => norm(`${c.nom} ${c.siret} ${c.cabinet_libelle || ''}`).includes(norm(q))); // sans accents (norm : app.js)
     majSegments($('#u-filtre-etat'), liste);
     if (filtreEtat) liste = liste.filter((c) => etatClient(c) === filtreEtat);
+    liste = trier(liste);
     const totalPages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
     if (page > totalPages) page = totalPages;
     if (page < 1) page = 1;
@@ -284,7 +289,7 @@
       const c = clients.find((x) => x.id === Number(btn.dataset.uDel));
       if (
         !(await confirmer(
-          `Supprimer ${c?.nom} de l'URSSAF ?\nLe client passe en liste noire : la synchronisation ne le recréera pas. Tu peux l'en ressortir à tout moment.`,
+          `Supprimer ${c?.nom} de l'URSSAF ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
           'Supprimer',
           { danger: true },
         ))
@@ -292,7 +297,7 @@
         return;
       try {
         await api(`/api/urssaf/clients/${btn.dataset.uDel}`, { method: 'DELETE' });
-        toast('Client supprimé et placé en liste noire.', 'ok');
+        toast('Client supprimé. Il reste dans « Clients retirés ».', 'ok');
         chargerClients();
         chargerListeNoire('/api/urssaf', 'u');
       } catch (err) {
@@ -316,7 +321,7 @@
   async function recuperer(id) {
     try {
       await api(`/api/urssaf/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify({}) });
-      toast("Récupération lancée. L'avancement s'affiche sur le tableau de bord.", 'ok');
+      toast('Récupération lancée.', 'ok');
     } catch (err) {
       toast(err.message, 'err');
     }

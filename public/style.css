@@ -817,7 +817,6 @@ li.aide,
 .vide,
 .vide-cab {
   margin: 0;
-  max-width: 80ch;
   padding: 20px 0;
   border-top: 1px solid var(--border);
   color: var(--muted);
@@ -1227,6 +1226,16 @@ table.clients td.refs {
 }
 .toolbar .aide {
   margin: 0;
+}
+.choix-tri {
+  display: none;
+}
+/* Autre façon d'ajouter : sans objet quand la fenêtre sert à modifier un client. */
+.autre-voie {
+  margin: 0 0 14px;
+}
+.fenetre:has(input[name='id'][value]:not([value=''])) .autre-voie {
+  display: none;
 }
 .toolbar-spacer {
   flex: 1;
@@ -2014,7 +2023,7 @@ dialog::backdrop {
 }
 #toast {
   position: fixed;
-  inset: auto 24px 24px auto;
+  inset: auto 0 24px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -2024,8 +2033,15 @@ dialog::backdrop {
 #toast:popover-open {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  max-width: 440px;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
+  margin-inline: auto;
+}
+/* Au-dessus de la barre de sélection : un message ne couvre pas ses boutons. */
+body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
+  bottom: 84px;
 }
 .toast-item {
   padding: 12px 16px;
@@ -2282,10 +2298,7 @@ dialog::backdrop {
     padding: 0 12px;
   }
   #toast {
-    left: 16px;
-    right: 16px;
     bottom: 16px;
-    max-width: none;
   }
   /* Bouton Captcha de la barre du haut : icône seule (le champ de recherche manquait de place). */
   #btn-captcha-global {
@@ -2307,7 +2320,7 @@ dialog::backdrop {
   table.cartes tbody {
     border-top: 1px solid var(--ink);
   }
-  /* En-tête réduit à ses commandes : « Tout sélectionner » et les tris. */
+  /* En-tête réduit à ses commandes : « Tout sélectionner » (le tri est dans la barre d'outils). */
   table.cartes thead tr {
     display: flex;
     gap: 4px 16px;
@@ -2319,7 +2332,6 @@ dialog::backdrop {
   table.cartes thead th {
     display: none;
   }
-  table.cartes thead th.triable,
   table.cartes thead th:has(input[type='checkbox']) {
     display: inline-flex;
     align-items: center;
@@ -2332,7 +2344,7 @@ dialog::backdrop {
   table.cartes thead th:has(input[type='checkbox'])::after {
     content: 'Tout';
   }
-  table.cartes thead:not(:has(th.triable, input[type='checkbox'])) {
+  table.cartes thead:not(:has(input[type='checkbox'])) {
     display: none;
   }
   table.cartes tbody tr {
@@ -2497,6 +2509,9 @@ dialog::backdrop {
     flex-basis: 100%;
     max-width: none;
   }
+  .toolbar input[type='search']:has(+ .choix-tri) {
+    flex: 1 1 190px;
+  }
   .avancement .progress-barre,
   #avancement-nom,
   .search kbd {
@@ -2509,6 +2524,10 @@ dialog::backdrop {
   .toolbar select {
     max-width: none;
     flex: 1 1 140px;
+  }
+  .toolbar select.choix-tri {
+    display: block;
+    flex: 0 0 132px;
   }
   .toolbar-spacer {
     display: none;

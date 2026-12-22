@@ -118,6 +118,46 @@ function rendreSiChange(el, html) {
   return true;
 }
 
+// ---- Tri d'un tableau de clients ---------------------------------------------------
+// Les en-têtes portent data-sort="champ". Sur téléphone (sans en-têtes), une liste « Trier par »
+// les remplace, à côté de la recherche. Renvoie la fonction qui trie une liste.
+function triable(table, rendre) {
+  const ths = [...table.querySelectorAll('th.triable')];
+  const tri = { col: 'nom', dir: 1 };
+  const choix = document.createElement('select');
+  choix.className = 'choix-tri';
+  choix.setAttribute('aria-label', 'Trier par');
+  choix.innerHTML = ths.map((th) => `<option value="${th.dataset.sort}">Tri : ${esc(th.textContent.trim().toLowerCase())}</option>`).join('');
+  const recherche = table.closest('.panel').querySelector('.toolbar input[type="search"]');
+  recherche.after(choix);
+  const marquer = () => {
+    for (const th of ths) {
+      if (th.dataset.sort === tri.col) th.setAttribute('aria-sort', tri.dir === 1 ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    }
+    choix.value = tri.col;
+  };
+  // Le plus récent, le plus fourni d'abord : c'est ce qu'on cherche en triant ces colonnes.
+  const sensInitial = (col) => (['nb_docs', 'dernier_run'].includes(col) ? -1 : 1);
+  const trierPar = (col) => {
+    tri.dir = tri.col === col ? -tri.dir : sensInitial(col);
+    tri.col = col;
+    marquer();
+    rendre();
+  };
+  for (const th of ths) th.querySelector('button').addEventListener('click', () => trierPar(th.dataset.sort));
+  choix.addEventListener('change', () => trierPar(choix.value));
+  marquer();
+  const cle = (c) => (tri.col === 'nb_docs' ? c.nb_docs || 0 : norm(String(c[tri.col] || '')));
+  return (liste) =>
+    [...liste].sort((a, b) => {
+      const x = cle(a);
+      const y = cle(b);
+      if (x === y) return norm(a.nom).localeCompare(norm(b.nom));
+      return (x < y ? -1 : 1) * tri.dir;
+    });
+}
+
 // ---- Fenêtres --------------------------------------------------------------------
 // Écrites dans index.html à côté de leur page, mais rattachées au <body> : une page masquée
 // cacherait sa fenêtre, or on corrige aussi un client depuis le tableau de bord ou sa fiche.
@@ -125,7 +165,10 @@ document.querySelectorAll('.tab-pane dialog:not(.volet)').forEach((d) => documen
 // data-ouvrir="id" ouvre un <dialog>, data-fermer ferme celui qui le contient.
 document.addEventListener('click', (e) => {
   const ouvrir = e.target.closest?.('[data-ouvrir]');
-  if (ouvrir) document.getElementById(ouvrir.dataset.ouvrir).showModal();
+  if (ouvrir) {
+    ouvrir.closest('dialog')?.close(); // d'une fenêtre à l'autre, jamais empilées
+    document.getElementById(ouvrir.dataset.ouvrir).showModal();
+  }
   e.target.closest?.('[data-fermer]')?.closest('dialog').close();
 });
 

@@ -158,7 +158,7 @@ mkdirSync(q, { recursive: true });
       source: 'impots',
       clientId: 7,
       clientNom: 'SARL MAZEL BATIMENT',
-      libelle: n.replace(/_/g, ' '),
+      libelle: n.replace(/_/g, ' ').replace('avis cfe', 'Avis CFE').replace('taxe fonciere', 'Taxe foncière'),
       raison: 'Ni le SIREN ni le nom du client dans le document',
       ...(/2024|2025/.test(n) && { origine: `downloads/impots/7_SARL_MAZEL_BATIMENT/${n}.pdf` }), // reclassable
       date: '2026-12-20',

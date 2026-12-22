@@ -38,7 +38,7 @@
     $('#pk-sans-da').hidden = !n || s.totp;
     $('#pk-code').hidden = !s.totp;
     $('#pk-code input').required = s.totp;
-    $('#form-passkey').hidden = !passkey.disponible();
+    $('#pk-ajouter').hidden = !passkey.disponible();
     $('#pk-indisponible').hidden = passkey.disponible();
     $('#mdp-passkeys').hidden = !n;
     $('#table-passkeys').hidden = !n;
@@ -136,10 +136,12 @@
     f.code.value = ''; // un code ne sert qu'une fois
     const cle = await passkey.creer(options);
     const etat = await envoyer('passkeys', { ...cle, nom: f.nom.value.trim() });
-    f.reset();
+    $('#pk-ajout').close();
     afficher(etat);
     toast("Clé d'accès ajoutée : elle est proposée sur la page de connexion.", 'ok');
   });
+  $('#pk-ajout').addEventListener('close', () => $('#form-passkey').reset());
+  $('#mdp-changer').addEventListener('close', () => $('#form-moncompte').reset());
   $('#table-passkeys').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-pk]');
     if (!b || !(await confirmer(`Supprimer la clé d'accès « ${b.dataset.nom} » ?\nPense à la retirer aussi de l'appareil.`, 'Supprimer', { danger: true })))

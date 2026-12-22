@@ -279,7 +279,7 @@
               Historique
             </button>
             <button type="button" role="tab" id="imp-onglet-ln" aria-controls="imp-vue-ln" aria-selected="false" tabindex="-1">
-              Liste noire <span class="compteur" id="imp-ln-compte"></span>
+              Clients retirés <span class="compteur" id="imp-ln-compte"></span>
             </button>
           </div>
           <section class="panel" id="imp-vue-clients" role="tabpanel" aria-labelledby="imp-onglet-clients">
@@ -308,9 +308,9 @@
                   <th class="col-check"><input type="checkbox" id="check-all" aria-label="Tout sélectionner" /></th>
                   <th class="triable" data-sort="nom"><button type="button">Nom</button></th>
                   <th class="triable" data-sort="siret"><button type="button">SIREN</button></th>
-                  <th class="triable" data-sort="cabinet"><button type="button">Compte</button></th>
-                  <th class="triable num" data-sort="docs"><button type="button">Documents</button></th>
-                  <th class="triable" data-sort="run" data-carte="large"><button type="button">Dernière récupération</button></th>
+                  <th class="triable" data-sort="cabinet_libelle"><button type="button">Compte</button></th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
+                  <th class="triable" data-sort="dernier_run" data-carte="large"><button type="button">Dernière récupération</button></th>
                   <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
@@ -352,7 +352,7 @@
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="imp-ln-vide">Aucun client en liste noire.</p>
+            <p class="vide" id="imp-ln-vide">Aucun client retiré.</p>
           </section>
 
           <dialog class="fenetre" id="imp-ajout" aria-labelledby="imp-form-titre">
@@ -393,7 +393,6 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="u-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="u-import">Importer</button>
               <button type="button" class="btn" data-ouvrir="u-ajout">Ajouter un client</button>
               <button type="button" class="btn primary" id="u-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
@@ -404,7 +403,7 @@
             </button>
             <button type="button" role="tab" id="u-onglet-historique" aria-controls="u-vue-historique" aria-selected="false" tabindex="-1">Historique</button>
             <button type="button" role="tab" id="u-onglet-ln" aria-controls="u-vue-ln" aria-selected="false" tabindex="-1">
-              Liste noire <span class="compteur" id="u-ln-compte"></span>
+              Clients retirés <span class="compteur" id="u-ln-compte"></span>
             </button>
           </div>
           <section class="panel" id="u-vue-clients" role="tabpanel" aria-labelledby="u-onglet-clients">
@@ -424,11 +423,11 @@
             <table id="table-urssaf-clients" class="clients compacte">
               <thead>
                 <tr>
-                  <th>Nom</th>
-                  <th>SIRET ou n° de compte</th>
-                  <th>Compte</th>
-                  <th class="num">Documents</th>
-                  <th data-carte="large">Dernière récupération</th>
+                  <th class="triable" data-sort="nom"><button type="button">Nom</button></th>
+                  <th class="triable" data-sort="siret"><button type="button">SIRET ou n° de compte</button></th>
+                  <th class="triable" data-sort="cabinet_libelle"><button type="button">Compte</button></th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
+                  <th class="triable" data-carte="large" data-sort="dernier_run"><button type="button">Dernière récupération</button></th>
                   <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
@@ -453,7 +452,7 @@
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="u-ln-vide">Aucun client en liste noire.</p>
+            <p class="vide" id="u-ln-vide">Aucun client retiré.</p>
           </section>
 
           <dialog class="fenetre" id="u-ajout" aria-labelledby="u-form-titre">
@@ -461,6 +460,7 @@
               <h2 id="u-form-titre">Ajouter un client URSSAF</h2>
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
+            <p class="autre-voie"><button type="button" class="lien" data-ouvrir="u-import">Coller une liste de clients</button></p>
             <form id="form-urssaf-client">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -516,11 +516,15 @@
               <p>Retraite des auxiliaires médicaux. Un identifiant par client.</p>
             </div>
             <div class="row-actions">
-              <label class="ligne-case" title="Décoché : seulement les appels de cotisations">
-                <input type="checkbox" id="cp-tous-docs" checked /> Tous types de documents
-              </label>
+              <button type="button" class="btn" popovertarget="cp-menu-types" id="cp-types">
+                <span id="cp-types-resume">Tous les documents</span> <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </button>
+              <fieldset class="menu-actions phases-impots" id="cp-menu-types" popover>
+                <legend>À récupérer pour chaque client</legend>
+                <label><input type="checkbox" checked disabled /> Appels de cotisations</label>
+                <label><input type="checkbox" id="cp-tous-docs" checked /> Autres documents</label>
+              </fieldset>
               <button type="button" class="btn danger" id="cp-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cp-import">Importer</button>
               <button type="button" class="btn" data-ouvrir="cp-ajout">Ajouter un client</button>
               <button type="button" class="btn primary" id="cp-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
@@ -546,11 +550,11 @@
             <table id="table-carpimko-clients" class="clients compacte">
               <thead>
                 <tr>
-                  <th>Nom</th>
-                  <th>Numéro de dossier</th>
-                  <th>Notes</th>
-                  <th class="num">Documents</th>
-                  <th data-carte="large">Dernière récupération</th>
+                  <th class="triable" data-sort="nom"><button type="button">Nom</button></th>
+                  <th class="triable" data-sort="login"><button type="button">Numéro de dossier</button></th>
+                  <th class="triable" data-sort="notes"><button type="button">Notes</button></th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
+                  <th class="triable" data-carte="large" data-sort="dernier_run"><button type="button">Dernière récupération</button></th>
                   <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
@@ -569,6 +573,7 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">La CARPIMKO verrouille un compte après plusieurs mots de passe erronés&nbsp;: vérifie-le avant d'enregistrer.</p>
+            <p class="autre-voie"><button type="button" class="lien" data-ouvrir="cp-import">Coller une liste de clients</button></p>
             <form id="form-carpimko">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -629,7 +634,6 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="cm-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cm-import">Importer</button>
               <button type="button" class="btn" data-ouvrir="cm-ajout">Ajouter un client</button>
               <button type="button" class="btn primary" id="cm-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
@@ -655,11 +659,11 @@
             <table id="table-carmf-clients" class="clients compacte">
               <thead>
                 <tr>
-                  <th>Nom</th>
-                  <th>Identifiant</th>
-                  <th>Notes</th>
-                  <th class="num">Documents</th>
-                  <th data-carte="large">Dernière récupération</th>
+                  <th class="triable" data-sort="nom"><button type="button">Nom</button></th>
+                  <th class="triable" data-sort="login"><button type="button">Identifiant</button></th>
+                  <th class="triable" data-sort="notes"><button type="button">Notes</button></th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
+                  <th class="triable" data-carte="large" data-sort="dernier_run"><button type="button">Dernière récupération</button></th>
                   <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
@@ -678,6 +682,7 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">Identifiant et mot de passe de l'espace adhérent (extranet.carmf.fr). Pas de captcha.</p>
+            <p class="autre-voie"><button type="button" class="lien" data-ouvrir="cm-import">Coller une liste de clients</button></p>
             <form id="form-carmf">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -725,7 +730,6 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="cc-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cc-import">Importer</button>
               <button type="button" class="btn" data-ouvrir="cc-ajout">Ajouter un client</button>
               <button type="button" class="btn primary" id="cc-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
@@ -751,12 +755,12 @@
             <table id="table-carcdsf-clients" class="clients compacte">
               <thead>
                 <tr>
-                  <th>Nom</th>
-                  <th>Profession</th>
-                  <th>Identifiant</th>
-                  <th>Notes</th>
-                  <th class="num">Documents</th>
-                  <th data-carte="large">Dernière récupération</th>
+                  <th class="triable" data-sort="nom"><button type="button">Nom</button></th>
+                  <th class="triable" data-sort="profession"><button type="button">Profession</button></th>
+                  <th class="triable" data-sort="login"><button type="button">Identifiant</button></th>
+                  <th class="triable" data-sort="notes"><button type="button">Notes</button></th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
+                  <th class="triable" data-carte="large" data-sort="dernier_run"><button type="button">Dernière récupération</button></th>
                   <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
@@ -775,6 +779,7 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">Les deux professions ont chacune leur espace&nbsp;: la profession choisie décide où le portail se connecte.</p>
+            <p class="autre-voie"><button type="button" class="lien" data-ouvrir="cc-import">Coller une liste de clients</button></p>
             <form id="form-carcdsf">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -829,7 +834,6 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="cv-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="cv-import">Importer</button>
               <button type="button" class="btn" data-ouvrir="cv-ajout">Ajouter un client</button>
               <button type="button" class="btn primary" id="cv-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
@@ -855,11 +859,11 @@
             <table id="table-carpv-clients" class="clients compacte">
               <thead>
                 <tr>
-                  <th>Nom</th>
-                  <th>Identifiant</th>
-                  <th>Notes</th>
-                  <th class="num">Documents</th>
-                  <th data-carte="large">Dernière récupération</th>
+                  <th class="triable" data-sort="nom"><button type="button">Nom</button></th>
+                  <th class="triable" data-sort="login"><button type="button">Identifiant</button></th>
+                  <th class="triable" data-sort="notes"><button type="button">Notes</button></th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
+                  <th class="triable" data-carte="large" data-sort="dernier_run"><button type="button">Dernière récupération</button></th>
                   <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
@@ -878,6 +882,7 @@
               <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
             </div>
             <p class="aide">Identifiant et mot de passe de l'espace adhérent CARPV. Pas de captcha.</p>
+            <p class="autre-voie"><button type="button" class="lien" data-ouvrir="cv-import">Coller une liste de clients</button></p>
             <form id="form-carpv">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -925,7 +930,6 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn danger" id="ir-stop" hidden>Arrêter</button>
-              <button type="button" class="btn" data-ouvrir="ir-import">Importer</button>
               <button type="button" class="btn" data-ouvrir="ir-ajout">Ajouter un client</button>
               <button type="button" class="btn primary" id="ir-scrape-all"><i class="ph ph-download-simple" aria-hidden="true"></i> Tout récupérer</button>
             </div>
@@ -951,11 +955,11 @@
             <table id="table-ir-clients" class="clients compacte">
               <thead>
                 <tr>
-                  <th>Nom</th>
-                  <th>Numéro fiscal</th>
-                  <th>Notes</th>
-                  <th class="num">Documents</th>
-                  <th data-carte="large">Dernière récupération</th>
+                  <th class="triable" data-sort="nom"><button type="button">Nom</button></th>
+                  <th class="triable" data-sort="login"><button type="button">Numéro fiscal</button></th>
+                  <th class="triable" data-sort="notes"><button type="button">Notes</button></th>
+                  <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
+                  <th class="triable" data-carte="large" data-sort="dernier_run"><button type="button">Dernière récupération</button></th>
                   <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
                 </tr>
               </thead>
@@ -977,6 +981,7 @@
               Après plusieurs mots de passe erronés, impots.gouv bloque l'espace et le déblocage se fait par courrier&nbsp;: un mot de passe refusé n'est donc
               jamais retenté automatiquement. Si un code de sécurité est demandé, lance ce client seul&nbsp;; le code se saisit en haut du portail.
             </p>
+            <p class="autre-voie"><button type="button" class="lien" data-ouvrir="ir-import">Coller une liste de clients</button></p>
             <form id="form-ir">
               <input type="hidden" name="id" />
               <div class="form-grid">
@@ -1468,11 +1473,11 @@
                 </label>
                 <label
                   >ID de l'annuaire (locataire)
-                  <input id="bc-tenant" type="text" placeholder="0000aaaa-11bb-22cc-33dd-444444eeeeee" autocomplete="off" spellcheck="false" />
+                  <input id="bc-tenant" type="text" placeholder="0000aaaa-11bb-…" autocomplete="off" spellcheck="false" />
                 </label>
                 <label
                   >ID d'application (client)
-                  <input id="bc-client" type="text" placeholder="0000aaaa-11bb-22cc-33dd-444444eeeeee" autocomplete="off" spellcheck="false" />
+                  <input id="bc-client" type="text" placeholder="0000aaaa-11bb-…" autocomplete="off" spellcheck="false" />
                 </label>
                 <label
                   >Secret client (valeur)
@@ -1480,7 +1485,7 @@
                 </label>
                 <label class="full"
                   >Adresse des codes impôt sur le revenu (alias de la boîte, optionnel)
-                  <input id="bc-boite-ir" type="email" placeholder="otp@cabinet.example (sinon : l'adresse de la boîte ci-dessus)" autocomplete="off" />
+                  <input id="bc-boite-ir" type="email" placeholder="otp@cabinet.example" autocomplete="off" />
                 </label>
                 <p class="aide full">
                   À ajouter comme adresse de réception du code dans l'espace particulier impots.gouv de chaque client (en plus de la sienne)&nbsp;: le portail
@@ -1773,7 +1778,7 @@
               <div class="form-grid">
                 <label class="full"
                   >URL du webhook n8n
-                  <input id="n8n-url" type="url" placeholder="https://n8n.cabinet.example/webhook/xxxxx" autocomplete="off" />
+                  <input id="n8n-url" type="url" placeholder="https://n8n.cabinet.example/…" autocomplete="off" />
                 </label>
                 <label class="full"
                   >Secret partagé (optionnel, envoyé dans l'en-tête X-Webhook-Secret)
@@ -1848,8 +1853,18 @@
           </div>
           <div class="subtab-pane" role="tabpanel" id="sp-moncompte" aria-labelledby="subtab-btn-moncompte" hidden>
             <section class="panel" id="panel-moncompte">
-              <h2>Mot de passe</h2>
-              <form id="form-moncompte" class="sous-form nu">
+              <div class="panel-head">
+                <h2>Mot de passe</h2>
+                <div class="row-actions"><button type="button" class="btn" data-ouvrir="mdp-changer">Changer le mot de passe</button></div>
+              </div>
+            </section>
+            <dialog class="fenetre" id="mdp-changer" aria-labelledby="mdp-changer-titre">
+              <div class="fenetre-tete">
+                <h2 id="mdp-changer-titre">Changer le mot de passe</h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <p class="aide">Tu devras ensuite te reconnecter sur tous tes appareils.</p>
+              <form id="form-moncompte">
                 <div class="form-grid">
                   <label
                     >Mot de passe actuel
@@ -1865,10 +1880,11 @@
                   connaître mon mot de passe)</label
                 >
                 <div class="form-actions">
-                  <button type="submit" class="btn">Changer mon mot de passe</button>
+                  <button type="button" class="btn" data-fermer>Annuler</button>
+                  <button type="submit" class="btn primary">Changer le mot de passe</button>
                 </div>
               </form>
-            </section>
+            </dialog>
 
             <section class="panel" id="panel-double-auth">
               <h2>Double authentification <span class="compteur" id="da-etat"></span></h2>
@@ -1940,7 +1956,10 @@
             </section>
 
             <section class="panel" id="panel-passkeys">
-              <h2>Clés d'accès (passkeys) <span class="compteur" id="pk-nombre" hidden></span></h2>
+              <div class="panel-head">
+                <h2>Clés d'accès <span class="compteur" id="pk-nombre" hidden></span></h2>
+                <div class="row-actions"><button type="button" class="btn" id="pk-ajouter" data-ouvrir="pk-ajout">Ajouter une clé d'accès</button></div>
+              </div>
               <p class="aide">
                 Connecte-toi avec l'empreinte, le visage ou le code PIN de ton appareil, sans mot de passe ni code. Une clé d'accès ne fonctionne qu'à l'adresse
                 de ce portail&nbsp;: une fausse page de connexion ne peut pas te la voler.
@@ -1962,7 +1981,14 @@
               <p class="aide" id="pk-indisponible" hidden>
                 Ce navigateur ne peut pas créer de clé d'accès à cette adresse (il faut une adresse en https et un navigateur récent).
               </p>
-              <form id="form-passkey" class="sous-form">
+            </section>
+            <dialog class="fenetre" id="pk-ajout" aria-labelledby="pk-ajout-titre">
+              <div class="fenetre-tete">
+                <h2 id="pk-ajout-titre">Ajouter une clé d'accès</h2>
+                <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+              </div>
+              <p class="aide">Ton appareil te demandera ensuite l'empreinte, le visage ou le code PIN.</p>
+              <form id="form-passkey">
                 <div class="form-grid">
                   <label
                     >Nom de la clé
@@ -1977,9 +2003,11 @@
                     <input name="code" autocomplete="one-time-code" maxlength="24" />
                   </label>
                 </div>
-                <div class="form-actions"><button type="submit" class="btn primary">Ajouter une clé d'accès</button></div>
+                <div class="form-actions">
+                  <button type="button" class="btn" data-fermer>Annuler</button><button type="submit" class="btn primary">Ajouter la clé</button>
+                </div>
               </form>
-            </section>
+            </dialog>
             <section class="panel" id="panel-apparence">
               <h2>Apparence</h2>
               <p class="aide">Enregistrée avec ton compte&nbsp;: tu retrouves tes couleurs sur tous tes postes et sur ton téléphone.</p>

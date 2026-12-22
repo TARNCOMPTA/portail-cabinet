@@ -18,11 +18,12 @@ function toast(msg, type = '') {
   el.className = 'toast-item ' + type;
   el.textContent = msg;
   const pile = $('#toast');
+  for (const autre of [...pile.children]) if (autre.textContent === msg) autre.remove();
   pile.append(el);
   // Couche supérieure du navigateur : un message reste lisible au-dessus d'une fenêtre ouverte.
   if (pile.matches(':popover-open')) pile.hidePopover();
   pile.showPopover();
-  while (pile.children.length > 3) pile.firstChild.remove(); // jamais une colonne de messages
+  while (pile.children.length > 2) pile.firstChild.remove(); // jamais une colonne de messages
   setTimeout(() => el.remove(), type === 'err' ? 9000 : 4500); // une erreur se lit plus lentement
 }
 
@@ -203,7 +204,7 @@ $('#table-cabinets').addEventListener('click', async (e) => {
     try {
       const r = await api(`/api/cabinets/${id}/sync`, { method: 'POST' });
       let msg = `${pluriel(r.total, 'client')} : ${pluriel(r.crees, 'ajouté')}, ${r.maj} mis à jour`;
-      if (r.liste_noire) msg += `, ${r.liste_noire} en liste noire`;
+      if (r.liste_noire) msg += `, ${pluriel(r.liste_noire, 'retiré', 'retirés')}`;
       if (r.erreurs?.length) msg += `, ${pluriel(r.erreurs.length, 'erreur')}`;
       toast(msg, 'ok');
       rafraichir();
@@ -241,7 +242,6 @@ $('#table-cabinets').addEventListener('click', async (e) => {
 // ---- Clients --------------------------------------------------------------
 let clientsAll = [];
 let clientsPage = 1;
-let clientsTri = { col: 'nom', dir: 1 };
 const selection = new Set();
 
 // Badge du mode de paiement CFE/TF (détecté dans le texte de l'avis) — helper GLOBAL.
@@ -267,21 +267,7 @@ function clientsFiltres() {
   if (q) liste = liste.filter((c) => norm(`${c.nom} ${c.siret} ${c.cabinet_libelle || ''}`).includes(norm(q)));
   majSegments($('#clients-filtre-etat'), liste);
   if (etat) liste = liste.filter((c) => etatClient(c) === etat);
-  const { col, dir } = clientsTri;
-  const val = (c) =>
-    ({
-      nom: (c.nom || '').toLowerCase(),
-      siret: (c.siret || '').toLowerCase(),
-      cabinet: (c.cabinet_libelle || '').toLowerCase(),
-      docs: c.nb_docs || 0,
-      run: c.dernier_run || '',
-    })[col];
-  liste.sort((a, b) => {
-    const x = val(a),
-      y = val(b);
-    return x < y ? -dir : x > y ? dir : 0;
-  });
-  return liste;
+  return trierClients(liste);
 }
 
 function renderClients() {
@@ -326,11 +312,6 @@ function renderClients() {
       )
       .join(''),
   );
-  // En-tetes : indicateur de tri
-  document.querySelectorAll('#table-clients th.triable').forEach((th) => {
-    if (th.dataset.sort === clientsTri.col) th.setAttribute('aria-sort', clientsTri.dir === 1 ? 'ascending' : 'descending');
-    else th.removeAttribute('aria-sort');
-  });
   // Case "tout selectionner" : cochee si tous les filtres sont selectionnes
   const idsFiltres = liste.map((c) => c.id);
   $('#check-all').checked = idsFiltres.length > 0 && idsFiltres.every((id) => selection.has(id));
@@ -379,15 +360,7 @@ for (const id of ['recherche', 'filtre-cabinet', 'filtre-cfe', 'filtre-etat', 't
     renderClients();
   });
 
-// Tri par clic sur l'en-tete
-document.querySelectorAll('#table-clients th.triable').forEach((th) => {
-  th.addEventListener('click', () => {
-    const col = th.dataset.sort;
-    if (clientsTri.col === col) clientsTri.dir = -clientsTri.dir;
-    else clientsTri = { col, dir: 1 };
-    renderClients();
-  });
-});
+const trierClients = triable($('#table-clients'), () => renderClients());
 
 // Selection : cases a cocher
 $('#table-clients').addEventListener('change', (e) => {
@@ -455,7 +428,7 @@ async function recupererImpots(id) {
   if (!phases) return;
   try {
     await api(`/api/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify(phases) });
-    toast("Récupération lancée. L'avancement s'affiche sur le tableau de bord.", 'ok');
+    toast('Récupération lancée.', 'ok');
   } catch (err) {
     toast(err.message, 'err');
   }
@@ -480,13 +453,13 @@ $('#table-clients').addEventListener('click', async (e) => {
     const nom = clientsAll.find((c) => c.id === id)?.nom || 'ce client';
     if (
       await confirmer(
-        `Supprimer ${nom} des Impôts ?\nLe client passe en liste noire : la synchronisation ne le recréera pas. Tu peux l'en ressortir à tout moment.`,
+        `Supprimer ${nom} des Impôts ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
         'Supprimer',
         { danger: true },
       )
     ) {
       await api(`/api/clients/${id}`, { method: 'DELETE' });
-      toast('Client supprimé et placé en liste noire.', 'ok');
+      toast('Client supprimé. Il reste dans « Clients retirés ».', 'ok');
       chargerClients();
       chargerListeNoire('/api', 'imp');
     }
@@ -1008,7 +981,8 @@ function infoDoc(d) {
   const brut = d.libelle || (d.fichier ? d.fichier.split(/[\\/]/).pop() : '—');
   const m = brut.match(/^(Message|PJ)?\s*(\d{2})\/(\d{2})\/(\d{4})\s*(?:—\s*)?(.*)$/);
   if (m) {
-    const reste = [m[1], m[5]].filter(Boolean).join(' ');
+    const genre = { Message: 'Message', PJ: 'Pièce jointe' }[m[1]];
+    const reste = [genre, m[5].replace(/\.pdf$/i, '')].filter(Boolean).join(' : ');
     return { _date: `${m[2]}/${m[3]}/${m[4]}`, _cle: `${m[4]}-${m[3]}-${m[2]}`, _libelle: reste || brut };
   }
   return { _date: d.recupere_le ? new Date(d.recupere_le + 'Z').toLocaleDateString('fr-FR') : '—', _cle: String(d.recupere_le || ''), _libelle: brut };

@@ -153,7 +153,7 @@ await etape('Impôts : ajouter, modifier, supprimer, réintégrer', async () => 
   await p.locator('.menu-actions:popover-open').getByText('Supprimer').click();
   await vue('question-danger');
   await question().getByRole('button', { name: 'Supprimer' }).click();
-  await bulle(/liste noire/);
+  await bulle(/Clients retirés/);
   await p.click('#imp-onglet-ln');
   await p.locator('#imp-ln-table', { hasText: 'AAA RENOMMÉ' }).waitFor();
   await vue('liste-noire');
@@ -180,7 +180,9 @@ await etape('Caisse : ajouter puis importer', async () => {
   await p.fill('#form-carpimko [name=password]', 'secret-essai');
   await p.keyboard.press('Enter');
   await p.locator('#table-carpimko-clients', { hasText: 'AAB ESSAI' }).waitFor();
+  await p.click('[data-ouvrir=cp-ajout]');
   await p.click('[data-ouvrir=cp-import]');
+  assert.equal(await p.locator('#cp-ajout[open]').count(), 0);
   await p.fill('#cp-import textarea', 'nom;identifiant;motdepasse\nAAC IMPORT;7654322;x');
   await p.click('#cp-import-btn');
   await vue('import');
@@ -201,7 +203,7 @@ await etape('URSSAF : ajouter, modifier, supprimer', async () => {
   await l.locator('.btn.icone').click();
   await p.locator('.menu-actions:popover-open').getByText('Supprimer').click();
   await question().getByRole('button', { name: 'Supprimer' }).click();
-  await bulle(/liste noire/);
+  await bulle(/Clients retirés/);
   await l.waitFor({ state: 'detached' });
 });
 
@@ -287,6 +289,28 @@ await etape('Fiche fusionnée : séparer', async () => {
   await question().getByRole('button', { name: 'Séparer' }).click();
   await bulle(/séparées/);
   await p.locator('#table-par-client', { hasText: 'AAE FUSION' }).waitFor({ state: 'detached' });
+});
+
+await etape('Caisse : même tri que les Impôts', async () => {
+  await aller('carpimko');
+  await p.click('#table-carpimko-clients th[data-sort=nb_docs] button');
+  assert.equal(await p.getAttribute('#table-carpimko-clients th[data-sort=nb_docs]', 'aria-sort'), 'descending');
+  const nb = (await p.locator('#table-carpimko-clients tbody td.num').allInnerTexts()).map((x) => parseInt(x, 10));
+  assert.deepEqual(
+    nb,
+    [...nb].sort((a, b) => b - a),
+  );
+});
+
+await etape('Mon compte : mot de passe et clé d’accès dans leur fenêtre', async () => {
+  await aller('parametres/moncompte');
+  await p.click('[data-ouvrir=mdp-changer]');
+  await p.fill('#form-moncompte [name=actuel]', 'saisie abandonnée');
+  await p.locator('#mdp-changer [data-fermer]').last().click();
+  await p.click('[data-ouvrir=mdp-changer]');
+  assert.equal(await p.inputValue('#form-moncompte [name=actuel]'), '');
+  await vue('mot-de-passe');
+  await p.keyboard.press('Escape');
 });
 
 await etape('Récupération en cours (simulée) : suivie de partout', async () => {

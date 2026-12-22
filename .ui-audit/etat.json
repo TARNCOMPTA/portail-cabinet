@@ -112,12 +112,27 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "07-outils-communs",
+      "date": "2026-12-22",
+      "sujet": "Mêmes outils sur toutes les pages d'organismes : tri, choix des documents, ajout et import, notifications",
+      "notes": {
+        "esthetique": 87,
+        "ergonomie": 90,
+        "coherence": 85,
+        "accessibilite": 89,
+        "performance": 98
+      },
+      "total": 89.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "Outils différents d'une page d'organisme à l'autre",
-    "Notifications empilées",
-    "Noms de documents bruts",
-    "En-tête haut sur téléphone"
+    "Planification longue sur téléphone",
+    "Finition téléphone (dates renvoyées à la ligne)",
+    "Icônes inutilisées"
   ]
 }

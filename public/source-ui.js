@@ -12,6 +12,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   const ep = (s) => `/api/${source}${s}`;
   const el = (s) => $(`#${P}-${s}`);
 
+  if (tousDocuments)
+    el('tous-docs').addEventListener('change', (e) => (el('types-resume').textContent = e.target.checked ? 'Tous les documents' : 'Appels de cotisations'));
   const tousDocsCoche = () => (tousDocuments ? !!el('tous-docs')?.checked : false);
 
   async function charger() {
@@ -28,6 +30,10 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     publierClients(source, clients, { recuperer, editer });
     chargerRuns();
   }
+  const trier = triable($(`#table-${source}-clients`), () => {
+    page = 1;
+    rendre();
+  });
   function rendre() {
     const q = filtre.toLowerCase();
     let liste = q
@@ -35,6 +41,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       : clients;
     majSegments(el('filtre-etat'), liste);
     if (filtreEtat) liste = liste.filter((c) => etatClient(c) === filtreEtat);
+    liste = trier(liste);
     majVerrous();
     const totalPages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
     if (page > totalPages) page = totalPages;
@@ -75,7 +82,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     majVide(el('vide'), {
       total: clients.length,
       affiches: liste.length,
-      rien: `Aucun client ${label} pour l'instant. Ajoute le premier avec « Ajouter un client », ou colle une liste avec « Importer ».`,
+      rien: `Aucun client ${label} pour l'instant. Ajoute le premier, ou colle une liste, avec « Ajouter un client ».`,
       table: $(`#table-${source}-clients`),
     });
     const pag = document.getElementById(`${P}-pagination`);
@@ -200,7 +207,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       const body = { force };
       if (tousDocuments) body.tousDocuments = tousDocsCoche();
       await api(ep(`/clients/${id}/scrape`), { method: 'POST', body: JSON.stringify(body) });
-      toast("Récupération lancée. L'avancement s'affiche sur le tableau de bord.", 'ok');
+      toast('Récupération lancée.', 'ok');
     } catch (err) {
       if (err.message === 'verrou_mdp') {
         if (
