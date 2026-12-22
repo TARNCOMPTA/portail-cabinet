@@ -12,6 +12,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 | 05-performance | Démarrage : 202 Ko au lieu de 737, 53 requêtes au lieu de 68, plus aucun décalage | 85 | 89 | 85 | 77 | 97 | **86.6** | auteur | gardée |
 | 06-suivi-partout | Téléphone, suivi d'une récupération depuis toutes les pages, critique indépendante (points 1 à 4) | 86 | 88 | 83 | 89 | 98 | **88.8** | auteur | gardée |
 | 07-outils-communs | Mêmes outils sur toutes les pages d'organismes : tri, choix des documents, ajout et import, notifications | 87 | 90 | 85 | 89 | 98 | **89.8** | auteur | gardée |
+| 08-telephone | Listes, planification et collaborateurs sur téléphone ; icônes inutilisées retirées | 88 | 91 | 85 | 89 | 98 | **90.2** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
@@ -20,6 +21,4 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 
 ## Reste à faire
 
-- Planification longue sur téléphone
-- Finition téléphone (dates renvoyées à la ligne)
-- Icônes inutilisées
+- Seconde critique indépendante à traiter

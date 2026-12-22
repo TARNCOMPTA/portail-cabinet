@@ -2396,6 +2396,24 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
     align-self: end;
     text-align: right;
   }
+  /* Une seule icône (« … », corbeille) : dans le coin, au niveau du titre. */
+  table.cartes:not(.compacte) td.carte-actions:not(:has(.btn:not(.icone))) {
+    position: absolute;
+    top: 8px;
+    right: 0;
+  }
+  table.cartes:not(.compacte) tr:has(> td.carte-actions):not(:has(> td.carte-actions .btn:not(.icone))) > td.carte-titre {
+    padding-right: 52px;
+  }
+  #table-planif td:nth-child(2) {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #table-planif td.planif-suite {
+    order: 2;
+  }
   table.cartes td.carte-masquer,
   table.cartes td:empty {
     display: none;
@@ -2426,6 +2444,9 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   table.clients tbody td {
     white-space: normal;
   }
+  table.clients td.refs {
+    width: auto;
+  }
   table.compacte td.carte-titre {
     flex: 1 0 100%;
     color: var(--ink);
@@ -2449,8 +2470,32 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
     flex: none;
     margin-left: auto;
   }
-  .tab-pane:has(> .onglets) > .page-head p {
+  .tab-pane:not(#tab-dashboard) > .page-head p {
     display: none;
+  }
+  /* Documents et messages : titre et date sur un rang, le reste dessous, aligné sur deux bords. */
+  table.deux-rangs tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+  table.deux-rangs tbody tr::after {
+    display: none;
+  }
+  table.deux-rangs td.carte-titre {
+    grid-column: 1;
+  }
+  table.deux-rangs td:has(> .date) {
+    grid-column: 2;
+    order: -1;
+  }
+  table.deux-rangs td:not(.carte-check):nth-last-child(2),
+  table.deux-rangs td:has(> .date) {
+    text-align: right;
+  }
+  table.deux-rangs td:not(.carte-check):nth-last-child(2):nth-child(-n + 2) {
+    grid-column: 1 / -1;
+    text-align: left;
   }
   #table-quarantaine td.carte-large,
   #dash-sources td.carte-large {

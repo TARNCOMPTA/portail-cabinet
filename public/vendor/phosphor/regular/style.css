@@ -1,5 +1,5 @@
 /* Sous-ensemble Phosphor — GÉNÉRÉ par scripts/subset-phosphor.mjs, ne pas éditer à la main.
- * 21 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
+ * 19 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
  * l'utiliser dans public/ (class="ph ph-...") puis relancer `npm run icons`.
  * font-display: swap (et non block) : une icône en retard n'empêche plus l'affichage. */
 @font-face {
@@ -56,9 +56,6 @@
 .ph.ph-lock-simple:before {
   content: "\e308";
 }
-.ph.ph-magic-wand:before {
-  content: "\e6b6";
-}
 .ph.ph-magnifying-glass:before {
   content: "\e30c";
 }
@@ -73,9 +70,6 @@
 }
 .ph.ph-plus:before {
   content: "\e3d4";
-}
-.ph.ph-spinner:before {
-  content: "\e66a";
 }
 .ph.ph-trash:before {
   content: "\e4a6";

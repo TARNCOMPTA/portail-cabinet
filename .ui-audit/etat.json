@@ -128,11 +128,25 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "08-telephone",
+      "date": "2026-12-22",
+      "sujet": "Listes, planification et collaborateurs sur téléphone ; icônes inutilisées retirées",
+      "notes": {
+        "esthetique": 88,
+        "ergonomie": 91,
+        "coherence": 85,
+        "accessibilite": 89,
+        "performance": 98
+      },
+      "total": 90.2,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "Planification longue sur téléphone",
-    "Finition téléphone (dates renvoyées à la ligne)",
-    "Icônes inutilisées"
+    "Seconde critique indépendante à traiter"
   ]
 }
