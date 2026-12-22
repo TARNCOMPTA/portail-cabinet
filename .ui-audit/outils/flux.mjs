@@ -237,6 +237,58 @@ await etape('fenêtre des documents d’un client', async () => {
   await p.keyboard.press('Escape');
 });
 
+await etape('Tableau de bord : liste à traiter, corriger, réessayer', async () => {
+  await aller('dashboard');
+  const nb = Number(await texte('#dash-traiter-nb'));
+  await p.click('#dash-traiter-plus');
+  assert.equal(await lignes('#dash-traiter-table').count(), nb);
+  await p
+    .locator('#dash-traiter-table')
+    .getByRole('button', { name: /^Corriger/ })
+    .first()
+    .click();
+  assert.equal(await p.evaluate(() => document.activeElement.name), 'password');
+  await p.keyboard.press('Escape');
+  const avant = lances.length;
+  await p
+    .locator('#dash-traiter-table tr', { hasText: 'URSSAF' })
+    .first()
+    .getByRole('button', { name: /^Réessayer/ })
+    .click();
+  await bulle(/Récupération lancée/);
+  assert.match(lances[avant].url, /^\/api\/urssaf\/clients\/\d+\/scrape$/);
+  await p.click('#dash-traiter-plus');
+});
+
+await etape('Recherche globale au clavier, fiche client', async () => {
+  await p.keyboard.press('/');
+  await p.keyboard.type('acacia fab');
+  await p.locator('#global-resultats [role=option]').first().waitFor();
+  await vue('recherche');
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('ArrowUp');
+  await p.keyboard.press('Enter');
+  await p.locator('#fiche-client[open] #fiche-docs tbody tr').first().waitFor();
+  assert.match(await texte('#fiche-titre'), /ACACIA/);
+  await vue('fiche');
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('Control+k');
+  await p.keyboard.type('avis cfe');
+  await p.keyboard.press('ArrowUp'); // dernière proposition : tous les documents
+  await p.keyboard.press('Enter');
+  await titre(/^Documents/);
+  assert.equal(await p.inputValue('#search-docs'), 'avis cfe');
+});
+
+await etape('Fiche fusionnée : séparer', async () => {
+  await aller('par-client');
+  await p.getByRole('button', { name: 'AAE FUSION' }).click();
+  await p.click('#fiche-separer');
+  await question().getByRole('button', { name: 'Séparer' }).click();
+  await bulle(/séparées/);
+  await p.locator('#table-par-client', { hasText: 'AAE FUSION' }).waitFor({ state: 'detached' });
+});
+
 await etape('Paramètres : planification et collaborateurs', async () => {
   await aller('parametres/planif');
   const n = await lignes('#table-planif').count();
@@ -249,6 +301,35 @@ await etape('Paramètres : planification et collaborateurs', async () => {
 await etape('rien n’est parti, aucune erreur', async () => {
   assert.deepEqual(erreurs, []);
   assert.ok(lances.every((l) => /scrape/.test(l.url)));
+});
+
+// Téléphone : menu, fenêtres et fiche, à regarder autant qu'à vérifier.
+const tel = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await ctx.storageState() });
+const q = await tel.newPage();
+q.setDefaultTimeout(4000);
+q.on('pageerror', (e) => erreurs.push(e.message));
+const vueTel = (nom) => q.screenshot({ path: resolve(CAPTURES, `tel-${nom}.jpg`), type: 'jpeg', quality: 72 });
+await etape('Téléphone : menu, fiche, formulaire', async () => {
+  await q.goto(`${BASE}/#carpimko`);
+  await q.waitForTimeout(700);
+  await q.tap('#btn-menu');
+  await q.waitForTimeout(300);
+  await vueTel('menu');
+  await q.tap('.nav-item[data-tab=par-client]');
+  await q.waitForTimeout(300);
+  assert.equal(await q.evaluate(() => document.body.classList.contains('nav-open')), false);
+  await q.locator('#table-par-client .lien-ligne').nth(3).tap();
+  await q.waitForTimeout(400);
+  await vueTel('fiche');
+  await q.tap('#fiche-client [data-fermer]');
+  await q.goto(`${BASE}/#carpimko`);
+  await q.tap('[data-ouvrir=cp-ajout]');
+  await vueTel('ajout');
+  await q.keyboard.press('Escape');
+  await q.locator('#table-carpimko-clients .btn.icone').first().tap();
+  await vueTel('menu-ligne');
+  const large = await q.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(large <= 390, `page large de ${large}px`);
 });
 await nav.close();
 console.log(`${ok} étapes réussies, ${ko.length} en échec`);

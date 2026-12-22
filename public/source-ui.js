@@ -25,6 +25,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     const navc = document.getElementById(`nav-${source}-count`);
     if (navc) navc.textContent = n || '';
     rendre();
+    publierClients(source, clients, { recuperer, editer });
     chargerRuns();
   }
   function rendre() {

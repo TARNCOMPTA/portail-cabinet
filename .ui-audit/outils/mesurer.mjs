@@ -74,9 +74,10 @@ function controler() {
     }
   const ids = [...document.querySelectorAll('[id]')].map((e) => e.id);
   return {
-    debordement: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+    // screen.width, pas innerWidth : sur téléphone, un débordement élargit innerWidth et se cache lui-même.
+    debordement: Math.max(0, document.documentElement.scrollWidth - screen.width),
     horsEcran: tous
-      .filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('table, .subtabs, pre, .nav'))
+      .filter((e) => e.getBoundingClientRect().right > screen.width + 1 && !e.closest('table, .onglets, pre, .nav'))
       .slice(0, 5)
       .map(nom),
     tronques: avecTexte

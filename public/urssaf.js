@@ -132,6 +132,7 @@
     const navc = document.getElementById('nav-urssaf-count');
     if (navc) navc.textContent = n || '';
     rendre();
+    publierClients('urssaf', clients, { recuperer, editer });
     chargerRuns();
   }
   function rendre() {
@@ -283,18 +284,7 @@
     const btn = e.target.closest('button[data-u-scrape], button[data-u-edit], button[data-u-del]');
     if (!btn) return;
     if (btn.dataset.uScrape) return recuperer(Number(btn.dataset.uScrape));
-    if (btn.dataset.uEdit) {
-      const c = clients.find((x) => x.id === Number(btn.dataset.uEdit));
-      if (!c) return;
-      formCli.id.value = c.id;
-      formCli.nom.value = c.nom;
-      formCli.siret.value = c.siret;
-      formCli.cabinet_id.value = c.cabinet_id || '';
-      $('#u-form-titre').textContent = `Modifier ${c.nom}`;
-      // Fiche au nom personnalisé : proposer de reprendre le nom URSSAF (déverrouille).
-      $('#u-suivre-urssaf').hidden = !c.nom_verrouille;
-      fenetre.showModal();
-    }
+    if (btn.dataset.uEdit) return editer(Number(btn.dataset.uEdit));
     if (btn.dataset.uDel) {
       const c = clients.find((x) => x.id === Number(btn.dataset.uDel));
       if (
@@ -316,6 +306,18 @@
     }
   });
 
+  function editer(id) {
+    const c = clients.find((x) => x.id === id);
+    if (!c) return;
+    formCli.id.value = c.id;
+    formCli.nom.value = c.nom;
+    formCli.siret.value = c.siret;
+    formCli.cabinet_id.value = c.cabinet_id || '';
+    $('#u-form-titre').textContent = `Modifier ${c.nom}`;
+    // Fiche au nom personnalisé : proposer de reprendre le nom URSSAF (déverrouille).
+    $('#u-suivre-urssaf').hidden = !c.nom_verrouille;
+    fenetre.showModal();
+  }
   async function recuperer(id) {
     try {
       await api(`/api/urssaf/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify({}) });

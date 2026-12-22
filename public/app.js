@@ -19,6 +19,9 @@ function toast(msg, type = '') {
   el.textContent = msg;
   const pile = $('#toast');
   pile.append(el);
+  // Couche supérieure du navigateur : un message reste lisible au-dessus d'une fenêtre ouverte.
+  if (pile.matches(':popover-open')) pile.hidePopover();
+  pile.showPopover();
   while (pile.children.length > 3) pile.firstChild.remove(); // jamais une colonne de messages
   setTimeout(() => el.remove(), type === 'err' ? 9000 : 4500); // une erreur se lit plus lentement
 }
@@ -364,6 +367,7 @@ async function chargerClients() {
     '<option value="">Tous les comptes</option>' + cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
   sel.value = courant;
   renderClients();
+  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir });
 }
 
 for (const id of ['recherche', 'filtre-cabinet', 'filtre-cfe', 'filtre-etat', 'taille'])
@@ -443,28 +447,28 @@ $('#btn-scrape-selection').addEventListener('click', async () => {
   }
 });
 
+async function recupererImpots(id) {
+  const phases = phasesImpotsCochees();
+  if (!phases) return;
+  try {
+    await api(`/api/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify(phases) });
+    toast("Récupération lancée. L'avancement s'affiche sur le tableau de bord.", 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
 $('#table-clients').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
   const id = Number(btn.dataset.id);
   const act = btn.dataset.act;
   if (act === 'scrape') {
-    const phases = phasesImpotsCochees();
-    if (!phases) return;
-    btn.disabled = true;
-    btn.textContent = 'Lancement…';
-    try {
-      await api(`/api/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify(phases) });
-      toast("Récupération lancée. L'avancement s'affiche sur le tableau de bord.", 'ok');
-    } catch (err) {
-      toast(err.message, 'err');
-    } finally {
-      setTimeout(() => {
-        btn.disabled = false;
-        btn.textContent = 'Récupérer';
-        rafraichir();
-      }, 1500);
-    }
+    btn.disabled = true; // le temps que l'avancement prenne le relais : pas de double lancement
+    await recupererImpots(id);
+    setTimeout(() => {
+      btn.disabled = false;
+      rafraichir();
+    }, 1500);
   } else if (act === 'docs') {
     ouvrirDocs(id, btn.dataset.nom);
   } else if (act === 'edit') {
@@ -1170,16 +1174,93 @@ function afficherPageDocs() {
     liste.length,
   );
 }
-// Recherche de la barre du haut : Entrée ouvre Documents, filtré sur le texte saisi.
-$('#global-search').addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || !e.target.value.trim()) return;
-  aller('documents');
-  const champ = $('#search-docs');
-  champ.value = e.target.value.trim();
-  champ.dispatchEvent(new Event('input'));
-  e.target.value = '';
-  champ.focus();
-});
+// ---- Recherche globale : clients d'abord, documents ensuite -------------------------
+// Entrée ouvre la proposition choisie (la première par défaut) ; « / » ou Ctrl+K y amènent.
+(function rechercheGlobale() {
+  const champ = $('#global-search');
+  const liste = $('#global-resultats');
+  let choix = [];
+  let actif = 0;
+  const fermer = () => {
+    liste.hidden = true;
+    champ.setAttribute('aria-expanded', 'false');
+    champ.removeAttribute('aria-activedescendant');
+  };
+  function marquer(i) {
+    actif = (i + choix.length) % choix.length;
+    liste.querySelectorAll('[role=option]').forEach((o, k) => o.setAttribute('aria-selected', k === actif));
+    champ.setAttribute('aria-activedescendant', `res-${actif}`);
+    document.getElementById(`res-${actif}`).scrollIntoView({ block: 'nearest' });
+  }
+  function chercher() {
+    const saisie = champ.value.trim();
+    if (saisie.length < 2) return fermer();
+    const mots = norm(saisie).split(/\s+/);
+    const contient = (t) => mots.every((m) => t.includes(m));
+    const clients = pcClients.filter((c) => contient(norm(`${c.nom} ${c.refs.map((r) => `${r.ident} ${r.nom}`).join(' ')}`)));
+    const docs = tousDocs.filter((d) => contient(norm(`${d.client_nom || ''} ${d._libelle || ''} ${d.source} ${d._annee}`)));
+    choix = [
+      ...clients.slice(0, 6).map((c) => ({
+        html: `<b>${esc(c.nom)}</b><span>${[...new Set(c.refs.map((r) => r.source))].map(esc).join(', ')}</span>`,
+        ouvrir: () => ouvrirFiche(c.key),
+      })),
+      ...docs.slice(0, 5).map((d) => ({
+        html: `<b>${esc(d._libelle)}</b><span>${esc(d.client_nom || '')}, ${esc(d.source)}</span>`,
+        ouvrir: () => open(d._href, '_blank', 'noopener'),
+      })),
+      {
+        html: `<b>${docs.length ? `Voir ${docs.length > 1 ? `les ${docs.length} documents` : 'le document'}` : 'Chercher dans les documents'}</b><span>« ${esc(saisie)} »</span>`,
+        ouvrir() {
+          aller('documents');
+          $('#search-docs').value = saisie;
+          $('#search-docs').dispatchEvent(new Event('input'));
+          $('#search-docs').focus();
+        },
+      },
+    ];
+    const titre = (t) => `<li role="presentation" class="titre">${t}</li>`;
+    const nbC = Math.min(clients.length, 6);
+    liste.innerHTML = choix
+      .map(
+        (c, i) => `${i === 0 && nbC ? titre('Clients') : ''}${i === nbC ? titre('Documents') : ''}<li role="option" id="res-${i}" data-i="${i}">${c.html}</li>`,
+      )
+      .join('');
+    liste.hidden = false;
+    champ.setAttribute('aria-expanded', 'true');
+    marquer(0);
+  }
+  function ouvrir(i) {
+    const c = choix[i];
+    fermer();
+    champ.value = '';
+    champ.blur();
+    c?.ouvrir();
+  }
+  champ.addEventListener('input', chercher);
+  champ.addEventListener('focus', chercher);
+  addEventListener('portefeuille', () => !liste.hidden && !actif && chercher()); // listes arrivées pendant la frappe
+  champ.addEventListener('blur', () => setTimeout(fermer, 120)); // laisse passer le clic sur une proposition
+  champ.addEventListener('keydown', (e) => {
+    if (liste.hidden) return;
+    if (e.key === 'ArrowDown') marquer(actif + 1);
+    else if (e.key === 'ArrowUp') marquer(actif - 1);
+    else if (e.key === 'Enter') ouvrir(actif);
+    else if (e.key === 'Escape') fermer();
+    else return;
+    e.preventDefault();
+  });
+  liste.addEventListener('mousedown', (e) => {
+    const o = e.target.closest('[role=option]');
+    e.preventDefault();
+    if (o) ouvrir(Number(o.dataset.i));
+  });
+  addEventListener('keydown', (e) => {
+    const raccourci = (e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !e.target.closest('input, textarea, select, dialog'));
+    if (!raccourci || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    champ.focus();
+  });
+})();
 $('#search-docs').addEventListener('input', (e) => {
   filtreDocs = e.target.value.trim();
   pageDocs = 1;
@@ -1371,42 +1452,37 @@ let pcClients = [];
 let pcFiltre = '';
 let pcPage = 1;
 const pcSelection = new Set();
-const PC_PAR_PAGE = 20;
+const PC_PAR_PAGE = 50;
 const PC_ENDPOINTS = Object.fromEntries(SOURCES.map((s) => [s.label, s.clients]));
 function hrefDoc(source, d) {
   const s = SOURCES.find((x) => x.label === source);
   return s ? s.hrefDoc(d) : '#';
 }
+let fusions = [];
 async function chargerParClient() {
-  let listes = SOURCES.map(() => []);
-  let fus = [];
-  try {
-    const rep = await Promise.all([...SOURCES.map((s) => api(s.clients).catch(() => [])), api('/api/fusions').catch(() => [])]);
-    listes = rep.slice(0, SOURCES.length);
-    fus = rep[SOURCES.length] || [];
-  } catch {
-    /* ignore */
-  }
-  const units = [];
-  SOURCES.forEach((s, i) => {
-    for (const c of listes[i]) units.push({ source: s.label, id: c.id, nom: c.nom, ident: c[s.cleId] || '', nb: c.nb_docs || 0 });
-  });
-  // Une fusion manuelle prime sur le regroupement par nom.
-  const fusionDe = new Map();
-  for (const f of fus) for (const m of f.membres) fusionDe.set(`${m.source}:${m.client_id}`, f);
+  fusions = await api('/api/fusions').catch(() => fusions);
+  regrouperClients();
+}
+addEventListener('portefeuille', regrouperClients);
+// Une fiche par personne ou société : même nom chez plusieurs organismes, ou fusion décidée à la main.
+const GRAVITE = ['bloque', 'echec', 'succes', 'jamais'];
+function regrouperClients() {
+  const fusionDe = new Map(); // une fusion manuelle prime sur le regroupement par nom
+  for (const f of fusions) for (const m of f.membres) fusionDe.set(`${m.source}:${m.client_id}`, f);
   const groups = new Map();
-  for (const u of units) {
-    const f = fusionDe.get(`${u.source}:${u.id}`);
-    const key = f ? `fusion:${f.id}` : `nom:${norm(u.nom)}`;
-    if (!groups.has(key)) groups.set(key, { nom: f ? f.nom : u.nom, key, fusionId: f ? f.id : null, refs: [], nbDocs: 0, sources: new Set() });
-    const g = groups.get(key);
-    g.refs.push({ source: u.source, id: u.id, ident: u.ident, nom: u.nom });
-    g.nbDocs += u.nb;
-    g.sources.add(u.source);
-  }
+  for (const s of SOURCES)
+    for (const c of PORTEFEUILLE[s.key]?.clients || []) {
+      const f = fusionDe.get(`${s.label}:${c.id}`);
+      const key = f ? `fusion:${f.id}` : `nom:${norm(c.nom)}`;
+      if (!groups.has(key)) groups.set(key, { nom: f ? f.nom : c.nom, key, fusionId: f ? f.id : null, refs: [], nbDocs: 0 });
+      const g = groups.get(key);
+      g.refs.push({ source: s.label, cle: s.key, id: c.id, ident: c[s.cleId] || '', nom: c.nom, client: c });
+      g.nbDocs += c.nb_docs || 0;
+    }
   pcClients = [...groups.values()].sort((a, b) => a.nom.localeCompare(b.nom));
-  const navc = document.getElementById('nav-parclient-count');
-  if (navc) navc.textContent = pcClients.length || '';
+  // L'état d'une fiche est celui de son organisme le plus en difficulté.
+  for (const g of pcClients) g.pire = [...g.refs].sort((a, b) => GRAVITE.indexOf(etatClient(a.client)) - GRAVITE.indexOf(etatClient(b.client)))[0];
+  $('#nav-parclient-count').textContent = pcClients.length || '';
   for (const k of [...pcSelection]) if (!groups.has(k)) pcSelection.delete(k);
   rendreParClient();
 }
@@ -1431,23 +1507,28 @@ function rendreParClient() {
   const totalPages = Math.max(1, Math.ceil(liste.length / PC_PAR_PAGE));
   if (pcPage > totalPages) pcPage = totalPages;
   if (pcPage < 1) pcPage = 1;
-  tb.innerHTML = liste
-    .slice((pcPage - 1) * PC_PAR_PAGE, pcPage * PC_PAR_PAGE)
-    .map(
-      (c) => `
-    <tr>
+  rendreSiChange(
+    tb,
+    liste
+      .slice((pcPage - 1) * PC_PAR_PAGE, pcPage * PC_PAR_PAGE)
+      .map((c) => {
+        const etat = etatClient(c.pire.client);
+        return `<tr${pcSelection.has(c.key) ? ' class="selectionne"' : ''}>
       <td class="col-check"><input type="checkbox" class="pc-check" aria-label="Sélectionner ${esc(c.nom)}" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></td>
-      <td><strong>${esc(c.nom)}</strong>${c.fusionId ? ' <span class="badge ok">fusionné</span>' : ''}${c.refs.length > 1 ? `<div class="aide">${c.refs.map((r) => esc(r.nom)).join(' · ')}</div>` : ''}</td>
-      <td>${[...c.sources].map((s) => `<span class="badge cab">${esc(s)}</span>`).join(' ')}</td>
-      <td class="num">${c.nbDocs}</td>
-      <td><span class="row-actions">
-        <button class="btn small primary" data-pc="${esc(c.key)}">Documents</button>
-        ${c.fusionId ? `<button class="btn small" data-pc-sep="${c.fusionId}">Séparer</button>` : ''}
-      </span></td>
-    </tr>`,
-    )
-    .join('');
-  $('#pc-vide').hidden = liste.length !== 0;
+      <td class="nom"><button type="button" class="lien-ligne" data-pc="${esc(c.key)}">${esc(c.nom)}</button>${c.fusionId ? ' <span class="badge">Fusionné</span>' : ''}</td>
+      <td class="refs">${c.refs.map((r) => `<span class="ref">${esc(r.source)} <span class="siret">${esc(r.ident)}</span></span>`).join(' ')}</td>
+      <td class="num">${c.nbDocs}<span class="sur-tel">&nbsp;${c.nbDocs > 1 ? 'documents' : 'document'}</span></td>
+      <td>${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? ` <span class="aide">${esc(c.pire.source)}</span>` : ''}</td>
+    </tr>`;
+      })
+      .join(''),
+  );
+  majVide($('#pc-vide'), {
+    total: pcClients.length,
+    affiches: liste.length,
+    rien: "Aucun client pour l'instant. Ajoute les premiers depuis la page d'un organisme.",
+    table: $('#table-par-client'),
+  });
   majBoutonFusion();
   const pag = document.getElementById('pc-pagination');
   if (pag)
@@ -1462,53 +1543,83 @@ function rendreParClient() {
       liste.length,
     );
 }
-async function voirDocsClient(key) {
+// Fiche client : ses organismes (état, action) et tous ses documents.
+let ficheOuverte = '';
+function rendreFiche() {
+  const c = pcClients.find((x) => x.key === ficheOuverte);
+  if (!c) return;
+  $('#fiche-titre').textContent = c.nom;
+  $('#fiche-separer').hidden = !c.fusionId;
+  rendreSiChange(
+    $('#fiche-organismes tbody'),
+    c.refs
+      .map(
+        (r) => `<tr>
+        <td class="nom">${esc(r.source)}</td>
+        <td class="siret">${esc(r.ident)}</td>
+        <td>${celluleEtat(r.client)}</td>
+        <td><div class="row-actions">${boutonClient(r.cle, r.client)}</div></td>
+      </tr>`,
+      )
+      .join(''),
+  );
+}
+addEventListener('portefeuille', () => $('#fiche-client').open && rendreFiche());
+async function ouvrirFiche(key) {
   const c = pcClients.find((x) => x.key === key);
   if (!c) return;
-  $('#pc-docs-titre').textContent = `Documents — ${c.nom}`;
-  $('#pc-docs-panel').hidden = false;
-  const tb = $('#table-pc-docs tbody');
-  tb.innerHTML = '<tr><td colspan="5" class="aide">Chargement…</td></tr>';
-  const docs = [];
-  for (const r of c.refs) {
-    const ds = await api(`${PC_ENDPOINTS[r.source]}/${r.id}/documents`).catch(() => []);
-    docs.push(...ds.map((d) => ({ ...d, source: r.source, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) })));
-  }
+  ficheOuverte = key;
+  rendreFiche();
+  const tb = $('#fiche-docs tbody');
+  tb.innerHTML = '';
+  $('#fiche-docs').hidden = true;
+  $('#fiche-vide').hidden = false;
+  $('#fiche-vide').textContent = 'Chargement…';
+  $('#fiche-client').showModal();
+  const listes = await Promise.all(
+    c.refs.map(async (r) => {
+      const ds = await api(`${PC_ENDPOINTS[r.source]}/${r.id}/documents`).catch(() => []);
+      return ds.map((d) => ({ ...d, source: r.source, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
+    }),
+  );
+  if (ficheOuverte !== key) return; // une autre fiche a été ouverte entre-temps
+  const docs = listes.flat();
   docs.sort((a, b) => String(b._annee).localeCompare(String(a._annee)) || String(b._cle).localeCompare(String(a._cle)));
   tb.innerHTML = docs
     .map(
-      (d) => `
-    <tr>
-      <td>${esc(d._annee || '—')}</td>
-      <td><span class="badge cab">${esc(d.source)}</span></td>
-      <td>${esc(d._libelle || '—')}</td>
-      <td>${esc(d._date || '—')}</td>
-      <td><a class="btn small primary" href="${d._href}" target="_blank">Ouvrir</a></td>
+      (d) => `<tr>
+      <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a> ${badgePaiementCfe(d.paiement)}</td>
+      <td>${esc(d.source)}</td>
+      <td><span class="date">${esc(d._date || '—')}</span></td>
     </tr>`,
     )
     .join('');
-  $('#pc-docs-vide').hidden = docs.length !== 0;
-  $('#pc-docs-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('#fiche-docs').hidden = !docs.length;
+  $('#fiche-vide').hidden = !!docs.length;
+  $('#fiche-vide').textContent = 'Aucun document récupéré pour ce client.';
 }
-$('#table-par-client')?.addEventListener('click', async (e) => {
-  const doc = e.target.closest('button[data-pc]');
-  if (doc) return voirDocsClient(doc.dataset.pc);
-  const sep = e.target.closest('button[data-pc-sep]');
-  if (sep) {
-    if (!(await confirmer("Séparer à nouveau ces fiches ?\nChaque organisme retrouve sa propre fiche ; aucun document n'est perdu.", 'Séparer'))) return;
-    api(`/api/fusions/${sep.dataset.pcSep}`, { method: 'DELETE' })
-      .then(() => {
-        toast('Fusion annulée.', 'ok');
-        chargerParClient();
-      })
-      .catch((err) => toast(err.message, 'err'));
+$('#fiche-separer').addEventListener('click', async () => {
+  const c = pcClients.find((x) => x.key === ficheOuverte);
+  if (!(await confirmer("Séparer à nouveau ces fiches ?\nChaque organisme retrouve sa propre fiche ; aucun document n'est perdu.", 'Séparer'))) return;
+  try {
+    await api(`/api/fusions/${c.fusionId}`, { method: 'DELETE' });
+    $('#fiche-client').close();
+    toast('Fiches séparées.', 'ok');
+    chargerParClient();
+  } catch (err) {
+    toast(err.message, 'err');
   }
+});
+$('#table-par-client').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-pc]');
+  if (b) ouvrirFiche(b.dataset.pc);
 });
 $('#table-par-client')?.addEventListener('change', (e) => {
   const cb = e.target.closest('.pc-check');
   if (!cb) return;
   if (cb.checked) pcSelection.add(cb.dataset.key);
   else pcSelection.delete(cb.dataset.key);
+  cb.closest('tr').classList.toggle('selectionne', cb.checked);
   majBoutonFusion();
 });
 $('#pc-fusionner')?.addEventListener('click', async () => {
@@ -1710,6 +1821,7 @@ $('#planif-save')?.addEventListener('click', async () => {
     }));
     await api('/api/planifications', { method: 'PUT', body: JSON.stringify({ lignes }) });
     await chargerPlanifs();
+    planifs = null; // le tableau de bord relira les prochains passages
     toast('Planification enregistrée.', 'ok');
     $('#planif-info').textContent = 'Enregistré — le serveur applique ces horaires (Europe/Paris).';
   } catch (err) {
@@ -1723,64 +1835,134 @@ $('#planif-save')?.addEventListener('click', async () => {
 // Indicateurs du tableau de bord : UN appel a /api/stats (des COUNT(*) cote serveur).
 // Avant : 20 requetes toutes les 10 s, dont les listes INTEGRALES de documents des
 // 6 sources (plafond URSSAF : 50 000 lignes), uniquement pour en faire des .length.
-// Une ligne par organisme : clients, documents, et résultat du dernier passage de chaque
-// client (à jour / en échec / jamais récupéré) — ce qui demande une action se voit en rouge.
-function rendreOrganismes(parSource) {
-  const tb = $('#dash-sources tbody');
-  const html = SOURCES.map((o) => {
-    const s = parSource[o.key] || {};
-    const n = s.clients || 0;
-    const part = (nb, classe) => (nb ? `<span class="${classe}" style="flex:${nb}"></span>` : '');
-    const texte = [
-      s.a_jour ? `${s.a_jour} à jour` : '',
-      s.echecs ? `<b>${s.echecs} en échec</b>` : '',
-      s.jamais ? `${s.jamais} jamais récupéré${s.jamais > 1 ? 's' : ''}` : '',
-    ];
-    const etat = n
-      ? `<div class="etat"><div class="etat-barre" aria-hidden="true">${part(s.a_jour, '')}${part(s.echecs, 'ko')}${part(s.jamais, 'jamais')}</div>
-          <span class="etat-texte">${texte.filter(Boolean).join(', ')}</span></div>`
-      : '<span class="aide">Aucun client</span>';
-    return `<tr data-goto="${o.key}">
-        <td><button type="button" class="org-nom">${esc(o.label)}</button></td>
-        <td class="num">${n}<span class="sur-tel"> ${n > 1 ? 'clients' : 'client'}</span></td>
-        <td class="num">${s.documents || 0}<span class="sur-tel"> documents</span></td>
-        <td>${etat}</td>
-        <td><span class="date">${s.dernier_run ? new Date(s.dernier_run.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR') : '—'}</span></td>
-      </tr>`;
-  }).join('');
-  // Sonde toutes les 10 s : ne rien réécrire si rien n'a changé (focus clavier conservé).
-  if (tb.dataset.html === html) return;
-  tb.dataset.html = html;
-  tb.innerHTML = html;
+// Une ligne par organisme : résultat du dernier passage de chaque client, et passage suivant.
+let planifs = null;
+// « lundi 28/12 à 2 h » : le premier des horaires actifs de cet organisme (heure du serveur, Paris).
+function prochainPassage(source) {
+  if (source === 'impots') return '<span title="La connexion demande une captcha">À la main</span>';
+  const maintenant = new Date();
+  const dates = (planifs || [])
+    .filter((p) => p.actif && p.source === source)
+    .map((p) => {
+      const d = new Date(maintenant);
+      d.setHours(p.heure, 0, 0, 0);
+      d.setDate(d.getDate() + ((p.jour - (d.getDay() || 7) + 7) % 7));
+      if (d <= maintenant) d.setDate(d.getDate() + 7);
+      return d;
+    })
+    .sort((a, b) => a - b);
+  if (!dates.length) return '<button type="button" class="lien discret" data-goto="parametres/planif">Non planifié</button>';
+  const jour = dates[0].toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  return `<span class="date">${jour} à ${dates[0].getHours()} h</span>`;
 }
+function rendreOrganismes(parSource) {
+  rendreSiChange(
+    $('#dash-sources tbody'),
+    SOURCES.map((o) => {
+      const s = parSource[o.key] || {};
+      const n = s.clients || 0;
+      const part = (nb, classe) => (nb ? `<span class="${classe}" style="flex:${nb}"></span>` : '');
+      const texte = [
+        s.a_jour ? `${s.a_jour} à jour` : '',
+        s.echecs ? `<b>${s.echecs} en échec</b>` : '',
+        s.jamais ? pluriel(s.jamais, 'jamais récupéré', 'jamais récupérés') : '',
+      ];
+      const etat = n
+        ? `<div class="etat"><div class="etat-barre" aria-hidden="true">${part(s.a_jour, '')}${part(s.echecs, 'ko')}${part(s.jamais, 'jamais')}</div>
+          <span class="etat-texte">${texte.filter(Boolean).join(', ')}</span></div>`
+        : '<span class="aide">Aucun client</span>';
+      return `<tr data-goto="${o.key}">
+        <td><button type="button" class="org-nom">${esc(o.label)}</button></td>
+        <td>${etat}</td>
+        <td class="num">${n}<span class="sur-tel">&nbsp;${n > 1 ? 'clients' : 'client'}</span></td>
+        <td class="num">${s.documents || 0}<span class="sur-tel">&nbsp;documents</span></td>
+        <td><span class="date">${fmtJour(s.dernier_run)}</span></td>
+        <td>${prochainPassage(o.key)}</td>
+      </tr>`;
+    }).join(''),
+  );
+}
+
+// ---- À traiter : tout ce qui attend quelqu'un, au même endroit, avec le bouton qui règle ----
+const A_TRAITER = 6;
+let enQuarantaine = 0;
+let toutATraiter = false;
+// Rien ne s'affiche avant que toutes les listes soient là : sinon la page se construit par à-coups
+// et les lignes bougent sous le curseur. Au-delà de 3 s (organisme muet), on montre ce qu'on a.
+let toutMontrer = false;
+setTimeout(() => {
+  toutMontrer = true;
+  rendreATraiter();
+}, 3000);
+function rendreATraiter() {
+  if (!toutMontrer && !SOURCES.every((o) => PORTEFEUILLE[o.key])) return;
+  $('#tab-dashboard').classList.remove('attente');
+  const lignes = SOURCES.flatMap((o) =>
+    (PORTEFEUILLE[o.key]?.clients || []).filter((c) => ['bloque', 'echec'].includes(etatClient(c))).map((c) => ({ o, c, etat: etatClient(c) })),
+  ).sort((a, b) => (a.etat === b.etat ? String(b.c.dernier_run).localeCompare(String(a.c.dernier_run)) : a.etat === 'bloque' ? -1 : 1));
+  const n = lignes.length;
+  const montrees = toutATraiter ? lignes : lignes.slice(0, A_TRAITER);
+  $('#dash-traiter-nb').textContent = n || '';
+  $('#dash-traiter-table').hidden = !n;
+  $('#dash-traiter-vide').hidden = !!n;
+  rendreSiChange(
+    $('#dash-traiter-table tbody'),
+    montrees
+      .map(
+        ({ o, c }) => `<tr>
+        <td class="nom">${esc(c.nom)}</td>
+        <td>${esc(o.label)}</td>
+        <td>${celluleEtat(c)}</td>
+        <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
+      </tr>`,
+      )
+      .join(''),
+  );
+  const plus = $('#dash-traiter-plus');
+  plus.hidden = n <= A_TRAITER;
+  plus.textContent = toutATraiter ? 'Réduire la liste' : `Afficher les ${n - A_TRAITER} autres`;
+  $('#dash-quarantaine').hidden = !enQuarantaine;
+  $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine, 'document')} en quarantaine, à vérifier avant classement.`;
+}
+$('#dash-traiter-plus').addEventListener('click', () => {
+  toutATraiter = !toutATraiter;
+  rendreATraiter();
+});
+addEventListener('portefeuille', rendreATraiter);
+addEventListener('portefeuille', rendreResume);
+
 const DASH_DOCS = 8;
 function rendreDerniersDocuments() {
   const derniers = [...tousDocs].sort((a, b) => String(b.recupere_le || '').localeCompare(String(a.recupere_le || ''))).slice(0, DASH_DOCS);
   $('#dash-recents').hidden = !derniers.length;
-  $('#dash-docs tbody').innerHTML = derniers
-    .map(
-      (d) => `<tr>
-        <td><span class="date">${d.recupere_le ? new Date(d.recupere_le.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR') : '—'}</span></td>
+  rendreSiChange(
+    $('#dash-docs tbody'),
+    derniers
+      .map(
+        (d) => `<tr>
+        <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a></td>
         <td>${esc(d.client_nom || '—')}</td>
         <td>${esc(d.source)}</td>
-        <td>${esc(d._libelle || '—')}</td>
-        <td><a class="btn small primary" href="${d._href}" target="_blank" rel="noopener">Ouvrir</a></td>
+        <td><span class="date">${fmtDate(d.recupere_le)}</span></td>
       </tr>`,
-    )
-    .join('');
+      )
+      .join(''),
+  );
 }
 
+let totaux = null;
+// Le même nombre de clients que la page Clients : une personne suivie par deux organismes compte une fois.
+function rendreResume() {
+  if (totaux && pcClients.length)
+    $('#dash-resume').textContent =
+      `${pluriel(pcClients.length, 'client')} chez ${pluriel(totaux.organismes, 'organisme')}, ${pluriel(totaux.documents, 'document récupéré', 'documents récupérés')}.`;
+}
 async function chargerDashboard() {
   try {
     const s = await api('/api/stats');
-    const set = (id, v) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = v;
-    };
-    set('kpi-clients', s.clients);
-    set('kpi-documents', s.documents);
-    set('kpi-runs', s.runs);
-    set('kpi-comptes', s.comptes);
+    planifs ??= await api('/api/planifications').catch(() => []);
+    totaux = { organismes: SOURCES.filter((o) => s.parSource?.[o.key]?.clients).length, documents: s.documents };
+    rendreResume();
     const nav = document.getElementById('nav-docs-count');
     if (nav) nav.textContent = s.documents || '';
     // Compteurs par organisme dans la barre laterale : renseignes ici pour les
@@ -1790,8 +1972,6 @@ async function chargerDashboard() {
       if (c && !c.textContent) c.textContent = st.clients || '';
     }
     rendreOrganismes(s.parSource || {});
-    const d = document.getElementById('dash-date');
-    if (d) d.textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   } catch {
     /* ignore */
   }
@@ -2706,6 +2886,10 @@ async function chargerQuarantaine(forcer = false) {
   quarantainePage = d.page;
   const badge = $('#nav-quarantaine-count');
   if (badge) badge.textContent = d.total || '';
+  if (d.total !== enQuarantaine) {
+    enQuarantaine = d.total;
+    rendreATraiter();
+  }
   // Le filtre par organisme se remplit avec ce qui existe réellement.
   const sel = $('#q-filtre-source');
   if (sel && sel.options.length <= 1) {

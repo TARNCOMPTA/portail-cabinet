@@ -80,6 +80,33 @@ const fermerMenus = () => document.querySelectorAll('.menu-actions:popover-open'
 document.addEventListener('click', (e) => e.target.closest?.('.menu-actions button, .menu-actions a') && fermerMenus(), true);
 addEventListener('scroll', fermerMenus, { passive: true });
 
+// ---- Portefeuille ----------------------------------------------------------------
+// Les listes de clients déjà chargées par chaque page, réunies : le tableau de bord, la page
+// Clients et la recherche s'en servent sans rien redemander au serveur. Chaque organisme y dépose
+// aussi ses actions ({ recuperer(id), editer(id) }).
+const PORTEFEUILLE = {};
+let annoncePrevue = false;
+function publierClients(source, clients, actions) {
+  PORTEFEUILLE[source] = { clients, ...actions };
+  if (annoncePrevue) return;
+  annoncePrevue = true;
+  requestAnimationFrame(() => {
+    annoncePrevue = false;
+    dispatchEvent(new Event('portefeuille'));
+  });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-pf]');
+  if (!b) return;
+  const [action, source, id] = b.dataset.pf.split(':');
+  PORTEFEUILLE[source]?.[action](Number(id));
+});
+// Le bouton principal d'un client, le même partout : corriger si le mot de passe est refusé.
+function boutonClient(source, c) {
+  const [action, nom] = etatClient(c) === 'bloque' ? ['editer', 'Corriger'] : ['recuperer', etatClient(c) === 'echec' ? 'Réessayer' : 'Récupérer'];
+  return `<button type="button" class="btn small primary" data-pf="${action}:${source}:${c.id}" aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
+}
+
 // ---- Rendu -----------------------------------------------------------------------
 // Les listes sont relues toutes les quelques secondes pendant une tournée : on ne réécrit que
 // si quelque chose a changé, et jamais sous un menu ouvert (sinon focus et menu disparaissent).
@@ -92,6 +119,9 @@ function rendreSiChange(el, html) {
 }
 
 // ---- Fenêtres --------------------------------------------------------------------
+// Écrites dans index.html à côté de leur page, mais rattachées au <body> : une page masquée
+// cacherait sa fenêtre, or on corrige aussi un client depuis le tableau de bord ou sa fiche.
+document.querySelectorAll('.tab-pane dialog').forEach((d) => document.body.append(d));
 // data-ouvrir="id" ouvre un <dialog>, data-fermer ferme celui qui le contient.
 document.addEventListener('click', (e) => {
   const ouvrir = e.target.closest?.('[data-ouvrir]');

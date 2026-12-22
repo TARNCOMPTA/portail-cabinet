@@ -48,14 +48,28 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "03-pilotage",
+      "date": "2026-12-22",
+      "sujet": "Tableau de bord « À traiter », fiche client, recherche globale, fenêtres accessibles de partout",
+      "notes": {
+        "esthetique": 82,
+        "ergonomie": 85,
+        "coherence": 85,
+        "accessibilite": 90,
+        "performance": 90
+      },
+      "total": 86.4,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "tableau de bord sans liste à traiter",
-    "page Clients",
+    "LCP mobile 6,5 s (transferts non compressés)",
     "quarantaine",
     "messages",
-    "paramètres",
-    "recherche globale"
+    "paramètres"
   ]
 }

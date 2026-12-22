@@ -61,7 +61,7 @@
         </span>
       </div>
     </aside>
-    <div class="nav-overlay" id="nav-overlay" hidden></div>
+    <div class="nav-overlay" id="nav-overlay"></div>
 
     <!-- ===================== Main ===================== -->
     <main class="app-main">
@@ -69,7 +69,19 @@
         <button type="button" class="btn icon-btn menu-toggle" id="btn-menu" aria-label="Menu" title="Menu"><i class="ph ph-list"></i></button>
         <div class="search">
           <i class="ph ph-magnifying-glass"></i>
-          <input id="global-search" type="search" aria-label="Rechercher un client ou un document" placeholder="Rechercher un client" />
+          <input
+            id="global-search"
+            type="search"
+            aria-label="Rechercher un client ou un document"
+            placeholder="Rechercher un client"
+            autocomplete="off"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="global-resultats"
+            aria-autocomplete="list"
+          />
+          <kbd title="Raccourci clavier">/</kbd>
+          <ul id="global-resultats" role="listbox" aria-label="Résultats" hidden></ul>
         </div>
         <div class="topbar-actions">
           <button id="btn-theme" class="btn icon-btn" title="Clair / sombre" aria-label="Thème">
@@ -165,32 +177,33 @@
         </section>
 
         <!-- ===================== Tableau de bord ===================== -->
-        <div class="tab-pane" id="tab-dashboard">
+        <div class="tab-pane attente" id="tab-dashboard">
           <div class="page-head">
             <div>
               <h1>Tableau de bord</h1>
-              <p id="dash-date"></p>
+              <p id="dash-resume"></p>
             </div>
           </div>
 
-          <dl class="chiffres">
-            <div>
-              <dt>clients suivis</dt>
-              <dd id="kpi-clients">—</dd>
+          <section class="panel" aria-labelledby="dash-traiter-titre">
+            <div class="panel-head">
+              <h2 id="dash-traiter-titre">À traiter <span class="compteur" id="dash-traiter-nb"></span></h2>
             </div>
-            <div>
-              <dt>documents récupérés</dt>
-              <dd id="kpi-documents">—</dd>
-            </div>
-            <div>
-              <dt>passages effectués</dt>
-              <dd id="kpi-runs">—</dd>
-            </div>
-            <div>
-              <dt>comptes du cabinet</dt>
-              <dd id="kpi-comptes">—</dd>
-            </div>
-          </dl>
+            <table id="dash-traiter-table" class="clients compacte" hidden>
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Organisme</th>
+                  <th data-carte="large">Dernière récupération</th>
+                  <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <button type="button" class="btn small suite" id="dash-traiter-plus" hidden></button>
+            <p class="vide" id="dash-traiter-vide" hidden>Rien à traiter : le dernier passage a réussi pour tous les clients.</p>
+            <p class="note" id="dash-quarantaine" hidden><span></span> <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button></p>
+          </section>
 
           <section class="panel">
             <h2>Organismes</h2>
@@ -198,10 +211,11 @@
               <thead>
                 <tr>
                   <th>Organisme</th>
+                  <th data-carte="large">État des clients</th>
                   <th class="num">Clients</th>
                   <th class="num">Documents</th>
-                  <th data-carte="large">Dernier passage, client par client</th>
-                  <th>Date</th>
+                  <th data-carte="masquer">Dernier passage</th>
+                  <th>Prochain passage</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -211,16 +225,15 @@
           <section class="panel" id="dash-recents" hidden>
             <div class="panel-head">
               <h2>Derniers documents récupérés</h2>
-              <span class="row-actions"><button type="button" class="btn small" data-goto="documents">Tous les documents</button></span>
+              <button type="button" class="btn small" data-goto="documents">Tous les documents</button>
             </div>
             <table id="dash-docs" class="compacte">
               <thead>
                 <tr>
-                  <th>Récupéré le</th>
+                  <th>Document</th>
                   <th>Client</th>
                   <th>Organisme</th>
-                  <th data-carte="titre">Document</th>
-                  <th><span class="hors-ecran">Actions</span></th>
+                  <th>Récupéré le</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -1185,7 +1198,7 @@
           <div class="page-head">
             <div>
               <h1>Clients</h1>
-              <p>Tous les documents d'un client, quel que soit l'organisme.</p>
+              <p>Une fiche par personne ou société, tous organismes réunis.</p>
             </div>
           </div>
           <section class="panel">
@@ -1193,40 +1206,24 @@
               <input type="search" id="pc-recherche" aria-label="Rechercher un client" placeholder="Nom, SIREN, identifiant" autocomplete="off" />
               <span class="aide">Une même personne sous deux noms ? Coche ses fiches pour les fusionner.</span>
             </div>
-            <table id="table-par-client">
+            <table id="table-par-client" class="clients compacte">
               <thead>
                 <tr>
                   <th class="col-check"><span class="hors-ecran">Sélection</span></th>
                   <th>Client</th>
                   <th>Organismes</th>
                   <th class="num">Documents</th>
-                  <th><span class="hors-ecran">Actions</span></th>
+                  <th>État</th>
                 </tr>
               </thead>
               <tbody></tbody>
             </table>
-            <p class="vide" id="pc-vide" hidden>Aucun client.</p>
+            <p class="vide" id="pc-vide" hidden></p>
             <div class="pagination" id="pc-pagination" data-nom="client" hidden></div>
             <div class="barre-selection" id="pc-selection" role="region" aria-label="Sélection" hidden>
               <span id="pc-selection-nb"></span>
               <button type="button" class="btn small primary" id="pc-fusionner" disabled>Fusionner</button>
             </div>
-          </section>
-          <section class="panel" id="pc-docs-panel" hidden>
-            <div class="panel-head"><h2 id="pc-docs-titre">Documents</h2></div>
-            <table id="table-pc-docs">
-              <thead>
-                <tr>
-                  <th data-carte="masquer">Année</th>
-                  <th>Organisme</th>
-                  <th data-carte="titre">Document</th>
-                  <th>Date</th>
-                  <th><span class="hors-ecran">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-            <p class="vide" id="pc-docs-vide" hidden>Aucun document pour ce client.</p>
           </section>
         </div>
 
@@ -2050,6 +2047,37 @@
       </div>
     </main>
 
+    <dialog class="fenetre fiche" id="fiche-client" aria-labelledby="fiche-titre">
+      <div class="fenetre-tete">
+        <h2 id="fiche-titre" tabindex="-1" autofocus></h2>
+        <button type="button" class="btn small" id="fiche-separer" hidden>Séparer les fiches</button>
+        <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <table id="fiche-organismes" class="clients compacte">
+        <thead>
+          <tr>
+            <th>Organisme</th>
+            <th>Identifiant</th>
+            <th data-carte="large">Dernière récupération</th>
+            <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h3>Documents</h3>
+      <table id="fiche-docs" class="compacte" hidden>
+        <thead>
+          <tr>
+            <th>Document</th>
+            <th>Organisme</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="vide" id="fiche-vide"></p>
+    </dialog>
+
     <dialog class="fenetre" id="dialog-docs" aria-labelledby="docs-titre">
       <div class="fenetre-tete">
         <h2 id="docs-titre">Documents</h2>
@@ -2058,7 +2086,7 @@
       <ul id="docs-liste"></ul>
     </dialog>
 
-    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="toast" popover="manual" role="status" aria-live="polite"></div>
     <script src="shared-ui.js"></script>
     <script src="app.js"></script>
     <script src="vendor/qrcode/qrcode.js"></script>

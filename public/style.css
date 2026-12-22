@@ -448,6 +448,73 @@ summary:hover {
   outline: 0;
   box-shadow: 0 2px 0 var(--accent);
 }
+input[type='search']::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+/* Le raccourci « / », montré tant que le champ n'a pas le focus. */
+.search kbd {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--t-xs);
+  text-align: center;
+  pointer-events: none;
+}
+.search:focus-within kbd {
+  display: none;
+}
+#global-resultats {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  max-height: min(70vh, 520px);
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+}
+#global-resultats li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+#global-resultats .titre {
+  padding: 8px 10px 4px;
+  font-size: var(--t-sm);
+  color: var(--muted);
+  cursor: default;
+}
+#global-resultats b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#global-resultats span {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+#global-resultats [role='option']:hover,
+#global-resultats [aria-selected='true'] {
+  background: var(--accent-soft);
+}
 .topbar-actions {
   margin-left: auto;
   display: flex;
@@ -491,9 +558,6 @@ summary:hover {
   max-width: 72ch;
   font-size: var(--t);
   color: var(--ink-soft);
-}
-#dash-date::first-letter {
-  text-transform: uppercase;
 }
 .row-actions {
   display: flex;
@@ -700,6 +764,10 @@ li.aide,
   line-height: 1.45;
 }
 .note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin: 0;
   margin-bottom: 12px;
   padding: 8px 12px;
@@ -707,6 +775,9 @@ li.aide,
   background: var(--warn-bg);
   color: var(--ink);
   line-height: 1.55;
+}
+#dash-quarantaine {
+  margin: 12px 0 0;
 }
 .vide,
 .vide-cab {
@@ -718,38 +789,11 @@ li.aide,
 }
 
 /* ===================== Tableau de bord ===================== */
-.chiffres {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-}
-.chiffres > div {
-  display: flex;
-  flex-direction: column;
-  padding: 2px 24px;
-  border-left: 1px solid var(--border-strong);
-}
-.chiffres > div:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-.chiffres dd {
-  margin: 0;
-  order: -1;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-}
-.chiffres dt {
-  margin-top: 4px;
-  color: var(--ink-soft);
-}
 #dash-sources tbody tr {
   cursor: pointer;
 }
 #dash-sources .num {
-  width: 116px;
+  width: 104px;
 }
 @media (min-width: 641px) {
   #dash-sources tbody td {
@@ -775,7 +819,7 @@ tr:hover > td > .org-nom {
   gap: 14px;
 }
 .etat-barre {
-  flex: 0 1 210px;
+  flex: 0 1 180px;
   min-width: 90px;
   display: flex;
   gap: 2px;
@@ -1069,12 +1113,41 @@ table.clients td:has(> .etat-client) {
 table.clients td {
   white-space: nowrap;
 }
+.lien.discret {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
 .sur-tel {
   display: none;
+}
+/* Invisible mais à sa place : aucun décalage quand les données arrivent (app.js, rendreATraiter). */
+.attente > .panel {
+  visibility: hidden;
+}
+table.clients .refs {
+  white-space: normal;
+}
+.ref {
+  display: inline-block;
+  margin-right: 14px;
+}
+.ref .siret {
+  color: var(--muted);
+}
+.suite {
+  margin-top: 10px;
 }
 table.clients .nom,
 #table-docs .lien-ligne {
   font-weight: 600;
+}
+button.lien-ligne {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .lien-ligne {
   color: inherit;
@@ -1770,6 +1843,28 @@ dialog::backdrop {
 .fenetre .form-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
+/* Fiche client : panneau de droite, sur toute la hauteur ; la liste reste visible à côté. */
+.fiche {
+  width: min(720px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+.fiche h2 {
+  flex: 1;
+  outline: 0; /* reçoit le focus à l'ouverture, sans être une commande */
+  font-size: var(--t-xl);
+}
+.fiche h3 {
+  margin: 28px 0 8px;
+  font-size: var(--t-lg);
+}
+.fiche thead th {
+  position: static;
+}
 .fenetre-question {
   width: min(440px, calc(100vw - 32px));
 }
@@ -1812,9 +1907,14 @@ dialog::backdrop {
 }
 #toast {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 1000;
+  inset: auto 24px 24px auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+#toast:popover-open {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2013,14 +2113,6 @@ dialog::backdrop {
   .page-head h1 {
     font-size: var(--t-xl);
   }
-  .chiffres {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 0;
-  }
-  .chiffres > div:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
   .onglets {
     gap: 20px;
     margin-inline: calc(-1 * var(--marge));
@@ -2062,12 +2154,6 @@ dialog::backdrop {
   .page-head .row-actions > .btn {
     flex: 1 1 auto;
     height: var(--h-doigt);
-  }
-  .chiffres dd {
-    font-size: 28px;
-  }
-  .chiffres > div {
-    padding-inline: 16px;
   }
   .progress-src {
     flex-wrap: wrap;
@@ -2214,6 +2300,9 @@ dialog::backdrop {
   table.compacte td[data-label]:not([data-label=''])::before {
     content: none;
   }
+  table.clients tbody td {
+    white-space: normal;
+  }
   table.compacte td.carte-titre {
     flex: 1 0 100%;
     color: var(--ink);
@@ -2303,6 +2392,13 @@ dialog::backdrop {
     flex-basis: 100%;
     max-width: none;
   }
+  .search kbd {
+    display: none;
+  }
+  .fiche {
+    padding-inline: var(--marge);
+    border: 0;
+  }
   .toolbar select {
     max-width: none;
     flex: 1 1 140px;
@@ -2337,6 +2433,9 @@ dialog::backdrop {
   }
   .btn.small {
     min-height: var(--h);
+  }
+  .menu-actions button {
+    min-height: var(--h-doigt);
   }
 }
 @media (prefers-reduced-motion: reduce) {

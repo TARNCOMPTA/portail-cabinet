@@ -7,6 +7,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 | 00-depart | Point de départ (refonte 1.13.50) | 72 | 59 | 63 | 35 | 96 | **65** | relecteur | départ |
 | 01-systeme | Système de design : échelles de texte, de hauteurs, de rayons ; pages resserrées | 74 | 62 | 76 | 43 | 96 | **70.2** | auteur | gardée |
 | 02-structure | Pages organismes : onglets, fenêtres, menus de ligne, états et motifs, adresses | 79 | 78 | 82 | 90 | 95 | **84.8** | auteur | gardée |
+| 03-pilotage | Tableau de bord « À traiter », fiche client, recherche globale, fenêtres accessibles de partout | 82 | 85 | 85 | 90 | 90 | **86.4** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
@@ -15,9 +16,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 
 ## Reste à faire
 
-- tableau de bord sans liste à traiter
-- page Clients
+- LCP mobile 6,5 s (transferts non compressés)
 - quarantaine
 - messages
 - paramètres
-- recherche globale
