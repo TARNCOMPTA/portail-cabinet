@@ -1,6 +1,6 @@
 {
-  "version": "1.13.47",
-  "notes": "CARPIMKO : liste de documents fiabilisée (page non atteinte = échec, téléchargement raté repris puis signalé, liste incomplète signalée)",
+  "version": "1.13.48",
+  "notes": "Sécurité : seuls les administrateurs peuvent ajouter, modifier ou supprimer les comptes Impôts et URSSAF du cabinet ; boîte des codes sans adresse par défaut (à vérifier dans Paramètres) ; le connecteur Claude installé sur un poste exige PORTAIL_URL",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "2096204471648bc4fcb6f29f912b066f256f58efbbf3587f401af625d8c50727"
+  "sha256": "2a371c5633d8d09b01254a897d01ddc2cbd01639784e729df808fbfc638c902e"
 }
