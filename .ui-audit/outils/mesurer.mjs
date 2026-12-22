@@ -186,11 +186,26 @@ async function lighthouse() {
     ['portail (bureau)', '/', desktop, { Cookie }],
     ['portail (mobile)', '/', undefined, { Cookie }],
   ]) {
-    const { lhr } = await lh(
-      BASE + url,
-      { port: chrome.port, extraHeaders: en, onlyCategories: ['performance', 'accessibility', 'best-practices'], logLevel: 'silent' },
-      config,
-    );
+    // Portail mobile : médiane de trois, la seule des trois mesures qui varie d'une passe à l'autre.
+    const essais = [];
+    for (let i = 0; i < (nom === 'portail (mobile)' ? 3 : 1); i++)
+      essais.push(
+        (
+          await lh(
+            BASE + url,
+            {
+              port: chrome.port,
+              extraHeaders: en,
+              onlyCategories: i ? ['performance'] : ['performance', 'accessibility', 'best-practices'],
+              logLevel: 'silent',
+            },
+            config,
+          )
+        ).lhr,
+      );
+    const complet = essais[0];
+    const lhr = [...essais].sort((a, b) => a.categories.performance.score - b.categories.performance.score)[essais.length >> 1];
+    lhr.categories = { ...complet.categories, performance: lhr.categories.performance };
     out[nom] = {
       ...Object.fromEntries(Object.values(lhr.categories).map((c) => [c.id, Math.round(c.score * 100)])),
       fcp: Math.round(lhr.audits['first-contentful-paint'].numericValue),

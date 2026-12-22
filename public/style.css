@@ -18,12 +18,21 @@
   --err-bg: #fbe9e6;
   --warn: #8a5a10;
   --warn-bg: #fbf1dc;
+  /* Échelles : aucune taille de texte, hauteur de commande ni rayon hors de ces jetons. */
+  --t-xs: 12px; /* métadonnées, compteurs */
+  --t-sm: 13px; /* tables secondaires, aides, libellés */
+  --t: 14px; /* texte courant */
+  --t-lg: 16px; /* titres de section, icônes */
+  --t-xl: 22px; /* titre de page */
+  --h: 34px; /* champs, listes, boutons */
+  --h-sm: 28px; /* commandes dans une ligne ou une barre */
+  --h-doigt: 42px; /* mêmes commandes au doigt */
   --radius: 6px;
   --radius-sm: 4px;
   --radius-xs: 3px;
-  --sidebar-w: 236px;
-  --topbar-h: 56px;
-  --marge: 36px; /* gouttière de la page */
+  --sidebar-w: 224px;
+  --topbar-h: 48px;
+  --marge: 28px; /* gouttière de la page */
   --mono: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
 }
 [data-theme='dark'] {
@@ -48,6 +57,7 @@
    Éviter rouge/orange (confusion avec --err et --warn). */
 :root,
 [data-palette] {
+  --plein: var(--accent); /* fond portant du texte blanc */
   --menu: color-mix(in srgb, var(--accent) 84%, #000);
   --menu-actif: var(--bg);
   --menu-texte: rgba(255, 255, 255, 0.86);
@@ -67,6 +77,7 @@
 }
 [data-theme='dark'],
 [data-theme='dark'] [data-palette] {
+  --plein: color-mix(in srgb, var(--accent) 74%, #000);
   --menu: color-mix(in srgb, var(--accent) 24%, #0b0b0d);
   --menu-actif: var(--bg);
   --card: color-mix(in srgb, #fff 4%, var(--bg));
@@ -188,7 +199,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: 'Schibsted Grotesk', system-ui, 'Segoe UI', sans-serif;
-  font-size: 14px;
+  font-size: var(--t);
   line-height: 1.45;
 }
 /* Chiffres de même largeur : seulement là où ils s'alignent (la police élargit aussi la
@@ -225,7 +236,7 @@ input[type='checkbox'] {
 }
 code {
   font-family: var(--mono);
-  font-size: 0.92em;
+  font-size: 0.93em;
 }
 summary {
   cursor: pointer;
@@ -263,11 +274,11 @@ summary:hover {
   outline-offset: -2px;
 }
 .brand {
-  padding: 18px 20px 22px;
+  padding: 14px 20px 18px;
 }
 .brand-name {
-  font-size: 19px;
-  font-weight: 800;
+  font-size: var(--t-lg);
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: #fff;
@@ -275,7 +286,7 @@ summary:hover {
 }
 .brand-sub {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: var(--t-xs);
   color: var(--menu-discret);
 }
 /* Version : cliquable ; soulignée quand une mise à jour est disponible. */
@@ -296,10 +307,10 @@ summary:hover {
   scrollbar-color: var(--menu-filet) transparent;
 }
 .nav-group {
-  margin: 18px 20px 6px 10px;
-  padding-top: 14px;
+  margin: 14px 16px 6px 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--menu-filet);
-  font-size: 12.5px;
+  font-size: var(--t-xs);
   color: var(--menu-discret);
 }
 .nav-item {
@@ -307,14 +318,14 @@ summary:hover {
   align-items: baseline;
   gap: 10px;
   width: 100%;
-  min-height: 36px;
-  padding: 8px 20px 8px 10px;
+  min-height: 32px;
+  padding: 6px 16px 6px 10px;
   border: 0;
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   background: none;
   color: inherit;
-  font-size: 14.5px;
-  font-weight: 500;
+  font-size: var(--t);
+  font-weight: 400;
   line-height: 20px;
   text-align: left;
   cursor: pointer;
@@ -331,8 +342,8 @@ summary:hover {
 }
 .nav-tag {
   margin-left: auto;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--t-sm);
+  font-weight: 400;
   color: var(--menu-discret);
 }
 .nav-item.active .nav-tag {
@@ -361,10 +372,10 @@ summary:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .userbox .u-role {
-  font-size: 12.5px;
+  font-size: var(--t-xs);
   color: var(--menu-discret);
 }
 .userbox .btn {
@@ -407,16 +418,16 @@ summary:hover {
   left: 0;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 18px;
+  font-size: var(--t-lg);
   color: var(--muted);
 }
 .search input {
   width: 100%;
-  height: 36px;
+  height: var(--h);
   padding: 0 8px 0 28px;
   border: 0;
   background: none;
-  font-size: 15px;
+  font-size: var(--t);
 }
 .search input:focus-visible {
   outline: 0;
@@ -431,16 +442,16 @@ summary:hover {
 .content {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
   width: 100%;
   max-width: 1640px;
-  padding: 28px var(--marge) 64px;
+  padding: 20px var(--marge) 56px;
 }
 .tab-pane,
 .subtab-pane {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 28px;
   min-width: 0;
 }
 .page-head {
@@ -455,15 +466,15 @@ summary:hover {
 }
 .page-head h1 {
   margin: 0;
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-size: var(--t-xl);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 .page-head p {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   max-width: 72ch;
-  font-size: 15px;
+  font-size: var(--t);
   color: var(--ink-soft);
 }
 #dash-date::first-letter {
@@ -482,13 +493,13 @@ summary:hover {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 36px;
+  height: var(--h);
   padding: 0 14px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--t);
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -496,7 +507,7 @@ summary:hover {
   cursor: pointer;
 }
 .btn i {
-  font-size: 17px;
+  font-size: var(--t-lg);
 }
 .btn:hover {
   background: var(--card-soft);
@@ -512,12 +523,12 @@ summary:hover {
   cursor: not-allowed;
 }
 .btn.primary:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--plein);
+  border-color: var(--plein);
   color: #fff;
 }
 .btn.primary:not(:disabled):hover {
-  background: color-mix(in srgb, var(--accent) 86%, #000);
+  background: color-mix(in srgb, var(--plein) 86%, #000);
   border-color: transparent;
 }
 .btn.danger:not(:disabled) {
@@ -528,12 +539,12 @@ summary:hover {
   border-color: var(--err);
 }
 .btn.small {
-  height: 30px;
+  height: var(--h-sm);
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .icon-btn {
-  width: 36px;
+  width: var(--h);
   padding: 0;
   border-color: transparent;
 }
@@ -547,7 +558,7 @@ summary:hover {
 /* Actions d'une ligne de table : du texte, pas quatre boutons encadrés par ligne. */
 td .btn.small,
 td .btn.small.primary:not(:disabled) {
-  height: 28px;
+  height: var(--h-sm);
   padding: 0 8px;
   border-color: transparent;
   background: none;
@@ -582,7 +593,7 @@ td .row-actions {
 }
 .panel h2 {
   margin: 0 0 10px;
-  font-size: 19px;
+  font-size: var(--t-lg);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -601,15 +612,15 @@ td .row-actions {
 }
 .compteur {
   margin-left: 4px;
-  font-size: 0.8em;
-  font-weight: 500;
+  font-size: var(--t-sm);
+  font-weight: 400;
   letter-spacing: 0;
   color: var(--muted);
 }
 .aide {
   margin: 0 0 14px;
   max-width: 88ch;
-  font-size: 14px;
+  font-size: var(--t);
   line-height: 1.55;
   color: var(--ink-soft);
 }
@@ -618,7 +629,7 @@ td.aide,
 li.aide,
 .form-actions .aide {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--t-sm);
   line-height: 1.45;
 }
 .note {
@@ -657,8 +668,8 @@ li.aide,
 .chiffres dd {
   margin: 0;
   order: -1;
-  font-size: 46px;
-  font-weight: 800;
+  font-size: 32px;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
@@ -674,14 +685,14 @@ li.aide,
 }
 @media (min-width: 641px) {
   #dash-sources tbody td {
-    padding-block: 11px;
+    height: 40px;
   }
 }
 .org-nom {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 15px;
+  font-size: var(--t);
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -716,7 +727,7 @@ tr:hover > td > .org-nom {
 .etat-texte {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--ink-soft);
 }
 .etat-texte b {
@@ -740,7 +751,7 @@ tr:hover > td > .org-nom {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -748,13 +759,13 @@ input:where(:not([type='checkbox'], [type='radio'])),
 select,
 textarea {
   min-width: 0;
-  height: 36px;
+  height: var(--h);
   padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--t);
   font-weight: 400;
 }
 input:where(:not([type='checkbox'], [type='radio'])):focus-visible,
@@ -765,7 +776,7 @@ textarea:focus-visible {
   border-color: var(--accent);
 }
 ::placeholder {
-  color: var(--faint);
+  color: var(--muted);
   opacity: 1;
 }
 input[readonly],
@@ -785,7 +796,7 @@ textarea {
   height: auto;
   padding: 10px 12px;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--t-sm);
   line-height: 1.5;
   resize: vertical;
 }
@@ -823,11 +834,13 @@ details.sous-form[open] > summary {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--t);
+  line-height: 1.35;
 }
 th,
 td {
-  padding: 8px 12px 8px 0;
+  padding: 5px 12px 5px 0;
+  height: 38px;
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: middle;
@@ -840,11 +853,11 @@ thead th {
   position: sticky;
   top: var(--topbar-h);
   z-index: 1;
-  padding-block: 9px;
+  height: 34px;
   background: var(--bg);
   border-bottom: 0;
   box-shadow: inset 0 -1px 0 var(--ink); /* un filet collant : une bordure défilerait sans l'en-tête */
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--ink-soft);
   white-space: nowrap;
@@ -860,7 +873,7 @@ tbody tr.verrouille > td {
 }
 .num {
   text-align: right;
-  padding-right: 32px;
+  padding-right: 24px;
 }
 th.triable {
   cursor: pointer;
@@ -894,7 +907,7 @@ td .date {
   color: var(--ink-soft);
 }
 td .date {
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 td .lib {
   font-weight: 600;
@@ -906,7 +919,7 @@ tr.acces-inactif td {
 /* ===================== États =====================
    Un état normal s'écrit en texte simple ; seule une anomalie reçoit un fond. */
 .badge {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--ink-soft);
   white-space: nowrap;
 }
@@ -952,7 +965,7 @@ tr.verrouille .badge.err {
   flex: 1;
 }
 .toolbar .compteur {
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .toolbar > .page-size,
 .toolbar > .toolbar-spacer + * {
@@ -962,7 +975,7 @@ tr.verrouille .badge.err {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--ink-soft);
 }
 .pagination {
@@ -977,13 +990,13 @@ tr.verrouille .badge.err {
 }
 .pagination button {
   min-width: 32px;
-  height: 32px;
+  height: var(--h-sm);
   padding: 0 9px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: var(--t);
   font-weight: 600;
   cursor: pointer;
 }
@@ -997,13 +1010,13 @@ tr.verrouille .badge.err {
   cursor: default;
 }
 .pagination button.actif {
-  background: var(--accent);
+  background: var(--plein);
   color: #fff;
 }
 .pagination .info,
 .pag-info {
   margin: 0 8px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--muted);
 }
 
@@ -1025,7 +1038,7 @@ tr[data-goto] {
   border-bottom: 3px solid transparent;
   background: none;
   color: var(--ink-soft);
-  font-size: 14.5px;
+  font-size: var(--t);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -1044,13 +1057,13 @@ tr[data-goto] {
 .pied-version {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 
 /* Logiciels connectés (clés API / MCP) */
 .acces-titre {
   margin: 32px 0 6px;
-  font-size: 16px;
+  font-size: var(--t-lg);
   font-weight: 700;
 }
 .acces-secret {
@@ -1061,7 +1074,7 @@ tr[data-goto] {
 }
 .acces-secret h3 {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: var(--t-lg);
 }
 .acces-secret-champs {
   display: grid;
@@ -1075,14 +1088,14 @@ tr[data-goto] {
 }
 .acces-champ span {
   flex: 0 0 150px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--ink-soft);
 }
 .acces-champ input {
   flex: 1;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--t-sm);
 }
 .acces-exemples {
   margin: 10px 0 0;
@@ -1090,17 +1103,17 @@ tr[data-goto] {
   border-radius: var(--radius-sm);
   background: var(--card-soft);
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--t-xs);
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 td select {
-  height: 32px;
-  font-size: 13px;
+  height: var(--h-sm);
+  font-size: var(--t-sm);
 }
 td input:not([type='checkbox']) {
-  height: 32px;
+  height: var(--h-sm);
 }
 #panel-acces td code {
   white-space: nowrap;
@@ -1140,7 +1153,7 @@ td input:not([type='checkbox']) {
   border-radius: var(--radius-sm);
   background: var(--card-soft);
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: var(--t);
   line-height: 1.8;
 }
 
@@ -1150,7 +1163,7 @@ td input:not([type='checkbox']) {
 }
 .apparence-titre {
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -1172,7 +1185,7 @@ td input:not([type='checkbox']) {
   position: relative;
   display: inline-flex;
   align-items: center;
-  height: 36px;
+  height: var(--h);
   padding: 0 16px;
   font-weight: 600;
   color: var(--ink-soft);
@@ -1186,7 +1199,7 @@ td input:not([type='checkbox']) {
   color: var(--ink);
 }
 .choix-mode label:has(input:checked) {
-  background: var(--accent);
+  background: var(--plein);
   color: #fff;
 }
 .choix-mode label:has(input:focus-visible),
@@ -1283,13 +1296,13 @@ td input:not([type='checkbox']) {
 }
 .palette-nom small {
   display: block;
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-weight: 400;
   color: var(--muted);
 }
 .palette-nom i {
   margin-left: auto;
-  font-size: 18px;
+  font-size: var(--t-lg);
   color: var(--accent);
   visibility: hidden;
 }
@@ -1343,13 +1356,13 @@ td input:not([type='checkbox']) {
 }
 .progress-src-nom {
   min-width: 90px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   font-weight: 600;
 }
 .progress-src-etat {
   margin: 0;
   min-width: 170px;
-  font-size: 13px;
+  font-size: var(--t-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1384,7 +1397,7 @@ td input:not([type='checkbox']) {
   background: var(--bg);
   border-radius: var(--radius-sm);
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--t-xs);
   line-height: 1.5;
   color: var(--ink-soft);
   white-space: pre-wrap;
@@ -1404,7 +1417,7 @@ td input:not([type='checkbox']) {
 }
 #captcha-code {
   width: 160px;
-  font-size: 18px;
+  font-size: var(--t-lg);
   letter-spacing: 0.1em;
 }
 .phases-impots {
@@ -1442,7 +1455,7 @@ td input:not([type='checkbox']) {
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--t);
   line-height: 1;
   vertical-align: middle;
   cursor: pointer;
@@ -1518,7 +1531,7 @@ td input:not([type='checkbox']) {
   padding-top: 16px;
   border-top: 1px solid var(--ink);
   font-family: inherit;
-  font-size: 15px;
+  font-size: var(--t);
   line-height: 1.65;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1539,7 +1552,7 @@ dialog::backdrop {
 }
 dialog h3 {
   margin: 0 0 14px;
-  font-size: 19px;
+  font-size: var(--t-lg);
   font-weight: 700;
 }
 #docs-liste {
@@ -1560,7 +1573,7 @@ dialog h3 {
   font-weight: 600;
 }
 #docs-liste .date {
-  font-size: 13px;
+  font-size: var(--t-sm);
   color: var(--muted);
 }
 #toast {
@@ -1578,7 +1591,7 @@ dialog h3 {
   border-radius: var(--radius-sm);
   background: #232127;
   color: #fff;
-  font-weight: 500;
+  font-weight: 400;
 }
 .toast-item.err {
   background: #a42b1c;
@@ -1607,7 +1620,7 @@ dialog h3 {
 .porte-nom p {
   max-width: 34ch;
   margin: 16px 0 0;
-  font-size: 16px;
+  font-size: var(--t-lg);
 }
 .porte-forme {
   display: flex;
@@ -1620,35 +1633,35 @@ dialog h3 {
 }
 .porte h1 {
   margin: 0 0 6px;
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--t-xl);
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 .porte .sub {
   margin: 0 0 24px;
-  font-size: 15px;
+  font-size: var(--t);
   color: var(--ink-soft);
 }
 .porte label {
   display: block;
   margin-bottom: 16px;
-  font-size: 14px;
+  font-size: var(--t);
   font-weight: 600;
 }
 .porte label input {
   display: block;
   width: 100%;
-  height: 44px;
+  height: var(--h-doigt);
   margin-top: 6px;
   padding: 0 12px;
-  font-size: 16px;
+  font-size: var(--t-lg);
 }
 .porte .btn {
   width: 100%;
-  height: 44px;
+  height: var(--h-doigt);
   margin-top: 10px;
-  font-size: 15px;
+  font-size: var(--t);
 }
 .porte-err {
   margin: 0 0 6px;
@@ -1682,6 +1695,10 @@ dialog h3 {
   #table-users {
     display: block;
     overflow-x: auto;
+  }
+  /* Dans un cadre qui défile, un en-tête collant se décale de la hauteur de la barre du haut. */
+  :is(#table-cles, #table-connecteurs, #table-users) thead th {
+    position: static;
   }
 }
 @media (max-width: 1000px) {
@@ -1721,7 +1738,7 @@ dialog h3 {
     visibility: visible;
   }
   .nav-item {
-    min-height: 42px;
+    min-height: var(--h-doigt);
     align-items: center;
   }
   .nav-overlay {
@@ -1748,7 +1765,7 @@ dialog h3 {
     padding-top: 22px;
   }
   .page-head h1 {
-    font-size: 26px;
+    font-size: var(--t-xl);
   }
   .chiffres {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1783,7 +1800,7 @@ dialog h3 {
   select,
   textarea,
   td select {
-    font-size: 16px;
+    font-size: var(--t-lg);
   }
 }
 
@@ -1798,13 +1815,13 @@ dialog h3 {
   }
   .page-head .row-actions > .btn {
     flex: 1 1 auto;
-    height: 42px;
+    height: var(--h-doigt);
   }
   .phases-impots {
     width: 100%;
   }
   .chiffres dd {
-    font-size: 36px;
+    font-size: 28px;
   }
   .chiffres > div {
     padding-inline: 16px;
@@ -1866,7 +1883,7 @@ dialog h3 {
     align-items: center;
     gap: 8px;
     width: auto;
-    min-height: 36px;
+    min-height: var(--h);
     padding: 0;
     box-shadow: none;
   }
@@ -1898,6 +1915,7 @@ dialog h3 {
   table.cartes tbody td {
     display: block;
     width: auto;
+    height: auto;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -1908,14 +1926,14 @@ dialog h3 {
   table.cartes td[data-label]:not([data-label=''])::before {
     content: attr(data-label);
     display: block;
-    font-size: 13px;
+    font-size: var(--t-sm);
     font-weight: 400;
     color: var(--muted);
   }
   table.cartes td.carte-titre {
     grid-column: 1 / -1;
     order: -1;
-    font-size: 16px;
+    font-size: var(--t-lg);
     font-weight: 700;
   }
   table.cartes td.carte-large,
@@ -1950,7 +1968,7 @@ dialog h3 {
     margin-left: -34px; /* quatre boutons tiennent sur une ligne */
   }
   table.cartes td .btn.small {
-    height: 38px;
+    height: var(--h-doigt);
     padding: 0 9px;
     border-color: var(--border-strong);
   }
@@ -1967,7 +1985,7 @@ dialog h3 {
   }
   table.cartes td select {
     width: 100%;
-    height: 40px;
+    height: var(--h-doigt);
   }
   .etat {
     align-items: stretch;
@@ -2005,7 +2023,7 @@ dialog h3 {
   }
   .porte-nom p {
     margin-top: 8px;
-    font-size: 15px;
+    font-size: var(--t);
   }
   .porte-forme {
     align-items: flex-start;
@@ -2020,7 +2038,7 @@ dialog h3 {
     height: 20px;
   }
   .btn.small {
-    min-height: 36px;
+    min-height: var(--h);
   }
 }
 @media (prefers-reduced-motion: reduce) {

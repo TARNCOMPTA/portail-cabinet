@@ -16,6 +16,22 @@
       "juge": "relecteur",
       "decision": "départ",
       "defauts": "cases et listes sans nom accessible ; en-tête de table décalé à 1100 px (Collaborateurs) ; aucun état sur les lignes Impôts ; échecs dispersés sans motif ; quatre actions par ligne ; premier client à 690 px au téléphone ; trois formats de date ; doublons avant la quarantaine"
+    },
+    {
+      "passe": "01-systeme",
+      "date": "2026-12-22",
+      "sujet": "Système de design : échelles de texte, de hauteurs, de rayons ; pages resserrées",
+      "notes": {
+        "esthetique": 74,
+        "ergonomie": 62,
+        "coherence": 76,
+        "accessibilite": 43,
+        "performance": 96
+      },
+      "total": 70.2,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "premier client encore à 346 px ; quatre actions par ligne ; noms accessibles absents"
     }
   ],
   "reste": [

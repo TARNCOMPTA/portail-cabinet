@@ -2,13 +2,15 @@
 
 Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit par `outils/noter.mjs` ; la source est `etat.json`.
 
-| Passe     | Sujet                             | Esth. | Ergo. | Cohér. | Access. | Perf. | Total  | Jugé par  | Décision |
-| --------- | --------------------------------- | ----- | ----- | ------ | ------- | ----- | ------ | --------- | -------- |
-| 00-depart | Point de départ (refonte 1.13.50) | 72    | 59    | 63     | 35      | 96    | **65** | relecteur | départ   |
+| Passe | Sujet | Esth. | Ergo. | Cohér. | Access. | Perf. | Total | Jugé par | Décision |
+|---|---|---|---|---|---|---|---|---|---|
+| 00-depart | Point de départ (refonte 1.13.50) | 72 | 59 | 63 | 35 | 96 | **65** | relecteur | départ |
+| 01-systeme | Système de design : échelles de texte, de hauteurs, de rayons ; pages resserrées | 74 | 62 | 76 | 43 | 96 | **70.2** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
 - **00-depart** : cases et listes sans nom accessible ; en-tête de table décalé à 1100 px (Collaborateurs) ; aucun état sur les lignes Impôts ; échecs dispersés sans motif ; quatre actions par ligne ; premier client à 690 px au téléphone ; trois formats de date ; doublons avant la quarantaine
+- **01-systeme** : premier client encore à 346 px ; quatre actions par ligne ; noms accessibles absents
 
 ## Reste à faire
 
