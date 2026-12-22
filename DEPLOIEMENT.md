@@ -1,12 +1,12 @@
 # Déploiement du Portail Cabinet sur le VPS (Ubuntu 24.04, UE)
 
-Mise en ligne avec **HTTPS automatique** (Caddy + Let's Encrypt) sur `portail.exemple.fr`.
+Mise en ligne avec **HTTPS automatique** (Caddy + Let's Encrypt) sur `portail.cabinet.example`.
 
 ## Prérequis
 
 - VPS **Ubuntu 24.04**, tu as l'**IP** et l'accès **root** (ou un utilisateur sudo).
 - DNS : enregistrement **A** `portail` → IP du VPS, créé chez OVH (zone DNS de ton domaine).
-  Vérifie depuis ton PC : `nslookup portail.exemple.fr` doit renvoyer l'IP du VPS.
+  Vérifie depuis ton PC : `nslookup portail.cabinet.example` doit renvoyer l'IP du VPS.
 - Le code est poussé sur GitHub (`TARNCOMPTA/portail-cabinet`) **dans sa version avec authentification + Docker**.
 
 ---
@@ -63,12 +63,12 @@ Caddy obtient automatiquement le certificat HTTPS dès que le DNS pointe bien su
 ## 6. Créer le 1er compte administrateur
 
 ```bash
-docker compose exec app node creer-admin.js "aymeric@exemple.fr" "Aymeric HANGARD" "UnMotDePasseSolide"
+docker compose exec app node creer-admin.js "jean.dupont@cabinet.example" "Jean DUPONT" "UnMotDePasseSolide"
 ```
 
 ## 7. Ouvrir le portail
 
-Dans le navigateur : **https://portail.exemple.fr**
+Dans le navigateur : **https://portail.cabinet.example**
 Connexion avec le compte admin → panneau **Collaborateurs** pour ajouter les 7 autres.
 
 ---

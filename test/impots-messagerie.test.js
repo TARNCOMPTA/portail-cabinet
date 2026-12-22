@@ -1,7 +1,7 @@
 // Messagerie de l'espace professionnel (src/scraper-impots.js, recupererMessagerie) : la
 // DGFiP repond DANS le meme echange (meme numero), parfois des jours apres la demande, avec
 // l'attestation en piece jointe. Un echange deja enregistre doit donc etre RELU tant qu'il
-// est recent (cas reel : attestation de regularite fiscale de la SAS WAZAÏ, jamais
+// est recent (cas reel : attestation de regularite fiscale de la SAS EXEMPLAÏ, jamais
 // recuperee car l'echange, enregistre au moment de la demande, n'etait plus rouvert).
 // Faux espace professionnel servi en local (mire -> gaia2 « Mes echanges ») : aucun acces
 // au vrai site. Chromium headless (skip si indisponible). Base data/impots.db : client de
@@ -45,7 +45,7 @@ const jjmmaaaa = (joursAvant) => {
   return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
 };
 // Echanges de la messagerie. `forme` : 'deplie' = ligne depliee PrimeFaces commencant par
-// « De : » (forme reelle du message de la SAS WAZAÏ, 20/11/2026) ; 'objet' = bloc « Objet :
+// « De : » (forme reelle du message de la SAS EXEMPLAÏ, 20/11/2026) ; 'objet' = bloc « Objet :
 // … De : … A : … » qui ne repete PAS le numero de l'echange. `pjs` : pieces jointes affichees.
 const RELEVE = { nom: 'Releve_bancaire.pdf', texte: 'Releve de compte sans identifiant du titulaire' };
 const attestation = (num) => ({

@@ -1,4 +1,4 @@
-// Boite mail des codes de double authentification (Microsoft 365, ex. caisses@exemple.fr).
+// Boite mail des codes de double authentification (Microsoft 365, ex. caisses@cabinet.example).
 // Le portail la lit via Microsoft Graph avec une application Entra ID (flux « client
 // credentials », permission applicative Mail.Read restreinte a CETTE boite par l'admin
 // Exchange). Lecture seule : rien n'est deplace ni marque lu ; on ne retient que les mails
@@ -8,7 +8,6 @@ import { encrypt, decrypt } from './crypto.js';
 
 const LOGIN = process.env.GRAPH_LOGIN_URL || 'https://login.microsoftonline.com';
 const GRAPH = process.env.GRAPH_API_URL || 'https://graph.microsoft.com/v1.0';
-export const BOITE_PAR_DEFAUT = 'caisses@exemple.fr';
 
 function config() {
   const s = getSetting('boite_codes_secret_enc', '') || '';
@@ -16,13 +15,14 @@ function config() {
     tenant: getSetting('boite_codes_tenant', '') || '',
     clientId: getSetting('boite_codes_client_id', '') || '',
     secret: s ? decrypt(s) : '',
-    boite: getSetting('boite_codes_adresse', '') || BOITE_PAR_DEFAUT,
+    boite: getSetting('boite_codes_adresse', '') || '',
   };
 }
 
 export function boiteConfiguree() {
   const c = config();
-  return !!(c.tenant && c.clientId && c.secret);
+  // Adresse comprise : aucune valeur par defaut (ce serait la boite de quelqu'un d'autre).
+  return !!(c.tenant && c.clientId && c.secret && c.boite);
 }
 
 export function etatBoite() {
@@ -127,7 +127,7 @@ export async function codesCarcdsfDepuis(depuisIso) {
 }
 
 // Adresse du cabinet vers laquelle router le code de securite de l'espace particulier
-// impots.gouv (alias de la boite des codes, ex. otp@exemple.fr). Reglage facultatif ;
+// impots.gouv (alias de la boite des codes, ex. otp@cabinet.example). Reglage facultatif ;
 // a defaut on utilise l'adresse de la boite elle-meme.
 export function adresseCodesImpots() {
   return (getSetting('boite_codes_adresse_impots', '') || config().boite || '').trim().toLowerCase();
@@ -158,6 +158,7 @@ export async function codesImpotsDepuis(depuisIso) {
 /** Test (Paramètres) : jeton + lecture des derniers messages de la boite. */
 export async function testerBoite() {
   const c = config();
+  if (c.tenant && c.clientId && c.secret && !c.boite) return { ok: false, message: 'Adresse de la boîte des codes manquante : renseigne-la puis enregistre.' };
   try {
     const depuis = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
     await messagesRecus(depuis, 1);

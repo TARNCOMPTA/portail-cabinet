@@ -28,7 +28,7 @@ individuel) :
   "evenement": "recuperation_terminee",
   "date": "2026-07-08T02:41:12.000Z",
   "cabinet": "Tarn Compta",
-  "portail": "https://portail.exemple.fr",
+  "portail": "https://portail.cabinet.example",
   "source": "urssaf",
   "demarre_le": "2026-07-08T02:00:00.000Z",
   "fini_le": "2026-07-08T02:41:12.000Z",
@@ -36,7 +36,7 @@ individuel) :
   "succes": 265,
   "echecs": 4,
   "nouveaux_documents": 37,
-  "nouveaux_documents_detail": [{ "id": 1748, "client": "MR BARTHE GHISLAIN", "libelle": "16/06/2026 — Régularisation de vos cotisations" }],
+  "nouveaux_documents_detail": [{ "id": 1748, "client": "MR DUPONT JEAN", "libelle": "16/06/2026 — Régularisation de vos cotisations" }],
   "echecs_detail": [{ "nom": "SARL X", "message": "Aucun client trouve (…)" }]
 }
 ```
@@ -120,7 +120,7 @@ seulement si le workflow modifie des réglages. Dans n8n, nœud **HTTP Request**
 X-API-Key: <la clé>
 ```
 
-Base : `https://portail.exemple.fr/api` (adapter au domaine du cabinet). La stocker
+Base : `https://portail.cabinet.example/api` (adapter au domaine du cabinet). La stocker
 dans un credential n8n, jamais en clair dans le workflow. Une clé en lecture seule reçoit
 `403` sur toute modification (seuls `POST /api/documents/lien` et les ZIP sont permis).
 La même clé ouvre aussi le serveur MCP (`https://…/mcp`, en-tête

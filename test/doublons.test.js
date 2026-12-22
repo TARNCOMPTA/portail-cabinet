@@ -1,8 +1,8 @@
 // Documents en double entre clients (src/doublons.js) : detection par reference d'evenement,
 // retrait des copies vers la quarantaine (dossiers temporaires), et outil
 // documents_en_double du connecteur (vrai client MCP contre une FAUSSE API locale).
-// Cas reel (03/12/2026) : message n° 1225033478 et sa piece jointe de DESVERONNIERES SOLAL
-// enregistres aussi chez DIALLO MAMADOU (juillet 2026, messagerie du dossier precedent).
+// Cas reel (03/12/2026) : message n° 1000000001 et sa piece jointe de PREMIER ALPHA
+// enregistres aussi chez SECOND BETA (juillet 2026, messagerie du dossier precedent).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -11,93 +11,100 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { regrouperDoublons, resumerDoublons, retirerCopies } from '../src/doublons.js';
 
-const SOLAL = { client_id: 655, client_nom: 'M DESVERONNIERES SOLAL', client_siret: '992649558' };
-const DIALLO = { client_id: 439, client_nom: 'M DIALLO MAMADOU', client_siret: '851501551' };
-const DIAS = { client_id: 166, client_nom: 'M DIAS CHRISTOPHE', client_siret: '503790255' };
+const ALPHA = { client_id: 655, client_nom: 'M PREMIER ALPHA', client_siret: '111111111' };
+const BETA = { client_id: 439, client_nom: 'M SECOND BETA', client_siret: '222222222' };
+const GAMMA = { client_id: 166, client_nom: 'M TROISIEME GAMMA', client_siret: '333333333' };
 
-// Base type « impots » : documents de SOLAL, leurs copies chez DIALLO 47 s plus tard, et des
+// Base type « impots » : documents d’ALPHA, leurs copies chez BETA 47 s plus tard, et des
 // documents propres a chacun.
 const base = (dir = '/srv') => [
   {
     id: 1272,
-    ...SOLAL,
-    eventid: 'MSG_1225033478_PJ1',
-    libelle: 'PJ 15/01/2026 1447-C-SD_2025_SOLAL.pdf',
-    fichier: `${dir}/SOLAL/Messagerie/15-01-2026_1447-C-SD_2025_SOLAL.pdf`,
+    ...ALPHA,
+    eventid: 'MSG_1000000001_PJ1',
+    libelle: 'PJ 15/01/2026 1447-C-SD_2025_ALPHA.pdf',
+    fichier: `${dir}/ALPHA/Messagerie/15-01-2026_1447-C-SD_2025_ALPHA.pdf`,
     recupere_le: '2026-07-02 13:36:11',
   },
   {
     id: 1273,
-    ...DIALLO,
-    eventid: 'MSG_1225033478_PJ1',
-    libelle: 'PJ 15/01/2026 1447-C-SD_2025_SOLAL.pdf',
-    fichier: `${dir}/DIALLO/Messagerie/15-01-2026_1447-C-SD_2025_SOLAL.pdf`,
+    ...BETA,
+    eventid: 'MSG_1000000001_PJ1',
+    libelle: 'PJ 15/01/2026 1447-C-SD_2025_ALPHA.pdf',
+    fichier: `${dir}/BETA/Messagerie/15-01-2026_1447-C-SD_2025_ALPHA.pdf`,
     recupere_le: '2026-07-02 13:36:58',
   },
   {
     id: 2595,
-    ...SOLAL,
-    eventid: 'MSG_1225033478',
+    ...ALPHA,
+    eventid: 'MSG_1000000001',
     libelle: 'Message 15/01/2026 Déposer un document',
-    fichier: `${dir}/SOLAL/Messagerie/15-01-2026_1225033478_D_poser_un_document.txt`,
+    fichier: `${dir}/ALPHA/Messagerie/15-01-2026_1000000001_D_poser_un_document.txt`,
     recupere_le: '2026-07-03 08:39:05',
   },
   {
     id: 2597,
-    ...DIALLO,
-    eventid: 'MSG_1225033478',
+    ...BETA,
+    eventid: 'MSG_1000000001',
     libelle: 'Message 15/01/2026 Déposer un document',
-    fichier: `${dir}/DIALLO/Messagerie/15-01-2026_1225033478_D_poser_un_document.txt`,
+    fichier: `${dir}/BETA/Messagerie/15-01-2026_1000000001_D_poser_un_document.txt`,
     recupere_le: '2026-07-03 08:39:52',
   },
   {
     id: 22042,
-    ...SOLAL,
-    eventid: 'CFE_2026_2681009064888',
-    libelle: 'CFE 2026 2681009064888',
-    fichier: `${dir}/SOLAL/CFE_2026_2681009064888.pdf`,
+    ...ALPHA,
+    eventid: 'CFE_2026_2600000000001',
+    libelle: 'CFE 2026 2600000000001',
+    fichier: `${dir}/ALPHA/CFE_2026_2600000000001.pdf`,
     recupere_le: '2026-11-05 08:51:05',
   },
-  { id: 2600, ...DIAS, eventid: 'MSG_1115919425', libelle: 'Message 20/10/2021', fichier: `${dir}/DIAS/Messagerie/m.txt`, recupere_le: '2026-07-03 08:40:39' },
+  {
+    id: 2600,
+    ...GAMMA,
+    eventid: 'MSG_1000000002',
+    libelle: 'Message 20/10/2021',
+    fichier: `${dir}/GAMMA/Messagerie/m.txt`,
+    recupere_le: '2026-07-03 08:40:39',
+  },
 ];
 
-test('copie SOLAL -> DIALLO : détectée, original = premier enregistré', () => {
+test('copie ALPHA -> BETA : détectée, original = premier enregistré', () => {
   const g = regrouperDoublons(base());
   assert.equal(g.length, 2, 'le message et sa pièce jointe');
   for (const cas of g) {
-    assert.equal(cas.original.client, 'M DESVERONNIERES SOLAL');
+    assert.equal(cas.original.client, 'M PREMIER ALPHA');
     assert.deepEqual(
       cas.copies.map((c) => c.client),
-      ['M DIALLO MAMADOU'],
+      ['M SECOND BETA'],
     );
   }
-  assert.deepEqual(g.map((x) => x.reference).sort(), ['MSG_1225033478', 'MSG_1225033478_PJ1']);
-  assert.equal(g[0].reference, 'MSG_1225033478', 'le cas le plus récent en premier');
+  assert.deepEqual(g.map((x) => x.reference).sort(), ['MSG_1000000001', 'MSG_1000000001_PJ1']);
+  assert.equal(g[0].reference, 'MSG_1000000001', 'le cas le plus récent en premier');
   const r = resumerDoublons(g);
   assert.equal(r.groupes, 2);
   assert.equal(r.copies, 2);
-  assert.deepEqual(r.clients_touches, [{ client_id: 439, client: 'M DIALLO MAMADOU', copies: 2, originaux_de: ['M DESVERONNIERES SOLAL'] }]);
+  assert.deepEqual(r.clients_touches, [{ client_id: 439, client: 'M SECOND BETA', copies: 2, originaux_de: ['M PREMIER ALPHA'] }]);
 });
 
 test('pas de faux doublon : même SIREN (fiche en double), déclarations TVA par date, sans référence', () => {
-  const FICHE_BIS = { client_id: 900, client_nom: 'DESVERONNIERES SOLAL (bis)', client_siret: '99264955800010' };
+  const FICHE_BIS = { client_id: 900, client_nom: 'PREMIER ALPHA (bis)', client_siret: '11111111100010' };
   const docs = [
-    { id: 1, ...SOLAL, eventid: 'MSG_1', fichier: '/a/1.txt', recupere_le: '2026-07-01 10:00:00' },
+    { id: 1, ...ALPHA, eventid: 'MSG_1', fichier: '/a/1.txt', recupere_le: '2026-07-01 10:00:00' },
     { id: 2, ...FICHE_BIS, eventid: 'MSG_1', fichier: '/b/1.txt', recupere_le: '2026-07-01 10:01:00' },
-    { id: 3, ...SOLAL, eventid: 'TVA_DECL_2026-05-05', fichier: '/a/tva.pdf', recupere_le: '2026-07-01 10:00:00' },
-    { id: 4, ...DIALLO, eventid: 'TVA_DECL_2026-05-05', fichier: '/c/tva.pdf', recupere_le: '2026-07-01 10:05:00' },
-    { id: 5, ...SOLAL, eventid: null, fichier: '/a/x.pdf', recupere_le: '2026-07-01 10:00:00' },
-    { id: 6, ...DIALLO, eventid: '', fichier: '/c/x.pdf', recupere_le: '2026-07-01 10:05:00' },
+    { id: 3, ...ALPHA, eventid: 'TVA_DECL_2026-05-05', fichier: '/a/tva.pdf', recupere_le: '2026-07-01 10:00:00' },
+    { id: 4, ...BETA, eventid: 'TVA_DECL_2026-05-05', fichier: '/c/tva.pdf', recupere_le: '2026-07-01 10:05:00' },
+    { id: 5, ...ALPHA, eventid: null, fichier: '/a/x.pdf', recupere_le: '2026-07-01 10:00:00' },
+    { id: 6, ...BETA, eventid: '', fichier: '/c/x.pdf', recupere_le: '2026-07-01 10:05:00' },
   ];
   assert.deepEqual(regrouperDoublons(docs), []);
 });
 
 test('copie en cascade : un original, deux clients touchés ; même SIREN que l’original exclu', () => {
-  const FICHE_BIS = { client_id: 901, client_nom: 'SOLAL bis', client_siret: '992649558' };
+  const FICHE_BIS = { client_id: 901, client_nom: 'ALPHA bis', client_siret: '111111111' };
   const docs = [
-    { id: 10, ...DIALLO, eventid: 'MSG_7', fichier: '/c/7.txt', recupere_le: '2026-07-02 09:00:30' },
-    { id: 11, ...SOLAL, eventid: 'MSG_7', fichier: '/a/7.txt', recupere_le: '2026-07-02 09:00:00' },
-    { id: 12, ...DIAS, eventid: 'MSG_7', fichier: '/d/7.txt', recupere_le: '2026-07-02 09:01:00' },
+    { id: 10, ...BETA, eventid: 'MSG_7', fichier: '/c/7.txt', recupere_le: '2026-07-02 09:00:30' },
+    { id: 11, ...ALPHA, eventid: 'MSG_7', fichier: '/a/7.txt', recupere_le: '2026-07-02 09:00:00' },
+    { id: 12, ...GAMMA, eventid: 'MSG_7', fichier: '/d/7.txt', recupere_le: '2026-07-02 09:01:00' },
     { id: 13, ...FICHE_BIS, eventid: 'MSG_7', fichier: '/e/7.txt', recupere_le: '2026-07-02 09:02:00' },
   ];
   const [g] = regrouperDoublons(docs);
@@ -133,23 +140,23 @@ test('retrait : la copie part en quarantaine avec un manifeste réintégrable, l
   const bilan = retirerCopies({ source: 'impots', ids: [1273, 2597], docs, supprimerLigne: (id) => supprimees.push(id), quarantaineDir });
   assert.equal(bilan.retires, 2, JSON.stringify(bilan.echecs));
   assert.deepEqual(supprimees, [1273, 2597]);
-  for (const id of [1273, 2597]) assert.equal(existsSync(docs.find((d) => d.id === id).fichier), false, 'copie retirée du dossier de DIALLO');
-  for (const id of [1272, 2595]) assert.equal(readFileSync(docs.find((d) => d.id === id).fichier, 'utf8'), `contenu ${id}`, 'original de SOLAL intact');
-  const dossierQ = resolve(quarantaineDir, 'impots', '439_M_DIALLO_MAMADOU');
+  for (const id of [1273, 2597]) assert.equal(existsSync(docs.find((d) => d.id === id).fichier), false, 'copie retirée du dossier de BETA');
+  for (const id of [1272, 2595]) assert.equal(readFileSync(docs.find((d) => d.id === id).fichier, 'utf8'), `contenu ${id}`, 'original d’ALPHA intact');
+  const dossierQ = resolve(quarantaineDir, 'impots', '439_M_SECOND_BETA');
   const fichiers = readdirSync(dossierQ).sort();
   assert.deepEqual(fichiers, [
-    '15-01-2026_1225033478_D_poser_un_document.txt',
-    '15-01-2026_1225033478_D_poser_un_document.txt.json',
-    '15-01-2026_1447-C-SD_2025_SOLAL.pdf',
-    '15-01-2026_1447-C-SD_2025_SOLAL.pdf.json',
+    '15-01-2026_1000000001_D_poser_un_document.txt',
+    '15-01-2026_1000000001_D_poser_un_document.txt.json',
+    '15-01-2026_1447-C-SD_2025_ALPHA.pdf',
+    '15-01-2026_1447-C-SD_2025_ALPHA.pdf.json',
   ]);
-  const meta = JSON.parse(readFileSync(resolve(dossierQ, '15-01-2026_1447-C-SD_2025_SOLAL.pdf.json'), 'utf8'));
+  const meta = JSON.parse(readFileSync(resolve(dossierQ, '15-01-2026_1447-C-SD_2025_ALPHA.pdf.json'), 'utf8'));
   assert.equal(meta.source, 'impots');
   assert.equal(meta.clientId, 439);
-  assert.equal(meta.eventid, 'MSG_1225033478_PJ1');
+  assert.equal(meta.eventid, 'MSG_1000000001_PJ1');
   assert.equal(meta.origine, docs.find((d) => d.id === 1273).fichier, 'réintégrable à sa place d’origine');
-  assert.match(meta.raison, /Copie du document de M DESVERONNIERES SOLAL \(même référence MSG_1225033478_PJ1\) — retirée de M DIALLO MAMADOU/);
-  assert.equal(bilan.details[0].original, 'M DESVERONNIERES SOLAL');
+  assert.match(meta.raison, /Copie du document de M PREMIER ALPHA \(même référence MSG_1000000001_PJ1\) — retirée de M SECOND BETA/);
+  assert.equal(bilan.details[0].original, 'M PREMIER ALPHA');
 });
 
 test('retrait refusé pour un original ou un document qui n’est pas en double', () => {
@@ -173,7 +180,7 @@ test('copie qui pointe vers le MÊME fichier que l’original : seule la ligne e
   assert.deepEqual(supprimees, [2597]);
   assert.equal(bilan.details[0].fichier_partage, true);
   assert.equal(bilan.details[0].en_quarantaine, false);
-  assert.equal(readFileSync(copie.fichier, 'utf8'), 'contenu 2595', 'le fichier de SOLAL n’a pas bougé');
+  assert.equal(readFileSync(copie.fichier, 'utf8'), 'contenu 2595', 'le fichier d’ALPHA n’a pas bougé');
 });
 
 test('base qui refuse la suppression : le fichier revient à sa place', () => {
@@ -191,7 +198,7 @@ test('base qui refuse la suppression : le fichier revient à sa place', () => {
   assert.equal(bilan.retires, 0);
   assert.match(bilan.echecs[0].error, /database is locked/);
   assert.equal(readFileSync(copie.fichier, 'utf8'), 'contenu 1273', 'fichier remis en place');
-  assert.deepEqual(readdirSync(resolve(quarantaineDir, 'impots', '439_M_DIALLO_MAMADOU')), [], 'ni fichier ni manifeste en quarantaine');
+  assert.deepEqual(readdirSync(resolve(quarantaineDir, 'impots', '439_M_SECOND_BETA')), [], 'ni fichier ni manifeste en quarantaine');
 });
 
 test('lot : un identifiant répété n’est retiré qu’une fois, un fichier partagé n’est jamais déplacé', () => {
@@ -199,8 +206,8 @@ test('lot : un identifiant répété n’est retiré qu’une fois, un fichier p
   // Deux copies d'un meme original pointent vers le MEME fichier : la 1re ne le deplace pas
   // (l'autre ligne le reference encore), la 2e non plus (l'original le reference toujours).
   const original = docs.find((d) => d.id === 1272);
-  const c1 = { ...DIAS, id: 7001, eventid: original.eventid, libelle: 'x', fichier: original.fichier, recupere_le: '2026-07-03 10:00:00' };
-  const c2 = { ...DIALLO, id: 7002, eventid: original.eventid, libelle: 'x', fichier: original.fichier, recupere_le: '2026-07-03 11:00:00' };
+  const c1 = { ...GAMMA, id: 7001, eventid: original.eventid, libelle: 'x', fichier: original.fichier, recupere_le: '2026-07-03 10:00:00' };
+  const c2 = { ...BETA, id: 7002, eventid: original.eventid, libelle: 'x', fichier: original.fichier, recupere_le: '2026-07-03 11:00:00' };
   const supprimees = [];
   const bilan = retirerCopies({
     source: 'impots',
@@ -292,8 +299,8 @@ test('connecteur : documents_en_double (lecture seule) liste les copies, filtrab
   const r = await appeler({});
   assert.equal(r.cas, 2);
   assert.equal(r.copies, 2);
-  assert.equal(r.clients_touches[0].client, 'M DIALLO MAMADOU');
-  assert.equal((await appeler({ client_id: 166 })).trouves, 0, 'DIAS : non touché');
-  assert.equal((await appeler({ client_id: 655 })).trouves, 2, 'SOLAL : original des 2 cas');
+  assert.equal(r.clients_touches[0].client, 'M SECOND BETA');
+  assert.equal((await appeler({ client_id: 166 })).trouves, 0, 'GAMMA : non touché');
+  assert.equal((await appeler({ client_id: 655 })).trouves, 2, 'ALPHA : original des 2 cas');
   assert.equal((await appeler({ source: 'urssaf' })).cas, 0);
 });

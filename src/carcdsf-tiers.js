@@ -331,7 +331,7 @@ const jetons = (s) =>
     .sort();
 
 // Une lettre d'ecart par mot tolérée (mots de 5 lettres et plus) : la caisse ecrit
-// « VEYSSIERE » quand la fiche du portail porte « VEYSSIERES ».
+// « LEMAITRE » quand la fiche du portail porte « LEMAITRES ».
 function uneLettreDEcart(a, b) {
   if (a === b) return true;
   if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;

@@ -1,7 +1,7 @@
 // Avis CFE / taxe fonciere (src/scraper-impots.js, telechargerAvis) : le « numero » lu sur la
 // ligne du tableau n'est pas toujours propre a l'avis. Pour un client MENSUALISE, c'est le
 // numero de son contrat de prelevement mensuel, identique d'une annee sur l'autre (cas reel :
-// SACILOTTO SARL, « M0 81 0023208 25 » -> 081002320825 sur les avis 2025 et 2026). Sans
+// SARL EXEMPLE, « M0 81 0000000 25 » -> 081000000025 sur les avis 2025 et 2026). Sans
 // l'annee dans l'identifiant, l'avis 2026 passait pour deja present et n'etait jamais
 // telecharge. Faux tableau d'avis servi en local : aucun acces au vrai site. Chromium
 // headless (skip si indisponible). Base data/impots.db : client de test cree puis supprime.
@@ -15,7 +15,7 @@ import { Buffer } from 'node:buffer';
 
 const exe = () => (process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const SIREN = '933333339';
-const CONTRAT = '081002320825'; // numero de contrat de prelevement mensuel, le meme chaque annee
+const CONTRAT = '081000000025'; // numero de contrat de prelevement mensuel, le meme chaque annee
 
 // PDF minimal contenant un texte donne (meme fabrique que test/quarantaine.test.js).
 function pdf(texte) {
@@ -45,7 +45,7 @@ const AVIS = [
   { id: 'a2026', annee: '2026', numero: CONTRAT, intitule: 'Avis de CFE - etablissement principal' },
   { id: 'b2026', annee: '2026', numero: CONTRAT, intitule: 'Avis de CFE - second etablissement' },
   { id: 'a2025', annee: '2025', numero: CONTRAT, intitule: 'Avis de CFE' },
-  { id: 'a2024', annee: '2024', numero: '2481005540789', intitule: 'Avis de CFE' },
+  { id: 'a2024', annee: '2024', numero: '2400000000001', intitule: 'Avis de CFE' },
 ];
 const telecharges = [];
 

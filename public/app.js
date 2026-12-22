@@ -131,8 +131,8 @@ async function chargerCabinets() {
       <td><div class="row-actions">
         <button class="btn small primary" data-cab="sync" data-id="${c.id}">↻ Synchroniser</button>
         <button class="btn small" data-cab="habilitations" data-id="${c.id}" data-nom="${esc(c.libelle || c.login)}">Habilitations</button>
-        <button class="btn small" data-cab="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger" data-cab="del" data-id="${c.id}">Suppr.</button>
+        <button class="btn small reserve-admin" data-cab="edit" data-id="${c.id}">Modifier</button>
+        <button class="btn small danger reserve-admin" data-cab="del" data-id="${c.id}">Suppr.</button>
       </div></td>`;
     tbody.appendChild(tr);
   }
@@ -287,7 +287,7 @@ function clientsFiltres() {
   // Filtres « paiement CFE » (mode détecté sur le dernier avis CFE du client).
   if (etat.startsWith('cfe-')) liste = liste.filter((c) => c.paiement_cfe === etat.slice(4));
   else if (etat) liste = liste.filter((c) => filtreEtatClient(c, etat));
-  // Sans accents : « wazai » trouve « SAS WAZAÏ ».
+  // Sans accents : « exemplai » trouve « SAS EXEMPLAÏ ».
   if (q) liste = liste.filter((c) => norm(`${c.nom} ${c.siret} ${c.cabinet_libelle || ''}`).includes(norm(q)));
   const { col, dir } = clientsTri;
   const val = (c) =>
@@ -1756,6 +1756,7 @@ async function chargerMoi() {
   const av = $('#user-avatar');
   if (av) av.textContent = (moi.email || '?').replace(/@.*/, '').slice(0, 2).toUpperCase();
   $('#user-chip').hidden = false;
+  document.body.classList.toggle('est-admin', moi.role === 'admin'); // montre les .reserve-admin (style.css)
   if (moi.role === 'admin') {
     majBoutonVider(); // la quarantaine a pu se charger avant qu'on connaisse le rôle
     $('#panel-users').hidden = false;

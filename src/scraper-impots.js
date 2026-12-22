@@ -59,7 +59,7 @@ const HAB_MESSAGERIE = 'messagerie.gaia2.messagerie';
 // chaque passage. La DGFiP repond DANS le meme echange (meme numero) : une attestation
 // demandee arrive en piece jointe de la reponse, des jours apres la demande. Sans relecture,
 // l'echange enregistre au moment de la demande n'etait jamais rouvert et la reponse jamais
-// recuperee (cas reel : attestation de regularite fiscale de la SAS WAZAÏ).
+// recuperee (cas reel : attestation de regularite fiscale de la SAS EXEMPLAÏ).
 const RELIRE_ECHANGES_JOURS = 90;
 const dateEchange = (d) => {
   const m = String(d || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
@@ -146,14 +146,14 @@ async function attendreFenetreCible(page, timeout = 3000) {
   return null;
 }
 
-// SIREN affiche dans l'en-tete de l'appli cible (« SIREN ou IDSP : 087020095 » sur ADELIE,
+// SIREN affiche dans l'en-tete de l'appli cible (« SIREN ou IDSP : 123456789 » sur ADELIE,
 // « SIREN : ... » sur gaia2) — sert a verifier que le dossier ouvert est bien celui demande.
 // Libelle releve le 12/10/2026 (« ou IDSP » faisait 11 caracteres : marge elargie a 25).
 const sirenAffiche = (p) => p.evaluate(() => (document.body?.innerText.match(/SIREN[^0-9]{0,25}(\d{9})/i) || [])[1] || null).catch(() => null);
 
 // ADELIE peut repondre « Erreur technique inattendue (Exception servlet) » pour un dossier, puis rester
 // COINCE sur ce dossier pour tout le reste de la session : ADELIE affiche son SIREN et son erreur
-// quel que soit le dossier ouvert ensuite (releve le 14/10/2026 : SCI MGEA 844156125, puis tous les
+// quel que soit le dossier ouvert ensuite (releve le 14/10/2026 : un dossier, puis tous les
 // clients suivants ; meme mecanisme probable le 13/10). Sans ce controle, ces clients etaient notes
 // « sans habilitation » et « succes » a 0 document (~470 dossiers sur 628 le 13/10, 183 sur 200 le 14/10).
 const adelieEnErreur = (p) =>
@@ -233,7 +233,7 @@ export async function selectionnerDossier(page, siren, idth) {
 
 /** Ouvre le dossier dans ADELIE pour lire ses avis CFE / taxe fonciere. Entree « compte fiscal »
  *  d'abord : c'est elle qui donne acces aux avis de TOUS les dossiers (constate le 12/10/2026 :
- *  EURL TBA SECU, pourtant dans la liste « avis CFE », restait sur l'accueil du dossier par
+ *  EURL FICTION, pourtant dans la liste « avis CFE », restait sur l'accueil du dossier par
  *  l'entree « avis CFE » alors que le compte fiscal affichait bien ses 7 CFE + 4 TF).
  *  L'entree « avis CFE » ne sert plus qu'en repli. Meme retour que selectionnerDossier. */
 export async function ouvrirDossierAvis(page, siren, log) {
@@ -241,7 +241,9 @@ export async function ouvrirDossierAvis(page, siren, log) {
   // ADELIE en erreur ou coince sur un autre dossier : on repart sur une session ADELIE neuve et on reessaie une fois.
   if (sel.adelieErreur || sel.contexteIncoherent) {
     const supprimes = await reinitialiserAdelie(page);
-    log?.(`ADELIE ${sel.adelieErreur ? 'en erreur technique' : `coince sur le SIREN ${sel.affiche}`} : session ADELIE reinitialisee (${supprimes.length ? `cookies ${supprimes.join(', ')}` : 'aucun cookie ADELIE a supprimer'}), nouvel essai.`);
+    log?.(
+      `ADELIE ${sel.adelieErreur ? 'en erreur technique' : `coince sur le SIREN ${sel.affiche}`} : session ADELIE reinitialisee (${supprimes.length ? `cookies ${supprimes.join(', ')}` : 'aucun cookie ADELIE a supprimer'}), nouvel essai.`,
+    );
     sel = await ouvrirDossierAvisUneFois(page, siren);
     sel.reinitialise = supprimes.length;
   }
@@ -254,7 +256,7 @@ async function ouvrirDossierAvisUneFois(page, siren) {
     const repli = await selectionnerDossier(page, siren, HAB_AVIS);
     if (repli.ok || repli.contexteIncoherent || repli.adelieErreur) sel = repli;
     // Dernier recours : les deux dossierSelect.do ont laisse le dossier selectionne sur l'accueil
-    // « mire » (releve le 12/10/2026 : SARL SACILOTTO, 3 CFE, restait sur l'accueil par les deux
+    // « mire » (releve le 12/10/2026 : SARL EXEMPLE, 3 CFE, restait sur l'accueil par les deux
     // entrees alors que la tuile « Avis CFE » de son accueil ouvrait bien ses avis).
     else if (repli.resteSurMire) sel = await ouvrirAvisParRedirection(page, siren);
   }
@@ -266,10 +268,12 @@ async function ouvrirDossierAvisUneFois(page, siren) {
  *  SIREN affiche n'est pas celui demande ou si ADELIE est en erreur. */
 async function ouvrirAvisParRedirection(page, siren) {
   const jeton = await jetonMire(page);
-  const leve = await page.goto(`${mireBase()}/redirection.do?idth=${encodeURIComponent(HAB_AVIS)}&token=${encodeURIComponent(jeton)}`, { waitUntil: 'domcontentloaded' }).then(
-    () => false,
-    () => true,
-  );
+  const leve = await page
+    .goto(`${mireBase()}/redirection.do?idth=${encodeURIComponent(HAB_AVIS)}&token=${encodeURIComponent(jeton)}`, { waitUntil: 'domcontentloaded' })
+    .then(
+      () => false,
+      () => true,
+    );
   if (leve) return { ok: false, sansHabilitation: true };
   let cible = page;
   if (!/adelie2mapi/i.test(page.url())) {
@@ -302,8 +306,7 @@ function addRunSafe(clientId, run) {
 // raccourcir la pause (vitesse adaptative) sans lire un tableau encore vide, ce qui
 // donnerait un faux « 0 avis » en succes. Volontairement strict (pas de repli sur un autre
 // tableau) : tableau sans avis ou d'identifiant inattendu -> pause complete, comme avant.
-export const tableauAvisPret = (page, tableSel) =>
-  page.evaluate((sel) => document.readyState !== 'loading' && !!document.querySelector(`${sel} a`), tableSel);
+export const tableauAvisPret = (page, tableSel) => page.evaluate((sel) => document.readyState !== 'loading' && !!document.querySelector(`${sel} a`), tableSel);
 
 // Message de la messagerie deplie : la ligne de detail PROPRE a cet echange (inseree par
 // PrimeFaces juste apres sa ligne du tableau) est affichee, avec son texte.
@@ -463,7 +466,7 @@ export async function telechargerAvis(page, client, clientDir, prefixe, tableSel
     // toujours propre a l'avis : pour un client mensualise, c'est le numero de son contrat
     // de prelevement mensuel, identique d'une annee sur l'autre. Sans l'annee, l'avis de
     // l'annee suivante passait pour deja present et n'etait jamais telecharge (cas reel :
-    // CFE 2026 de la SACILOTTO SARL). Deux avis de la meme annee au meme numero (plusieurs
+    // CFE 2026 de la SARL EXEMPLE). Deux avis de la meme annee au meme numero (plusieurs
     // etablissements) : rang ajoute.
     let suffixe = '';
     for (let k = 2; vus.has(`${annee}_${ref}${suffixe}`); k++) suffixe = `_${k}`;
@@ -1233,7 +1236,8 @@ export async function traiterLot(clients, deps) {
             succesDepuisReprise = false;
             continue;
           }
-          const raison = etat === 'hs' ? 'Session impôts expirée (pas de nouvelle connexion) : à refaire' : 'ADELIE bloquée malgré la réinitialisation : à refaire';
+          const raison =
+            etat === 'hs' ? 'Session impôts expirée (pas de nouvelle connexion) : à refaire' : 'ADELIE bloquée malgré la réinitialisation : à refaire';
           for (const c of serie) marquer(c, raison);
           r = { ok: false, error: raison, docs: [] };
           arreter = true;

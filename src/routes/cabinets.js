@@ -4,13 +4,17 @@ import { resolve, basename } from 'node:path';
 import { readdirSync, statSync, existsSync } from 'node:fs';
 import { listCabinets, getCabinetByLogin, createCabinet, updateCabinet, deleteCabinet, getCabinetFull, listeNoire, importClients } from '../db.js';
 import { listerClients, dossierHabilitations, recupererHabilitations } from '../scraper-impots.js';
+import { requireAdmin } from '../auth.js';
 import { enCours, suiviImpots, demarrerSuivi, journalImpots, terminerSuivi } from '../suivi.js';
 
 export function installerCabinets(app) {
   // ---- Comptes cabinet ------------------------------------------------------
+  // Ajouter, modifier ou supprimer un compte : administrateurs seulement (ces identifiants
+  // ouvrent tout le portefeuille). La consultation (jamais le mot de passe), la
+  // synchronisation et les habilitations restent ouvertes aux collaborateurs.
   app.get('/api/cabinets', (req, res) => res.json(listCabinets()));
 
-  app.post('/api/cabinets', (req, res) => {
+  app.post('/api/cabinets', requireAdmin, (req, res) => {
     const { libelle, login, password } = req.body || {};
     // Connexion manuelle (captcha) : le mot de passe est facultatif (juste pour mémo).
     if (!login) return res.status(400).json({ error: 'Identifiant du cabinet (e-mail) requis.' });
@@ -18,13 +22,13 @@ export function installerCabinets(app) {
     res.status(201).json(createCabinet({ libelle, login, password }));
   });
 
-  app.put('/api/cabinets/:id', (req, res) => {
+  app.put('/api/cabinets/:id', requireAdmin, (req, res) => {
     const c = updateCabinet(Number(req.params.id), req.body || {});
     if (!c) return res.status(404).json({ error: 'Cabinet introuvable.' });
     res.json(c);
   });
 
-  app.delete('/api/cabinets/:id', (req, res) => {
+  app.delete('/api/cabinets/:id', requireAdmin, (req, res) => {
     deleteCabinet(Number(req.params.id));
     res.json({ ok: true });
   });

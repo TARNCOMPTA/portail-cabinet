@@ -34,9 +34,9 @@ function pdf(texte) {
   return Buffer.from(s, 'latin1');
 }
 
-const ATTENDU = { id: 1, nom: 'MME PENARD Infirmiere', siret: '88442743600024' };
-const VOISIN = { id: 2, nom: 'MME BADUEL Infirmiere', siret: '51479147400034' };
-const PORTEFEUILLE = [ATTENDU, VOISIN, { id: 3, nom: 'SARL FURLAN THOMAS', siret: '790123456' }];
+const ATTENDU = { id: 1, nom: 'MME ATTENDUE Infirmiere', siret: '11111111100011' };
+const VOISIN = { id: 2, nom: 'MME VOISINE Infirmiere', siret: '22222222200022' };
+const PORTEFEUILLE = [ATTENDU, VOISIN, { id: 3, nom: 'SARL TROISIEME EXEMPLE', siret: '333333333' }];
 
 let tmp;
 const index = indexerPortefeuille(PORTEFEUILLE);
@@ -52,41 +52,41 @@ before(() => {
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
 test('numerosDuTexte ramène SIREN et SIRET, séparateurs tolérés', () => {
-  const n = numerosDuTexte('n SIRET 884 427 436 00024 et compte 51479147400034');
-  assert.ok(n.has('884427436'));
-  assert.ok(n.has('514791474'));
+  const n = numerosDuTexte('n SIRET 111 111 111 00011 et compte 22222222200022');
+  assert.ok(n.has('111111111'));
+  assert.ok(n.has('222222222'));
 });
 
 test('indexerPortefeuille indexe sur les 9 premiers chiffres', () => {
-  assert.equal(index.get('884427436').id, 1);
-  assert.equal(index.get('514791474').id, 2);
+  assert.equal(index.get('111111111').id, 1);
+  assert.equal(index.get('222222222').id, 2);
   assert.equal(index.size, 3);
 });
 
 test('verdict « client » quand le document mentionne bien le client attendu', async () => {
-  const chemin = ecrire('ok.pdf', 'Urssaf - cotisations de MME PENARD, SIRET 88442743600024');
+  const chemin = ecrire('ok.pdf', 'Urssaf - cotisations de MME ATTENDUE, SIRET 11111111100011');
   const r = await analyserEntree({ chemin, source: 'urssaf', client: ATTENDU, index });
   assert.equal(r.verdict, 'client');
 });
 
 test('verdict « client » aussi quand seul le nom figure (règle actuelle)', async () => {
-  const chemin = ecrire('nom.pdf', 'Madame PENARD, votre echeancier de cotisations');
+  const chemin = ecrire('nom.pdf', 'Madame ATTENDUE, votre echeancier de cotisations');
   const r = await analyserEntree({ chemin, source: 'urssaf', client: ATTENDU, index });
   assert.equal(r.verdict, 'client');
 });
 
 test('verdict « autre » : identifiant ET nom d’un autre client du cabinet', async () => {
-  const chemin = ecrire('melange.pdf', 'A Montreuil, MME BADUEL Laure - n SIRET 51479147400034 - document a conserver');
+  const chemin = ecrire('melange.pdf', 'A Montreuil, MME VOISINE Laure - n SIRET 22222222200022 - document a conserver');
   const r = await analyserEntree({ chemin, source: 'urssaf', client: ATTENDU, index });
   assert.equal(r.verdict, 'autre');
   assert.equal(r.proprietaire.id, 2);
-  assert.match(r.motif, /BADUEL/);
+  assert.match(r.motif, /VOISINE/);
 });
 
 test('identifiant d’un autre client SANS son nom → indéterminé, jamais « autre »', async () => {
   // Un numéro isolé (référence recopiée, chiffres recollés par hasard) ne doit pas
   // suffire à décider une suppression.
-  const chemin = ecrire('numero-seul.pdf', 'Reference de votre dossier 51479147400034 - courrier Urssaf');
+  const chemin = ecrire('numero-seul.pdf', 'Reference de votre dossier 22222222200022 - courrier Urssaf');
   const r = await analyserEntree({ chemin, source: 'urssaf', client: ATTENDU, index });
   assert.equal(r.verdict, 'indetermine');
 });
@@ -111,7 +111,7 @@ test('fichier absent ou corrompu → erreur, sans exception', async () => {
 });
 
 test('sans client connu, le recoupement croisé fonctionne quand même', async () => {
-  const chemin = ecrire('sans-client.pdf', 'MME BADUEL Laure - SIRET 51479147400034');
+  const chemin = ecrire('sans-client.pdf', 'MME VOISINE Laure - SIRET 22222222200022');
   const r = await analyserEntree({ chemin, source: 'urssaf', client: null, index });
   assert.equal(r.verdict, 'autre');
   assert.equal(r.proprietaire.id, 2);

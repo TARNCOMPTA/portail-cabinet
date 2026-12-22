@@ -30,7 +30,7 @@ function demarrerSiteFactice() {
     if (p === '/InternetWebServicesNonConnectes/0/internaute/connexion/V1') {
       const b = JSON.parse(corps || '{}');
       if (b.pwd !== 'secret') return json({ codeRetour: 1, codeInterne: 103, libelle: '' });
-      if (b.da !== ID2FA) return json({ codeRetour: 0, codeInterne: 0, infos2FA: { email: 'c***@exemple.fr', telephone: '', identifiant: ID2FA } });
+      if (b.da !== ID2FA) return json({ codeRetour: 0, codeInterne: 0, infos2FA: { email: 'c***@cabinet.example', telephone: '', identifiant: ID2FA } });
       return json(
         { codeRetour: 0, codeInterne: 0, signaletiqueAccueil: { matricule: 9, nature: 0, modeDelegataire: true, refDelegataire: 4242 } },
         { authorization: 'Bearer T1' },
@@ -42,7 +42,7 @@ function demarrerSiteFactice() {
     }
     // Faux Microsoft Graph : jeton applicatif + boite des codes.
     if (p === '/00000000-1111-2222-3333-444444444444/oauth2/v2.0/token') return json({ access_token: 'G1', expires_in: 3600 });
-    if (p === '/graph/users/caisses%40exemple.fr/messages') {
+    if (p === '/graph/users/caisses%40cabinet.example/messages') {
       if (req.headers.authorization !== 'Bearer G1') return json({ error: { message: 'jeton' } });
       return json({
         value: codeEnvoye
@@ -66,7 +66,7 @@ function demarrerSiteFactice() {
     if (p === '/InternetWebServices/0/internaute/matriculeGere/V1/4242')
       return json({
         listeMatriculesGeres: [
-          { entitePicris: 0, matriculeNature: 1234500, nom: 'MALPHETTES', prenom: 'Valérie', titre: 'Mme' },
+          { entitePicris: 0, matriculeNature: 1234500, nom: 'TESTINIERE', prenom: 'Amélie', titre: 'Mme' },
           { entitePicris: 0, matriculeNature: 5555501, nom: 'NOUVEAU', prenom: 'Paul', titre: 'Dr' },
         ],
       });
@@ -140,12 +140,12 @@ test('portefeuille + rapprochement : homonyme individuel basculé, nouvel adhér
   assert.deepEqual(
     pf.map((a) => [a.matriculeNature, a.matricule, a.nom]),
     [
-      [1234500, 12345, 'MALPHETTES'],
+      [1234500, 12345, 'TESTINIERE'],
       [5555501, 55555, 'NOUVEAU'],
     ],
   );
   // Base factice en memoire (meme interface que creer-source-db.js).
-  const clients = [{ id: 7, nom: 'MALPHETTES  Valerie', login: 'valou', password: 'x' }];
+  const clients = [{ id: 7, nom: 'TESTINIERE  Amelie', login: 'login1', password: 'x' }];
   const db = {
     getClientByLogin: (l) => clients.find((c) => c.login === l),
     listClients: () => clients,
@@ -176,7 +176,7 @@ test('client tiers isolé : sélection de l’adhérent puis scraper appelé ave
     recu = { creds, opts };
     return { ok: true, docs: [], dejaPresents: 2 };
   };
-  const r = await tiers.scrapeUnClientTiers(scraper, { id: 7, nom: 'MALPHETTES Valerie', login: 'tiers:1234500', password: '' });
+  const r = await tiers.scrapeUnClientTiers(scraper, { id: 7, nom: 'TESTINIERE Amelie', login: 'tiers:1234500', password: '' });
   assert.equal(r.ok, true);
   assert.equal(recu.creds.login, '12345', 'matricule pour le contrôle d’appartenance des PDF');
   assert.deepEqual({ base: recu.opts.session.base, dossier: recu.opts.session.dossier }, { base: 0, dossier: 1234500 });
@@ -186,7 +186,12 @@ test('client tiers isolé : sélection de l’adhérent puis scraper appelé ave
 
 test('boîte des codes configurée : code lu automatiquement, sans saisie dans le bandeau', async () => {
   tiers.enregistrerTiers({ oublier_appareil: true });
-  boite.enregistrerBoite({ tenant: '00000000-1111-2222-3333-444444444444', client_id: '00000000-1111-2222-3333-555555555555', client_secret: 'sec' });
+  boite.enregistrerBoite({
+    tenant: '00000000-1111-2222-3333-444444444444',
+    client_id: '00000000-1111-2222-3333-555555555555',
+    client_secret: 'sec',
+    boite: 'caisses@cabinet.example',
+  });
   codeEnvoye = false;
   const journal = [];
   const s = await tiers.ouvrirSessionTiers({ log: (m) => journal.push(m) });
@@ -205,13 +210,13 @@ test('extraction du code : format réel du mail CARCDSF, expéditeur et objet co
   const corps =
     "Bonjour,\r\n\r\nVeuillez trouver ci-après le code d'authentification.\r\n\r\n009991\r\n\r\nAttention, ce code est valable seulement 30 minutes.";
   assert.equal(boite.extraireCodeCarcdsf(mail('noreply@carcdsf.fr', 'Votre code de sécurité CARCDSF', corps)), '009991');
-  assert.equal(boite.extraireCodeCarcdsf(mail('pirate@exemple.fr', 'Votre code de sécurité CARCDSF', corps)), null, 'autre expéditeur ignoré');
+  assert.equal(boite.extraireCodeCarcdsf(mail('pirate@cabinet.example', 'Votre code de sécurité CARCDSF', corps)), null, 'autre expéditeur ignoré');
   assert.equal(boite.extraireCodeCarcdsf(mail('noreply@carcdsf.fr', 'Notification de connexion au portail Adhérent CARCDSF', corps)), null);
 });
 
-test('rapprochement des noms : une lettre d’écart tolérée (VEYSSIERE / VEYSSIERES), pas davantage', () => {
+test('rapprochement des noms : une lettre d’écart tolérée (LEMAITRE / LEMAITRES), pas davantage', () => {
   const clients = [
-    { id: 1, nom: 'VEYSSIERES CHRISTOPHE', login: 'drv' },
+    { id: 1, nom: 'LEMAITRES OLIVIER', login: 'drv' },
     { id: 2, nom: 'MARTEL PAUL', login: 'mp' },
   ];
   const db = {
@@ -224,7 +229,7 @@ test('rapprochement des noms : une lettre d’écart tolérée (VEYSSIERE / VEYS
       ),
     createClient: (c) => ({ id: 99, ...c }),
   };
-  assert.equal(tiers.clientPourAdherent(db, { matriculeNature: 8367200, matricule: 83672, nom: 'VEYSSIERE', prenom: 'Christophe' }, 0), 1);
+  assert.equal(tiers.clientPourAdherent(db, { matriculeNature: 7654300, matricule: 76543, nom: 'LEMAITRE', prenom: 'Olivier' }, 0), 1);
   assert.equal(tiers.clientPourAdherent(db, { matriculeNature: 100, matricule: 1, nom: 'MARTIN', prenom: 'Paul' }, 0), 99, 'MARTIN ≠ MARTEL');
 });
 
@@ -260,7 +265,7 @@ test('espace sages-femmes : compte, appareil et clients distincts (login tiers:1
       recu = opts.session;
       return { ok: true, docs: [] };
     },
-    { id: 8, nom: 'MALPHETTES Valerie', login: 'tiers:1:1234500', password: '' },
+    { id: 8, nom: 'TESTINIERE Amelie', login: 'tiers:1:1234500', password: '' },
   );
   assert.equal(recu.base, 1);
   assert.ok(appels.includes('GET /InternetWebServices/1/internaute/adhGere/V1/1234500'));

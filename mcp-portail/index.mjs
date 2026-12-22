@@ -3,7 +3,7 @@
 // récupérations directement depuis un chat Claude. Il parle à l'API HTTP du portail.
 //
 // Variables d'environnement :
-//   PORTAIL_URL       (def. https://portail.exemple.fr)
+//   PORTAIL_URL       (obligatoire — adresse du portail, ex. https://portail.cabinet.example)
 //   PORTAIL_API_KEY   (recommandé — clé créée dans Paramètres ▸ Logiciels connectés)
 //   PORTAIL_EMAIL     (repli : compte collaborateur du portail)
 //   PORTAIL_PASSWORD
@@ -11,7 +11,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const BASE = (process.env.PORTAIL_URL || 'https://portail.exemple.fr').replace(/\/$/, '');
+// Pas d'adresse par defaut : la cle ou le mot de passe partirait vers le serveur d'un tiers.
+const BASE = (process.env.PORTAIL_URL || '').trim().replace(/\/$/, '');
 const API_KEY = process.env.PORTAIL_API_KEY || '';
 const EMAIL = process.env.PORTAIL_EMAIL || '';
 const PASSWORD = process.env.PORTAIL_PASSWORD || '';
@@ -29,6 +30,7 @@ async function login() {
   if (sc) cookie = sc.split(';')[0];
 }
 async function apiFetch(path, opts = {}, retry = true) {
+  if (!BASE) throw new Error('Configure PORTAIL_URL (adresse du portail) dans la config MCP.');
   // Auth par clé API si fournie (pas de login/cookie nécessaire), sinon session.
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   if (API_KEY) {
@@ -108,7 +110,7 @@ server.tool(
       const cfg = SOURCES[source];
       let cs = await apiFetch(cfg.clients);
       if (recherche) {
-        // Sans accents ni casse (comme le connecteur distant) : « wazai » trouve « SAS WAZAÏ ».
+        // Sans accents ni casse (comme le connecteur distant) : « exemplai » trouve « SAS EXEMPLAÏ ».
         const sansAccent = (t) =>
           String(t ?? '')
             .normalize('NFD')
@@ -244,4 +246,4 @@ server.tool('etat_recuperation', 'État de la récupération en cours sur le por
 });
 
 await server.connect(new StdioServerTransport());
-console.error(`[portail-cabinet-mcp] connecté à ${BASE}`);
+console.error(BASE ? `[portail-cabinet-mcp] connecté à ${BASE}` : '[portail-cabinet-mcp] PORTAIL_URL manquante : aucun outil ne fonctionnera.');

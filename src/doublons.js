@@ -4,9 +4,9 @@
 //
 // Cause connue (impots) : en juillet 2026, avant le controle du SIREN affiche (12/10/2026),
 // la messagerie du dossier PRECEDENT restait affichee pour le dossier suivant quand celui-ci
-// n'avait pas l'habilitation messagerie. Cas reel : le message n° 1225033478 et sa piece
-// jointe « 1447-C-SD_2025_SOLAL.pdf » de DESVERONNIERES SOLAL enregistres aussi chez
-// DIALLO MAMADOU, 47 s plus tard. Un numero de message est propre a un dossier : le meme
+// n'avait pas l'habilitation messagerie. Cas reel : le message n° 1000000001 et sa piece
+// jointe « 1447-C-SD_2025_ALPHA.pdf » de PREMIER ALPHA enregistres aussi chez
+// SECOND BETA, 47 s plus tard. Un numero de message est propre a un dossier : le meme
 // numero chez deux SIREN differents est une copie.
 //
 // L'ORIGINAL est l'exemplaire enregistre en premier (la copie arrive chez le client suivant

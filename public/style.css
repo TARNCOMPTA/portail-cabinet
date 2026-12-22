@@ -2235,3 +2235,10 @@ dialog h3 {
     min-height: 36px;
   }
 }
+
+/* Droits : éléments montrés selon le rôle (classe « est-admin » posée par chargerMoi, app.js).
+   Confort d'affichage seulement : c'est le serveur qui refuse. */
+body:not(.est-admin) .reserve-admin,
+body.est-admin .reserve-collab {
+  display: none !important;
+}

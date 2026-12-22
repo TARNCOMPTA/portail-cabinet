@@ -117,7 +117,8 @@ compte administrateur, puis dans l'ordre :
 1. **Nom du cabinet** — Paramètres ▸ Collaborateurs ▸ **Personnalisation** : il s'affiche
    partout (barre latérale, page de connexion, icône d'onglet).
 2. **Collaborateurs** — Paramètres ▸ Collaborateurs : un compte par membre de l'équipe
-   (rôle admin ou collaborateur).
+   (rôle admin ou collaborateur). Seul un administrateur peut ajouter, modifier ou supprimer
+   les comptes Impôts et URSSAF du cabinet ; un collaborateur peut les synchroniser.
 3. **Sources** :
    - **Impôts** — Paramètres ▸ Comptes Impôts : ajouter le(s) compte(s) espace pro.
      La connexion demande une **captcha** : cliquer sur « 🖥️ Captcha » en haut du portail
@@ -180,11 +181,11 @@ La configuration du serveur tient dans un fichier **`.env`** à côté de
 `docker-compose.yml` (le script d'installation le crée automatiquement — on n'y touche
 que pour changer quelque chose). Modèle : [.env.exemple](.env.exemple).
 
-| Variable     | Rôle                                                   | Défaut                       |
-| ------------ | ------------------------------------------------------ | ---------------------------- |
-| `DOMAIN`     | Nom de domaine du portail (certificat HTTPS)           | `portail.exemple.fr`         |
-| `PUBLIC_URL` | URL publique complète (connecteur Claude/MCP)          | `https://portail.exemple.fr` |
-| `ACME_EMAIL` | E-mail Let's Encrypt (avis d'expiration du certificat) | `aymeric@exemple.fr`         |
+| Variable     | Rôle                                                   | Défaut                            |
+| ------------ | ------------------------------------------------------ | --------------------------------- |
+| `DOMAIN`     | Nom de domaine du portail (certificat HTTPS)           | `portail.cabinet.example`         |
+| `PUBLIC_URL` | URL publique complète (connecteur Claude/MCP)          | `https://portail.cabinet.example` |
+| `ACME_EMAIL` | E-mail Let's Encrypt (avis d'expiration du certificat) | `jean.dupont@cabinet.example`     |
 
 Après modification : `cd /opt/portail && sudo docker compose up -d` pour appliquer.
 

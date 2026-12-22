@@ -19,7 +19,7 @@ const chiffresSeuls = (v) => String(v || '').replace(/\D/g, '');
 /**
  * Numéros à 9 chiffres et plus imprimés dans le document (SIREN, SIRET, n° d'adhérent),
  * ramenés à leurs 9 premiers chiffres — un SIRET commence par le SIREN.
- * Les séparateurs habituels (« 884 427 436 00024 ») sont tolérés.
+ * Les séparateurs habituels (« 111 111 111 00011 ») sont tolérés.
  */
 export function numerosDuTexte(texte) {
   const out = new Set();

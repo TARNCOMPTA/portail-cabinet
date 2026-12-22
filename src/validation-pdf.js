@@ -20,10 +20,10 @@ const SEP = '[\\s\\u00a0\\u202f.\\-]'; // séparateurs tolérés entre les chiff
 
 // Civilités, formes juridiques, PROFESSIONS et mots-outils ignorés dans le
 // matching par nom. Les professions sont indispensables : les fiches sont
-// nommées « MME MARRE Infirmiere » — sans exclusion, « infirmiere » (token le
+// nommées « MME GIRARD Infirmiere » — sans exclusion, « infirmiere » (token le
 // plus long) faisait matcher N'IMPORTE QUELLE infirmière avec n'importe quelle
 // autre (cas réel : la recherche URSSAF ouvrait le dossier de la première
-// infirmière de la liste, VIGUIER, pour toutes les autres).
+// infirmière de la liste, ROUSSEL, pour toutes les autres).
 const STOPLIST = new Set([
   'm',
   'mr',
@@ -149,7 +149,7 @@ function echapperRegex(s) {
 /** Texte saisi dans les ANNOTATIONS d'une page (zones de texte, champs de formulaire, notes).
  *  Un formulaire rempli a la main ou sous un lecteur PDF porte souvent ses valeurs dans des
  *  annotations, que getTextContent() ne renvoie pas : cas reel du 15/10/2026, un formulaire
- *  2573-SD joint a un message du SIE dont le SIREN (« 420 483 711 000 24 ») et la denomination
+ *  2573-SD joint a un message du SIE dont le SIREN (« 444 555 666 000 24 ») et la denomination
  *  n'etaient QUE dans des annotations -> mis en quarantaine a tort (verdict « introuvable »).
  *  Ne leve jamais : sans annotation lisible, on renvoie ''. */
 async function extraireTexteAnnotations(page) {
@@ -218,7 +218,7 @@ export function normaliser(texte) {
  *                  choisi/opté pour le prélèvement mensuel »
  *  La notice des avis 2025-2026 cite AUSSI « votre numéro de contrat de
  *  prélèvement mensuel ou à l'échéance, tous deux inscrits en 1re page » :
- *  phrase générique, d'où l'exigence de la référence (cas réel : SARL KAMPA,
+ *  phrase générique, d'où l'exigence de la référence (cas réel : SARL FICTIVE,
  *  sans prélèvement, affichée « mensualisée »).
  *    aucun      : « vous n'avez pas adhéré à un prélèvement automatique »
  *  Renvoie 'aucun' | 'mensualise' | 'echeance' | null. */
@@ -250,10 +250,10 @@ export function contientNumero(texte, numero) {
  *  mot (MARTIN ne matche pas MARTINIQUE). Règle : un nom d'un seul mot distinctif doit y
  *  être ; dès qu'il y a plusieurs mots, il faut DEUX correspondances. Le mot le plus long
  *  n'est plus exigé (c'est souvent un prénom absent du document). Tolère l'ordre inversé,
- *  la civilité, les sigles pointés (« M.I.C. ») et les initiales espacées (« SCI M D P »). */
+ *  la civilité, les sigles pointés (« A.B.C. ») et les initiales espacées (« SCI X Y Z »). */
 export function correspondanceNom(texte, nom) {
   const t = normaliser(texte);
-  // Mots du nom, points retires : « M.I.C. » -> « mic » (sinon cette raison sociale
+  // Mots du nom, points retires : « A.B.C. » -> « abc » (sinon cette raison sociale
   // n'a aucun mot de 3 lettres et ne pourrait JAMAIS etre validee par le nom).
   const motsBruts = normaliser(nom)
     .split(/[^a-z0-9.]+/)
@@ -263,10 +263,10 @@ export function correspondanceNom(texte, nom) {
   // tolerer le point, sinon le token nettoye ne se retrouve pas dans le document.
   const pointes = new Set(motsBruts.filter((m) => m.includes('.')).map((m) => m.replace(/\./g, '')));
   // Tokens UNIQUES et significatifs (>= 3 lettres, hors civilites / formes juridiques /
-  // mots-outils). Deduplication indispensable : « MME BONNEMAISON nee BONNEMAISON
-  // VERONIQUE » ne doit pas compter « bonnemaison » deux fois.
+  // mots-outils). Deduplication indispensable : « MME MARTINEAU nee MARTINEAU
+  // CAROLINE » ne doit pas compter « martineau » deux fois.
   let tokens = [...new Set(mots.filter((tok) => tok.length >= 3 && !STOPLIST.has(tok)))];
-  // Sigles courts (« SCI 3C », « SCI M D P ») : aucun mot significatif -> on recolle les
+  // Sigles courts (« SCI 2Z », « SCI X Y Z ») : aucun mot significatif -> on recolle les
   // initiales restantes en un seul token, reconnu ensuite avec ou sans separateurs.
   let sigle = false;
   if (!tokens.length) {
@@ -278,18 +278,18 @@ export function correspondanceNom(texte, nom) {
   }
   if (!tokens.length) return false;
   // Les tokens COURTS sont des sigles : on tolere les separateurs entre les lettres,
-  // car le token est nettoye (« mic ») alors que le document imprime « M.I.C. ».
+  // car le token est nettoye (« abc ») alors que le document imprime « A.B.C. ».
   const present = (tok) => {
     const motif = sigle || tok.length <= 5 || pointes.has(tok) ? tok.split('').map(echapperRegex).join('[\\s.]*') : echapperRegex(tok);
     return new RegExp(`(?<![a-z0-9])${motif}(?![a-z0-9])`).test(t);
   };
   const trouves = tokens.filter(present).length;
-  // Regle : un nom d'un seul mot distinctif (« CAMBON ») doit y etre ; des qu'il y a
+  // Regle : un nom d'un seul mot distinctif (« MARTIN ») doit y etre ; des qu'il y a
   // plusieurs mots, il faut DEUX correspondances.
-  //  - on n'exige plus le token le PLUS LONG : c'est souvent un prenom (« MME POUMIRAU
-  //    nee CALMET CHRISTINE » -> « christine »), absent du document -> quarantaine a tort ;
-  //  - un seul mot commun ne suffit plus : un courrier « SCM BOUISSOU DURAND ET BOAS »
-  //    n'est plus attribue a « MME DURAND LUCIE » (mesure sur la base reelle : 1 client
+  //  - on n'exige plus le token le PLUS LONG : c'est souvent un prenom (« MME DUBREUIL
+  //    nee LEFEVRE ALEXANDRINE » -> « alexandrine »), absent du document -> quarantaine a tort ;
+  //  - un seul mot commun ne suffit plus : un courrier « SCM LAMBERT DURAND ET ROUX »
+  //    n'est plus attribue a « MME DURAND JULIE » (mesure sur la base reelle : 1 client
   //    sur 5 etait validable par le document d'un autre). Compromis assume : un document
   //    qui n'imprimerait QUE le patronyme d'un client qui a un prenom part en quarantaine
   //    plutot que d'etre range dans le mauvais dossier.

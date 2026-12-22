@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 const exe = () => (process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const LOGIN = 'cabinet@exemple.fr';
+const LOGIN = 'cabinet@cabinet.example';
 const PWD = 'MotDePasse!42';
 // PNG 1x1 (le robot photographie l'image de la captcha pour le bandeau).
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';

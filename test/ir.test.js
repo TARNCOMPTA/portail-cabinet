@@ -34,8 +34,8 @@ const formOtp = (avecChoix, erreur = '') => `
   <form id="otpform" method="post" action="/otp">
     ${
       avecChoix
-        ? `<input type="radio" id="otpchoicemail" name="dest" checked><label for="otpchoicemail">Envoyer à c***t@exemple.fr</label>
-           <input type="radio" id="otpchoicecab" name="dest"><label for="otpchoicecab">Envoyer à o***p@exemple.fr</label>`
+        ? `<input type="radio" id="otpchoicemail" name="dest" checked><label for="otpchoicemail">Envoyer à c***t@cabinet.example</label>
+           <input type="radio" id="otpchoicecab" name="dest"><label for="otpchoicecab">Envoyer à o***p@cabinet.example</label>`
         : ''
     }
     <input id="otp_tmp" name="code"><button id="otpSubmit" type="submit">Valider</button>
@@ -54,7 +54,7 @@ let navigateurOk = true;
 const CODE_CABINET = '112233';
 const TENANT = '00000000-1111-2222-3333-444444444444';
 const CLIENT_ID = '00000000-1111-2222-3333-555555555555';
-const BOITE_IR = 'otp@exemple.fr';
+const BOITE_IR = 'otp@cabinet.example';
 let messagesGraph = []; // alimente par chaque test qui en a besoin, relu par le faux Graph
 
 before(async () => {

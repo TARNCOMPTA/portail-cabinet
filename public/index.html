@@ -304,7 +304,7 @@
                 </label>
                 <label
                   >SIREN (9 chiffres)
-                  <input name="siret" required placeholder="Ex : 799359856" inputmode="numeric" />
+                  <input name="siret" required placeholder="Ex : 123456789" inputmode="numeric" />
                 </label>
                 <label
                   >Compte de rattachement
@@ -1348,9 +1348,10 @@
                 </thead>
                 <tbody></tbody>
               </table>
-              <p class="vide-cab" hidden>Aucun compte cabinet. Ajoutes-en un ci-dessous.</p>
+              <p class="vide-cab" hidden>Aucun compte cabinet.<span class="reserve-admin"> Ajoutes-en un ci-dessous.</span></p>
 
-              <form id="form-cabinet" class="sous-form">
+              <p class="aide reserve-collab">Ajouter, modifier ou supprimer un compte est réservé aux administrateurs.</p>
+              <form id="form-cabinet" class="sous-form reserve-admin">
                 <input type="hidden" name="id" />
                 <div class="form-grid">
                   <label
@@ -1393,8 +1394,9 @@
                 </thead>
                 <tbody></tbody>
               </table>
-              <p class="vide-cab" id="u-cab-vide" hidden>Aucun compte URSSAF. Ajoutes-en un ci-dessous.</p>
-              <form id="form-urssaf-cabinet" class="sous-form">
+              <p class="vide-cab" id="u-cab-vide" hidden>Aucun compte URSSAF.<span class="reserve-admin"> Ajoutes-en un ci-dessous.</span></p>
+              <p class="aide reserve-collab">Ajouter, modifier ou supprimer un compte est réservé aux administrateurs.</p>
+              <form id="form-urssaf-cabinet" class="sous-form reserve-admin">
                 <input type="hidden" name="id" />
                 <div class="form-grid">
                   <label>Libellé (optionnel)<input name="libelle" placeholder="ex : Cabinet principal" /></label>
@@ -1913,14 +1915,14 @@
             <section class="panel" id="panel-boite-codes" hidden>
               <h2>Boîte des codes (Microsoft 365) <span class="compteur">admin</span></h2>
               <p class="aide">
-                Boîte qui reçoit les codes de double authentification (ex. caisses@exemple.fr). Le portail la lit en lecture seule via une application Microsoft
-                Entra (permission Mail.Read limitée à cette boîte) et saisit le code CARCDSF tout seul — y compris pour les récupérations de nuit. Le bandeau de
-                saisie reste disponible en secours. Le secret est chiffré et jamais réaffiché.
+                Boîte qui reçoit les codes de double authentification (ex. caisses@cabinet.example). Le portail la lit en lecture seule via une application
+                Microsoft Entra (permission Mail.Read limitée à cette boîte) et saisit le code CARCDSF tout seul — y compris pour les récupérations de nuit. Le
+                bandeau de saisie reste disponible en secours. Le secret est chiffré et jamais réaffiché.
               </p>
               <div class="form-grid">
                 <label
                   >Adresse de la boîte
-                  <input id="bc-boite" type="email" placeholder="caisses@exemple.fr" autocomplete="off" />
+                  <input id="bc-boite" type="email" placeholder="caisses@cabinet.example" autocomplete="off" />
                 </label>
                 <label
                   >ID de l'annuaire (locataire)
@@ -1936,7 +1938,7 @@
                 </label>
                 <label style="grid-column: 1 / -1"
                   >Adresse des codes impôt sur le revenu (alias de la boîte, optionnel)
-                  <input id="bc-boite-ir" type="email" placeholder="otp@exemple.fr (sinon : l'adresse de la boîte ci-dessus)" autocomplete="off" />
+                  <input id="bc-boite-ir" type="email" placeholder="otp@cabinet.example (sinon : l'adresse de la boîte ci-dessus)" autocomplete="off" />
                 </label>
                 <p class="aide" style="grid-column: 1 / -1; margin: 0">
                   À ajouter comme adresse de réception du code dans l'espace particulier impots.gouv de chaque client (en plus de la sienne) : le portail
