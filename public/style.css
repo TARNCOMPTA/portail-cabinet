@@ -877,8 +877,12 @@ li.aide,
   color: var(--ink);
   line-height: 1.55;
 }
+/* « Trier », « Vider » : pour la liste à vérifier, pas pour la recherche des doublons. */
+#tab-quarantaine:has(#q-onglet-doublons[aria-selected='true']) > .page-head .row-actions {
+  visibility: hidden;
+}
 #dash-quarantaine {
-  margin: 12px 0 0;
+  margin: 0;
 }
 .vide,
 .vide-cab {
@@ -2250,6 +2254,11 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   display: none;
 }
 @media (max-width: 1240px) {
+  /* Le détail reste dans le menu : les actions tiennent à côté du titre. */
+  #phases-resume,
+  .deux-points {
+    display: none;
+  }
   :root {
     --marge: 24px;
   }
@@ -2452,6 +2461,16 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   /* Le nom et « 3 documents » se touchent du doigt l'un sous l'autre : leurs cibles ne se recouvrent pas. */
   table.cartes td.carte-titre .lien-ligne {
     margin-bottom: 4px;
+  }
+  table.cartes a.lien-ligne {
+    display: inline-block;
+    min-height: 24px;
+    padding-block: 0;
+  }
+  table.cartes td:not(.carte-titre) button.lien-ligne {
+    min-height: 24px;
+    margin-block: 0;
+    padding-block: 0;
   }
   table.cartes thead .case {
     display: inline-flex;

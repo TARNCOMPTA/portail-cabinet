@@ -17,6 +17,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 | 10-cibles | Cibles : toute la cellule coche la case, liens d'au moins 24 px ; rayons et tailles ramenés à l'échelle | 89 | 94 | 91 | 100 | 98 | **94.4** | auteur | gardée |
 | 11-regler | Troisième critique (84/76/85) : corriger puis relancer d'un geste, état « à relancer », échecs et mots de passe comptés à part, heure des passages, confirmations qui nomment le client, cases redessinées | 89 | 91 | 90 | 100 | 98 | **93.6** | auteur | gardée |
 | 12-fidele | Quatrième critique (88/82/86) : sélection fidèle à l'écran, dossier introuvable à modifier, mot de passe relisible, chiffres identiques partout, arrêt depuis le tableau de bord | 89 | 91 | 90 | 100 | 98 | **93.6** | auteur | gardée |
+| 13-partout | Cinquième critique (88/85/86) et relecture des régressions : même action partout, client cliquable partout, listes relues en fin de récupération, captcha jamais masqué | 89 | 92 | 90 | 100 | 98 | **93.8** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
@@ -24,9 +25,10 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 - **01-systeme** : premier client encore à 346 px ; quatre actions par ligne ; noms accessibles absents
 - **11-regler** : Relecteur indépendant sévère sur l'ergonomie : la note que je m'étais donnée (94) était trop haute, elle est ramenée à 91 après corrections.
 - **12-fidele** : Bug trouvé : après « Désélectionner », les cases restaient cochées à l'écran (rendu jugé identique). Corrigé et couvert par un parcours.
+- **13-partout** : Deux régressions trouvées à la lecture du code et corrigées : états périmés en fin de récupération, captcha impossible à saisir derrière une fiche ouverte.
 
 ## Reste à faire
 
-- Cinquième critique indépendante
-- Relecture du code pour les régressions
 - Relance groupée des échecs (demande une route serveur)
+- Verrou « mot de passe refusé » levé par toute modification de la fiche (règle serveur)
+- Sixième critique

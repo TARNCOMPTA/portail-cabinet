@@ -193,6 +193,8 @@
             </details>
           </section>
 
+          <p class="note" id="dash-quarantaine" hidden><span></span> <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button></p>
+
           <section class="panel" aria-labelledby="dash-traiter-titre">
             <div class="panel-head">
               <h2 id="dash-traiter-titre">À traiter</h2>
@@ -216,7 +218,6 @@
             </table>
             <button type="button" class="btn small suite" id="dash-traiter-plus" hidden></button>
             <p class="vide" id="dash-traiter-vide" hidden>Rien à traiter&nbsp;: le dernier passage a réussi pour tous les clients.</p>
-            <p class="note" id="dash-quarantaine" hidden><span></span> <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button></p>
           </section>
 
           <section class="panel">
@@ -264,7 +265,8 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn" popovertarget="menu-phases" id="btn-phases">
-                <span class="sur-tel">À récupérer</span><span class="sauf-tel">À récupérer&nbsp;: <span id="phases-resume"></span></span>
+                <span class="sur-tel">À récupérer</span
+                ><span class="sauf-tel">À récupérer<span class="deux-points">&nbsp;: </span><span id="phases-resume"></span></span>
                 <i class="ph ph-caret-down" aria-hidden="true"></i>
               </button>
               <fieldset class="menu-actions phases-impots" id="menu-phases" popover>
@@ -480,8 +482,8 @@
             <form id="form-urssaf-client">
               <input type="hidden" name="id" />
               <div class="form-grid">
-                <label>Nom<input name="nom" placeholder="Nom du client" /></label>
-                <label>SIRET / n° compte URSSAF<input name="siret" placeholder="ex : 12345678900012 ou GQ815739800M01" /></label>
+                <label>Nom du client<input name="nom" placeholder="Ex : DUPONT Marie / SARL ..." /></label>
+                <label>SIRET / n° compte URSSAF<input name="siret" placeholder="Ex : 12345678900012 ou GQ815739800M01" /></label>
                 <label>Compte de rattachement<select name="cabinet_id" id="u-client-cabinet"></select></label>
               </div>
               <div class="form-actions">
@@ -611,7 +613,7 @@
                 </label>
                 <label
                   >Notes (optionnel)
-                  <input name="notes" placeholder="ex : kiné, Albi" />
+                  <input name="notes" placeholder="Ex : kiné, Albi" />
                 </label>
               </div>
               <div class="form-actions">
@@ -712,7 +714,7 @@
                 <label>Nom du client<input name="nom" required placeholder="Ex : Dr DUPONT" /></label>
                 <label>Identifiant CARMF<input name="login" required placeholder="identifiant de connexion CARMF" /></label>
                 <label>Mot de passe<input name="password" type="password" placeholder="mot de passe espace CARMF" /></label>
-                <label>Notes (optionnel)<input name="notes" placeholder="ex : médecin, Albi" /></label>
+                <label>Notes (optionnel)<input name="notes" placeholder="Ex : médecin, Albi" /></label>
               </div>
               <div class="form-actions">
                 <button type="button" class="btn" id="cm-cancel" data-fermer>Annuler</button>
@@ -819,7 +821,7 @@
                 </label>
                 <label>Identifiant adhérent<input name="login" required placeholder="identifiant de connexion CARCDSF" /></label>
                 <label>Mot de passe<input name="password" type="password" placeholder="mot de passe espace adhérent" /></label>
-                <label>Notes (optionnel)<input name="notes" placeholder="ex : dentiste, Albi" /></label>
+                <label>Notes (optionnel)<input name="notes" placeholder="Ex : dentiste, Albi" /></label>
               </div>
               <div class="form-actions">
                 <button type="button" class="btn" id="cc-cancel" data-fermer>Annuler</button>
@@ -918,7 +920,7 @@
                 <label>Nom du client<input name="nom" required placeholder="Ex : Dr MARTIN" /></label>
                 <label>Identifiant CARPV<input name="login" required placeholder="identifiant de connexion" /></label>
                 <label>Mot de passe<input name="password" type="password" placeholder="mot de passe espace adhérent" /></label>
-                <label>Notes (optionnel)<input name="notes" placeholder="ex : vétérinaire, Albi" /></label>
+                <label>Notes (optionnel)<input name="notes" placeholder="Ex : vétérinaire, Albi" /></label>
               </div>
               <div class="form-actions">
                 <button type="button" class="btn" id="cv-cancel" data-fermer>Annuler</button>
@@ -1020,7 +1022,7 @@
                 <label>Nom du client<input name="nom" required placeholder="Ex : Dr MARTIN" /></label>
                 <label>Numéro fiscal<input name="login" required inputmode="numeric" placeholder="13 chiffres" /></label>
                 <label>Mot de passe<input name="password" type="password" placeholder="mot de passe espace particulier" /></label>
-                <label>Notes (optionnel)<input name="notes" placeholder="ex : foyer MARTIN" /></label>
+                <label>Notes (optionnel)<input name="notes" placeholder="Ex : foyer MARTIN" /></label>
               </div>
               <div class="form-actions">
                 <button type="button" class="btn" id="ir-cancel" data-fermer>Annuler</button>
@@ -1111,7 +1113,7 @@
           <div class="page-head">
             <div>
               <h1>Quarantaine</h1>
-              <p>Documents où ni l'identifiant ni le nom du client attendu n'apparaissent. Ouvre le PDF pour trancher.</p>
+              <p>Documents à vérifier avant de les classer chez un client.</p>
             </div>
             <div class="row-actions">
               <button type="button" class="btn primary" id="q-trier">Trier automatiquement</button>
@@ -1194,7 +1196,7 @@
                 <option value="impots">Impôts</option>
                 <option value="urssaf">URSSAF</option>
               </select>
-              <button type="button" class="btn" id="q-doublons-chercher">Rechercher les doublons</button>
+              <button type="button" class="btn primary" id="q-doublons-chercher">Rechercher les doublons</button>
               <button type="button" class="btn danger" id="q-doublons-tout" hidden>Retirer toutes les copies</button>
             </div>
             <p class="aide" id="q-doublons-etat"></p>
@@ -1405,11 +1407,11 @@
                 <div class="form-grid">
                   <label
                     >Libellé (optionnel)
-                    <input name="libelle" placeholder="ex : Cabinet principal" />
+                    <input name="libelle" placeholder="Ex : Cabinet principal" />
                   </label>
                   <label
                     >Identifiant (e-mail)
-                    <input name="login" placeholder="ex : contact@cabinet.example" />
+                    <input name="login" placeholder="Ex : contact@cabinet.example" />
                   </label>
                   <label
                     >Mot de passe
@@ -1453,8 +1455,8 @@
               <form id="form-urssaf-cabinet">
                 <input type="hidden" name="id" />
                 <div class="form-grid">
-                  <label>Libellé (optionnel)<input name="libelle" placeholder="ex : Cabinet principal" /></label>
-                  <label>Identifiant (e-mail)<input name="login" placeholder="ex : contact@cabinet.example" /></label>
+                  <label>Libellé (optionnel)<input name="libelle" placeholder="Ex : Cabinet principal" /></label>
+                  <label>Identifiant (e-mail)<input name="login" placeholder="Ex : contact@cabinet.example" /></label>
                   <label>Mot de passe<input name="password" type="password" placeholder="mot de passe du compte tiers déclarant" /></label>
                 </div>
                 <div class="form-actions">
@@ -1752,7 +1754,7 @@
                 <div class="form-grid">
                   <label
                     >Nom du logiciel
-                    <input name="nom" required maxlength="80" placeholder="ex : n8n, Claude Code, GED…" autocomplete="off" />
+                    <input name="nom" required maxlength="80" placeholder="Ex : n8n, Claude Code, GED…" autocomplete="off" />
                   </label>
                   <label
                     >Droits
@@ -1787,7 +1789,7 @@
                 <div class="form-grid">
                   <label
                     >Nom du logiciel
-                    <input name="nom" required maxlength="80" placeholder="ex : ChatGPT, Le Chat" autocomplete="off" />
+                    <input name="nom" required maxlength="80" placeholder="Ex : ChatGPT, Le Chat" autocomplete="off" />
                   </label>
                   <label
                     >Droits
@@ -2010,6 +2012,7 @@
               <p class="aide" id="pk-sans-da" hidden>
                 La connexion par mot de passe seul reste possible sur ton compte&nbsp;: active aussi la double authentification ci-dessus pour la fermer.
               </p>
+              <p class="vide" id="pk-vide" hidden>Aucune clé d'accès pour l'instant.</p>
               <table id="table-passkeys" hidden>
                 <thead>
                   <tr>
@@ -2035,7 +2038,7 @@
                 <div class="form-grid">
                   <label
                     >Nom de la clé
-                    <input name="nom" maxlength="60" required placeholder="ex : PC du bureau, téléphone" />
+                    <input name="nom" maxlength="60" required placeholder="Ex : PC du bureau, téléphone" />
                   </label>
                   <label
                     >Mot de passe actuel

@@ -42,6 +42,7 @@
     $('#pk-indisponible').hidden = passkey.disponible();
     $('#mdp-passkeys').hidden = !n;
     $('#table-passkeys').hidden = !n;
+    $('#pk-vide').hidden = !!n;
     $('#table-passkeys tbody').innerHTML = s.passkeys
       .map(
         (k) => `<tr><td>${esc(k.nom)}</td><td>${date(k.cree_le)}</td><td>${date(k.derniere_utilisation)}</td>

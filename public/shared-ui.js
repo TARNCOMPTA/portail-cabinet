@@ -85,6 +85,8 @@ function celluleEtat(c, { complet = false } = {}) {
 
 // Le nom d'un client ouvre sa fiche, dans toutes les listes (ouvrirFicheDe, app.js).
 const lienClient = (source, c) => `<button type="button" class="lien-ligne" data-fiche="${source}:${c.id}">${esc(c.nom)}</button>`;
+// Ailleurs (documents, messages, quarantaine) : le lien, si le client est toujours suivi.
+const nomClient = (source, id, nom) => (PORTEFEUILLE[source]?.clients.some((c) => c.id === id) ? lienClient(source, { id, nom }) : esc(nom || '—'));
 document.addEventListener('click', (e) => {
   const [source, id] = e.target.closest?.('[data-fiche]')?.dataset.fiche.split(':') || [];
   if (source) ouvrirFicheDe(source, Number(id));
@@ -125,7 +127,7 @@ addEventListener('scroll', fermerMenus, { passive: true });
 // ---- Portefeuille ----------------------------------------------------------------
 // Les listes de clients déjà chargées par chaque page, réunies : le tableau de bord, la page
 // Clients et la recherche s'en servent sans rien redemander au serveur. Chaque organisme y dépose
-// aussi ses actions ({ recuperer(id), editer(id) }).
+// aussi ses actions ({ recuperer(id), editer(id) }), avant d'afficher sa liste qui s'en sert.
 const PORTEFEUILLE = {};
 let annoncePrevue = false;
 function publierClients(source, clients, actions) {
@@ -143,10 +145,15 @@ document.addEventListener('click', (e) => {
   const [action, source, id] = b.dataset.pf.split(':');
   PORTEFEUILLE[source]?.[action](Number(id));
 });
+// Dossier introuvable : vérifier l'identifiant d'abord ; fiche modifiée depuis, on peut réessayer.
+const ficheAVerifier = (c) => etatClient(c) === 'echec' && motifCourt(c.dernier_message || '') === INTROUVABLE && !modifieDepuis(c);
+const aCorriger = (c) => etatClient(c) === 'bloque' || ficheAVerifier(c);
+const sansCompte = (source, c) => source === 'urssaf' && !c.cabinet_id;
 // Le bouton principal d'un client, le même partout : corriger si le mot de passe est refusé.
 function boutonClient(source, c) {
-  // Dossier introuvable : vérifier l'identifiant d'abord ; fiche modifiée depuis, on peut réessayer.
-  if (etatClient(c) === 'echec' && motifCourt(c.dernier_message || '') === INTROUVABLE && !modifieDepuis(c))
+  if (sansCompte(source, c))
+    return `<button type="button" class="btn small primary" data-pf="editer:${source}:${c.id}" aria-label="Rattacher à un compte : ${esc(c.nom)}">Rattacher</button>`;
+  if (ficheAVerifier(c))
     return `<button type="button" class="btn small primary" data-pf="editer:${source}:${c.id}" aria-label="Modifier : ${esc(c.nom)}">Modifier</button>`;
   // Impôts et URSSAF : le mot de passe est celui du compte du cabinet, pas du client (corriger).
   const [action, nom] =
@@ -156,17 +163,33 @@ function boutonClient(source, c) {
   return `<button type="button" class="btn small${attendAction(c) ? ' primary' : ''}" data-pf="${action}:${source}:${c.id}" aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
 }
 // Le même, dans la liste d'un organisme. La couleur est réservée aux clients qui attendent quelque chose.
-function boutonRecuperer(c, attributs) {
+function boutonRecuperer(source, c, attributs) {
+  if (aCorriger(c) || sansCompte(source, c)) return boutonClient(source, c);
   const nom = etatClient(c) === 'echec' ? 'Réessayer' : 'Récupérer';
   return `<button type="button" class="btn small${attendAction(c) ? ' primary' : ''}" ${attributs} aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
 }
+
+// Quand le bouton principal corrige, relancer tel quel reste possible, dans le menu.
+const relancerQuandMeme = (c, attributs) => (aCorriger(c) ? `<button type="button" ${attributs}>Réessayer quand même</button>` : '');
 
 // ---- Rendu -----------------------------------------------------------------------
 // Les listes sont relues toutes les quelques secondes pendant une tournée : on ne réécrit que
 // si quelque chose a changé, et jamais sous un menu ouvert (sinon focus et menu disparaissent).
 const dernierRendu = new WeakMap();
+const renduEnAttente = new Map();
+function rendreAttente(el) {
+  const html = renduEnAttente.get(el);
+  renduEnAttente.delete(el);
+  rendreSiChange(el, html);
+}
 function rendreSiChange(el, html) {
-  if (dernierRendu.get(el) === html || el.querySelector('.menu-actions:popover-open')) return false;
+  if (dernierRendu.get(el) === html) return false;
+  const menu = el.querySelector('.menu-actions:popover-open');
+  if (menu) {
+    if (!renduEnAttente.has(el)) menu.addEventListener('toggle', () => rendreAttente(el), { once: true });
+    renduEnAttente.set(el, html);
+    return false;
+  }
   dernierRendu.set(el, html);
   el.innerHTML = html;
   return true;
@@ -357,10 +380,10 @@ function majVide(el, { total, affiches, rien, table }) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-effacer-filtres]');
   if (!b) return;
-  for (const champ of b.closest('.panel').querySelectorAll('.toolbar input[type=search], .toolbar select')) {
+  for (const champ of b.closest('.panel').querySelectorAll('.toolbar input[type=search], .toolbar select:not(.choix-tri)')) {
     if (!champ.value) continue;
     champ.value = '';
-    champ.dispatchEvent(new Event(champ.tagName === 'SELECT' ? 'change' : 'input'));
+    champ.dispatchEvent(new Event(champ.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
   }
 });
 

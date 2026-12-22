@@ -299,11 +299,11 @@ function renderClients() {
       <td class="num">${lienDocs(c, `data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}"`)}</td>
       <td>${celluleEtat(c)}</td>
       <td><div class="row-actions">
-        ${boutonRecuperer(c, `data-act="scrape" data-id="${c.id}"`)}
+        ${boutonRecuperer('impots', c, `data-act="scrape" data-id="${c.id}"`)}
         ${menuLigne(
           `imp-${c.id}`,
           c.nom,
-          `<button type="button" data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}">Voir les documents</button>
+          `${relancerQuandMeme(c, `data-act="scrape" data-id="${c.id}"`)}<button type="button" data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}">Voir les documents</button>
           <button type="button" data-act="edit" data-id="${c.id}">Modifier</button>
           <button type="button" data-act="del" data-id="${c.id}">Retirer</button>`,
         )}
@@ -339,6 +339,11 @@ $('#btn-selection-vider').addEventListener('click', () => {
   renderClients();
 });
 
+// Impôts et URSSAF : le mot de passe est celui d'un compte du cabinet, pas du client.
+function corrigerCompte() {
+  $('#fiche-client').close();
+  aller('parametres/comptes');
+}
 async function chargerClients() {
   clientsAll = await api('/api/clients');
   // Purge la selection des clients disparus
@@ -350,8 +355,8 @@ async function chargerClients() {
   sel.innerHTML =
     '<option value="">Tous les comptes</option>' + cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
   sel.value = courant;
+  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir, corriger: corrigerCompte });
   renderClients();
-  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir, corriger: () => aller('parametres/comptes') });
 }
 
 for (const id of ['recherche', 'filtre-cabinet', 'filtre-cfe', 'filtre-etat', 'taille'])
@@ -429,6 +434,7 @@ async function recupererImpots(id) {
   try {
     await api(`/api/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify(phases) });
     toast('Récupération lancée.', 'ok');
+    suivreEtat();
   } catch (err) {
     toast(err.message, 'err');
   }
@@ -624,6 +630,8 @@ async function suivreEtat() {
   }
 }
 sonde(suivreEtat, 4000);
+// Plus rien ne tourne : un dernier relevé de l'avancement, qui déclenche la relecture des tableaux.
+addEventListener('etat-sources', (e) => e.detail.length || suivreProgression());
 
 // ---- Documents ----
 const dialogDocs = $('#dialog-docs');
@@ -884,6 +892,7 @@ $('#progress-arrets').addEventListener('click', async (e) => {
   try {
     await api('/api/scrape-all/stop', { method: 'POST', body: JSON.stringify({ source: b.dataset.arreter }) });
     toast("Arrêt demandé. Le client en cours est terminé d'abord.", 'ok');
+    dernierRendu.delete($('#progress-arrets')); // bouton neuf au prochain lot
   } catch (err) {
     b.disabled = false;
     toast(err.message, 'err');
@@ -917,6 +926,10 @@ async function suivreCaptcha() {
         p.hidden = false;
         $('#captcha-code').value = '';
         $('#captcha-msg').textContent = '';
+        // Une fenêtre ouverte rendrait le code impossible à saisir. La fiche se referme sans rien
+        // perdre ; un formulaire en cours de saisie, non : on prévient.
+        $('#fiche-client').close();
+        if (document.querySelector('dialog:modal')) toast('Un code est à saisir : ferme cette fenêtre.', 'err');
         $('#captcha-code').focus();
       }
     } else if (captchaVisible) {
@@ -1145,7 +1158,7 @@ function afficherPageDocs() {
         return `<tr${docsSelection.has(cle) ? ' class="selectionne"' : ''}>
       <td><label class="case"><input type="checkbox" data-doc-coche="${cle}" aria-label="Sélectionner ${esc(d._libelle)} de ${esc(d.client_nom || '')}" ${docsSelection.has(cle) ? 'checked' : ''} /></label></td>
       <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a> ${badgePaiementCfe(d.paiement)}</td>
-      <td>${esc(d.client_nom || '—')}</td>
+      <td>${nomClient(d._src, d.client_id, d.client_nom)}</td>
       <td>${esc(d.source || '—')}</td>
       <td><span class="date">${esc(d._date || '—')}</span></td>
     </tr>`;
@@ -1441,7 +1454,7 @@ $('#table-messages').addEventListener('click', async (e) => {
   try {
     const r = await api(`/api/messages/${id}/texte`);
     $('#msg-lecture-titre').textContent = inf.objet;
-    $('#msg-lecture-info').textContent = `${m.client_nom || 'Client inconnu'}, le ${inf.date}`;
+    $('#msg-lecture-info').innerHTML = `${nomClient('impots', m.client_id, m.client_nom || 'Client inconnu')}, le ${esc(inf.date)}`;
     $('#msg-lecture-corps').textContent = r.texte || 'Ce message est vide.';
     $('#msg-lecture-pj').innerHTML = (m.pieces || [])
       .map(
@@ -1498,6 +1511,7 @@ function regrouperClients() {
   $('#nav-parclient-count').textContent = pcClients.length || '';
   for (const k of [...pcSelection]) if (!groups.has(k)) pcSelection.delete(k);
   rendreParClient();
+  rendreResume();
 }
 function pcAffiches() {
   const q = norm(pcFiltre);
@@ -1589,9 +1603,12 @@ function rendreFiche() {
       .map(
         (r) => `<tr>
         <td class="nom">${esc(r.source)}</td>
-        <td class="siret">${esc(r.ident)}</td>
+        <td class="siret">${esc(r.ident)}${r.nom === c.nom ? '' : `<br /><span class="aide">${esc(r.nom)}</span>`}</td>
         <td>${celluleEtat(r.client, { complet: true })}</td>
-        <td><div class="row-actions">${boutonClient(r.cle, r.client)}</div></td>
+        <td><div class="row-actions">
+          ${aCorriger(r.client) ? relancerQuandMeme(r.client, `class="btn small" data-pf="recuperer:${r.cle}:${r.id}"`) : `<button type="button" class="btn small" data-pf="editer:${r.cle}:${r.id}" aria-label="Modifier : ${esc(r.source)}">Modifier</button>`}
+          ${boutonClient(r.cle, r.client)}
+        </div></td>
       </tr>`,
       )
       .join(''),
@@ -1823,7 +1840,7 @@ async function chargerRythme() {
         <td>${esc(l.libelle)}</td>
         <td><strong>${esc(l.vitesse.libelle)}</strong> <span class="aide">pauses ${facteurTxt(l.vitesse.facteur)}, ${esc(detail)}</span></td>
         <td><select class="rythme-reglage" aria-label="Réglage de la vitesse, ${esc(l.libelle)}" ${admin ? '' : 'disabled title="Réservé aux administrateurs"'}>${RYTHME_REGLAGES.map(([v, t]) => `<option value="${v}" ${v === reglage ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
-        <td>${l.dernier ? `${esc(new Date(l.dernier.le).toLocaleDateString('fr-FR'))} ${esc(l.dernier.texte)}` : 'Aucun'}</td>
+        <td>${l.dernier ? `${esc(new Date(l.dernier.le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))} ${esc(l.dernier.texte)}` : 'Aucun'}</td>
       </tr>`;
     })
     .join('');
@@ -2029,7 +2046,7 @@ function rendreATraiter() {
   plus.hidden = n <= A_TRAITER;
   plus.textContent = toutATraiter ? 'Réduire la liste' : `Afficher les ${n - A_TRAITER} autres`;
   $('#dash-quarantaine').hidden = !enQuarantaine;
-  $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine || 0, 'document')} en quarantaine, à vérifier avant classement.`;
+  $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine || 0, 'document')} en quarantaine`;
 }
 $('#dash-traiter-filtre').addEventListener('change', rendreATraiter);
 $('#dash-traiter-plus').addEventListener('click', () => {
@@ -2040,7 +2057,12 @@ addEventListener('portefeuille', () => {
   rendreOrganismes(); // avant l'affichage d'ensemble : rien ne se décale ensuite
   rendreATraiter();
 });
-addEventListener('portefeuille', rendreResume);
+addEventListener('portefeuille', () => {
+  // Les noms deviennent des liens dès que les listes de clients sont là.
+  rendreDerniersDocuments();
+  afficherPageDocs();
+  rendreQuarantaine();
+});
 
 const DASH_DOCS = 8;
 function rendreDerniersDocuments() {
@@ -2052,7 +2074,7 @@ function rendreDerniersDocuments() {
       .map(
         (d) => `<tr>
         <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a></td>
-        <td>${esc(d.client_nom || '—')}</td>
+        <td>${nomClient(d._src, d.client_id, d.client_nom)}</td>
         <td>${esc(d.source)}</td>
         <td><span class="date">${fmtDate(d.recupere_le)}</span></td>
       </tr>`,
@@ -3077,7 +3099,7 @@ function rendreQuarantaine() {
         const ton = { autre: 'err', client: 'ok' }[t?.verdict] || '';
         const nom = d.libelle || d.fichier;
         return `<tr>
-        <td class="nom">${esc(d.clientNom || '—')}</td>
+        <td class="nom">${nomClient(d.source, d.clientId, d.clientNom)}</td>
         <td>${esc(LIB_SOURCE[d.source] || d.source)}</td>
         <td><a class="lien-ligne" href="/api/quarantaine/file?id=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" title="${esc(d.fichier)}">${esc(nom)}</a></td>
         <td class="aide">${esc(d.raison)}${t ? `<br /><strong class="verdict ${ton}">${esc(LIB_VERDICT[t.verdict] || t.verdict)}</strong> ${esc(t.motif)}` : ''}${

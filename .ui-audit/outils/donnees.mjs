@@ -125,6 +125,7 @@ const imdb = new DatabaseSync(`${A}/data/impots.db`);
 imdb.exec(
   "UPDATE documents SET paiement=CASE client_id%4 WHEN 0 THEN 'aucun' WHEN 1 THEN 'echeance' WHEN 2 THEN 'mensualise' ELSE 'inconnu' END WHERE libelle LIKE 'Avis CFE%'",
 );
+const attendu = imdb.prepare('SELECT nom FROM clients WHERE id = 7').get().nom; // quarantaine, plus bas
 imdb.close();
 const suite = (choix) => () => Array.from({ length: 1 + r(4) }, () => pick(choix));
 remplir(
@@ -151,7 +152,8 @@ for (const [s, n] of [
     true,
   );
 
-const q = `${A}/downloads/_quarantaine/impots/7_SARL_MAZEL_BATIMENT`;
+const dossier = `7_${attendu.replace(/ /g, '_')}`;
+const q = `${A}/downloads/_quarantaine/impots/${dossier}`;
 mkdirSync(q, { recursive: true });
 ['avis_cfe_2026', 'avis_cfe_2025', 'taxe_fonciere_2026', 'avis_cfe_2024'].forEach((n) => {
   writeFileSync(`${q}/${n}.pdf`, PDF);
@@ -160,10 +162,10 @@ mkdirSync(q, { recursive: true });
     JSON.stringify({
       source: 'impots',
       clientId: 7,
-      clientNom: 'SARL MAZEL BATIMENT',
+      clientNom: attendu,
       libelle: n.replace(/_/g, ' ').replace('avis cfe', 'Avis CFE').replace('taxe fonciere', 'Taxe foncière'),
       raison: 'Ni le SIREN ni le nom du client dans le document',
-      ...(/2024|2025/.test(n) && { origine: `downloads/impots/7_SARL_MAZEL_BATIMENT/${n}.pdf` }), // reclassable
+      ...(/2024|2025/.test(n) && { origine: `downloads/impots/${dossier}/${n}.pdf` }), // reclassable
       date: '2026-12-20',
     }),
   );

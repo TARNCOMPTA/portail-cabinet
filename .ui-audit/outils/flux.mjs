@@ -273,6 +273,9 @@ await etape('Tableau de bord : liste à traiter, corriger, réessayer', async ()
   await p.locator('dialog[open] .reveler').click();
   assert.equal(await p.getAttribute('dialog[open] [name=password]', 'type'), 'text');
   assert.equal(lances.length, avant); // jamais avec le mot de passe déjà refusé
+  // Enregistrer sans nouveau mot de passe lève la protection : on demande avant.
+  await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await question().getByRole('button', { name: 'Annuler' }).click();
   await p.fill('dialog[open] [name=password]', 'nouveau-mdp');
   await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer et récupérer' }).click();
   await segment('corrige').waitFor();
@@ -292,6 +295,49 @@ await etape('Tableau de bord : liste à traiter, corriger, réessayer', async ()
   await bulle(/Récupération lancée/);
   assert.match(lances[avant + 1].url, /^\/api\/urssaf\/clients\/\d+\/scrape$/);
   await p.click('#dash-traiter-plus');
+});
+
+await etape('Dossier introuvable : même action partout', async () => {
+  await aller('impots');
+  const ligne = p.locator('#table-clients tbody tr', { hasText: 'Dossier introuvable' }).first();
+  await ligne.getByRole('button', { name: /^Modifier/ }).waitFor();
+  await ligne.locator('.btn.icone').click();
+  await p.locator('.menu-actions:popover-open').getByText('Réessayer quand même').waitFor();
+  await p.keyboard.press('Escape');
+  await ligne.locator('.row-actions > .btn.primary').click();
+  await p.locator('#imp-ajout[open]').waitFor();
+  await p.keyboard.press('Escape');
+});
+
+await etape('Documents, messages, quarantaine : le client ouvre sa fiche', async () => {
+  for (const [page, lien] of [
+    ['documents', '#table-docs tbody [data-fiche]'],
+    ['quarantaine', '#table-quarantaine tbody [data-fiche]'],
+    ['messages', '#msg-lecture-info [data-fiche]'],
+  ]) {
+    await aller(page);
+    if (page === 'messages') await lignes('#table-messages').nth(1).click();
+    const nom = await p.locator(lien).first().innerText();
+    await p.locator(lien).first().click();
+    await p.locator('#fiche-client[open]').waitFor();
+    assert.equal(await texte('#fiche-titre'), nom);
+    await p.keyboard.press('Escape');
+  }
+  await p.click('#msg-lecture [data-fermer]');
+});
+
+await etape('Fiche : modifier sans changer de page', async () => {
+  await aller('par-client');
+  await p.locator('#table-par-client .lien-ligne').nth(3).click();
+  await p
+    .locator('#fiche-organismes')
+    .getByRole('button', { name: /^Modifier/ })
+    .first()
+    .click();
+  await p.locator('dialog[open] input[name=nom]').last().waitFor();
+  await vue('fiche-modifier');
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('Escape');
 });
 
 await etape('Recherche globale au clavier, fiche client', async () => {
@@ -386,6 +432,44 @@ await etape('Récupération en cours (simulée) : suivie de partout', async () =
   await p.unroute('**/api/status');
   await aller('documents');
   await p.locator('#avancement').waitFor({ state: 'hidden', timeout: 8000 });
+});
+
+await etape('Fin de récupération : l’échec disparaît du tableau de bord', async () => {
+  await aller('dashboard');
+  const reponse = await (await p.request.get(`${BASE}/api/carmf/clients`)).json();
+  const c = reponse.find((x) => x.dernier_statut === 'echec');
+  const ligne = p.locator('#dash-traiter-table tr', { hasText: c.login });
+  if (!(await ligne.count())) await p.click('#dash-traiter-plus');
+  assert.equal(await ligne.count(), 1);
+  let actif = true;
+  await p.route('**/api/status', (r) => r.fulfill({ json: { enCours: actif ? [`carmf:${c.id}`] : [], saisie: false } }));
+  await p.waitForResponse(/api\/status/, { timeout: 6000 });
+  Object.assign(c, { dernier_statut: 'succes', dernier_message: '' });
+  await p.route('**/api/carmf/clients', (r) => r.fulfill({ json: reponse }));
+  // Dernière relecture manquée par la sonde des listes : c'est la fin de tournée qui doit rattraper.
+  actif = false;
+  await ligne.waitFor({ state: 'detached', timeout: 6000 });
+  await p.unroute('**/api/status');
+  await p.unroute('**/api/carmf/clients');
+});
+
+await etape('Captcha pendant qu’une fiche est ouverte', async () => {
+  await aller('par-client');
+  await p.locator('#table-par-client .lien-ligne').nth(3).click();
+  await p.locator('#fiche-client[open]').waitFor();
+  let actif = true;
+  await p.route('**/api/status', (r) => r.fulfill({ json: { enCours: ['impots:1'], saisie: actif } }));
+  await p.route('**/api/captcha', (r) =>
+    r.fulfill({ json: actif ? { actif: true, titre: 'Code reçu par e-mail', message: 'Recopie-le.' } : { actif: false } }),
+  );
+  await p.locator('#panel-captcha:not([hidden])').waitFor({ timeout: 9000 });
+  assert.equal(await p.locator('#fiche-client[open]').count(), 0);
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'captcha-code');
+  await vue('captcha');
+  actif = false;
+  await p.locator('#panel-captcha').waitFor({ state: 'hidden', timeout: 9000 });
+  await p.unroute('**/api/status');
+  await p.unroute('**/api/captcha');
 });
 
 await etape('Messages : lire, enchaîner, refermer', async () => {

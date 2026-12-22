@@ -26,8 +26,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (el('compte')) el('compte').textContent = n ? `${n}` : '';
     const navc = document.getElementById(`nav-${source}-count`);
     if (navc) navc.textContent = n || '';
-    rendre();
     publierClients(source, clients, { recuperer, editer });
+    rendre();
     chargerRuns();
   }
   const trier = triable($(`#table-${source}-clients`), () => {
@@ -51,9 +51,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       tb,
       liste
         .slice((page - 1) * PAR_PAGE, page * PAR_PAGE)
-        .map((c) => {
-          const bloque = etatClient(c) === 'bloque';
-          return `<tr>
+        .map(
+          (c) => `<tr>
         <td class="nom">${lienClient(source, c)}</td>
         ${profession ? `<td>${PRO[c.profession] || PRO.cd}</td>` : ''}
         <td class="siret">${esc(c.login)}</td>
@@ -61,22 +60,18 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
         <td class="num">${lienDocs(c, `data-${P}-docs="${c.id}"`)}</td>
         <td>${celluleEtat(c)}</td>
         <td><div class="row-actions">
-          ${
-            bloque
-              ? `<button type="button" class="btn small primary" data-${P}-edit="${c.id}">Corriger</button>`
-              : boutonRecuperer(c, `data-${P}-scrape="${c.id}"`)
-          }
+          ${boutonRecuperer(source, c, `data-${P}-scrape="${c.id}"`)}
           ${menuLigne(
             `${P}-${c.id}`,
             c.nom,
-            `${bloque ? `<button type="button" data-${P}-scrape="${c.id}">Réessayer quand même</button>` : ''}
+            `${relancerQuandMeme(c, `data-${P}-scrape="${c.id}"`)}
             <button type="button" data-${P}-docs="${c.id}">Voir les documents</button>
             <button type="button" data-${P}-edit="${c.id}">Modifier</button>
             <button type="button" class="danger" data-${P}-del="${c.id}">Supprimer</button>`,
           )}
         </div></td>
-      </tr>`;
-        })
+      </tr>`,
+        )
         .join(''),
     );
     majVide(el('vide'), {
@@ -142,6 +137,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     relancer.hidden = !oui;
     el('submit').classList.toggle('primary', !oui);
   }
+  el('submit').addEventListener('click', () => form.password.setCustomValidity(''));
   proposerRelance(false);
   const fenetre = el('ajout');
   fenetre.addEventListener('close', resetForm);
@@ -163,10 +159,21 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (!id && !payload.password) return toast('Mot de passe requis pour un nouveau client.', 'err');
     const relance = e.submitter === relancer && !relancer.hidden;
     // Relancer avec le mot de passe déjà refusé peut faire bloquer le compte par la caisse.
-    if (relance && !payload.password && payload.login === clients.find((c) => c.id === Number(id))?.login) {
+    const inchange = !relancer.hidden && !payload.password && payload.login === clients.find((c) => c.id === Number(id))?.login;
+    if (relance && inchange) {
       form.password.setCustomValidity("Saisis le nouveau mot de passe, ou corrige l'identifiant.");
       return form.password.reportValidity();
     }
+    // Toute modification de la fiche lève la protection du serveur : le dire avant.
+    if (
+      inchange &&
+      !(await confirmer(
+        'Enregistrer sans changer le mot de passe ?\nLa prochaine récupération réessaiera celui que le site a refusé, ce qui peut faire bloquer le compte.',
+        'Enregistrer',
+        { danger: true },
+      ))
+    )
+      return;
     btn.disabled = relancer.disabled = true;
     try {
       if (id) {
@@ -238,6 +245,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       if (tousDocuments) body.tousDocuments = tousDocsCoche();
       await api(ep(`/clients/${id}/scrape`), { method: 'POST', body: JSON.stringify(body) });
       toast('Récupération lancée.', 'ok');
+      suivreEtat();
     } catch (err) {
       if (err.message === 'verrou_mdp') {
         if (
@@ -349,8 +357,11 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   // /api/status de app.js, qui nous previent a chaque changement. Avant, chacune des
   // QUATRE instances de cette fonction (CARPIMKO, CARMF, CARCDSF, CARPV) avait sa
   // propre sonde /api/status toutes les 6 s pour la meme reponse.
+  let enCours = false;
   const majBoutons = () => {
     const actif = sourcesEnCours.some((k) => String(k).startsWith(source));
+    if (enCours && !actif) charger(); // fini : états définitifs, quelle que soit la page
+    enCours = actif;
     if (el('scrape-all')) el('scrape-all').disabled = actif;
     if (el('stop')) el('stop').hidden = !actif;
   };

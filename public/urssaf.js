@@ -134,8 +134,8 @@
     $('#u-compte').textContent = n ? `${n}` : '';
     const navc = document.getElementById('nav-urssaf-count');
     if (navc) navc.textContent = n || '';
+    publierClients('urssaf', clients, { recuperer, editer, corriger: corrigerCompte });
     rendre();
-    publierClients('urssaf', clients, { recuperer, editer, corriger: () => aller('parametres/comptes') });
     chargerRuns();
   }
   const trier = triable($('#table-urssaf-clients'), () => {
@@ -153,6 +153,7 @@
     const totalPages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
     if (page > totalPages) page = totalPages;
     if (page < 1) page = 1;
+    const relance = (c) => `data-u-scrape="${c.id}"${c.cabinet_id ? '' : ' disabled title="Rattache d\'abord ce client à un compte (Modifier)"'}`;
     rendreSiChange(
       $('#table-urssaf-clients tbody'),
       liste
@@ -165,11 +166,11 @@
         <td class="num">${lienDocs(c, `data-u-docs="${c.id}"`)}</td>
         <td>${celluleEtat(c)}</td>
         <td><div class="row-actions">
-          ${boutonRecuperer(c, `data-u-scrape="${c.id}"${c.cabinet_id ? '' : ' disabled title="Rattache d\'abord ce client à un compte (Modifier)"'}`)}
+          ${boutonRecuperer('urssaf', c, relance(c))}
           ${menuLigne(
             `u-${c.id}`,
             c.nom,
-            `<button type="button" data-u-docs="${c.id}">Voir les documents</button>
+            `${relancerQuandMeme(c, relance(c))}<button type="button" data-u-docs="${c.id}">Voir les documents</button>
             <button type="button" data-u-syncun="${c.id}" title="Met à jour le nom et le rattachement, pas les documents">Actualiser la fiche depuis l'URSSAF</button>
             <button type="button" data-u-edit="${c.id}">Modifier</button>
             <button type="button" data-u-del="${c.id}">Retirer</button>`,
@@ -321,6 +322,7 @@
     try {
       await api(`/api/urssaf/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify({}) });
       toast('Récupération lancée.', 'ok');
+      suivreEtat();
     } catch (err) {
       toast(err.message, 'err');
     }
@@ -422,8 +424,11 @@
   });
   // Etat des boutons : sans requete, sur l'etat diffuse par la sonde /api/status de
   // app.js (avant : une sonde /api/status dediee toutes les 6 s, pour la meme reponse).
+  let enCours = false;
   const majBoutons = () => {
     const actif = sourcesEnCours.some((k) => String(k).startsWith('urssaf'));
+    if (enCours && !actif) chargerClients(); // fini : états définitifs, quelle que soit la page
+    enCours = actif;
     $('#u-scrape-all').disabled = actif;
     $('#u-stop').hidden = !actif;
   };
