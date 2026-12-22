@@ -1516,6 +1516,42 @@ tr[data-goto] {
   font-size: var(--t-sm);
 }
 
+/* Réglages simples : ce que c'est à gauche, ce qu'on peut faire à droite. */
+@media (min-width: 1000px) {
+  :is(#sp-cabinet, #sp-moncompte) > .panel {
+    display: flow-root;
+  }
+  :is(#sp-cabinet, #sp-moncompte) > .panel:not([hidden]) ~ .panel {
+    margin-top: 0;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+  :is(#sp-cabinet, #sp-moncompte) > .panel > :not(.panel-head),
+  :is(#sp-cabinet, #sp-moncompte) .panel-head > .row-actions {
+    margin-left: 368px;
+  }
+  :is(#sp-cabinet, #sp-moncompte) > .panel > :is(h2, .aide),
+  :is(#sp-cabinet, #sp-moncompte) .panel-head > h2 {
+    float: left;
+    clear: left;
+    width: 320px;
+    margin-left: 0;
+  }
+  :is(#sp-cabinet, #sp-moncompte) .panel-head {
+    display: block;
+  }
+  :is(#sp-cabinet, #sp-moncompte) .panel-head + .aide {
+    margin-top: -14px; /* sous le titre, pas sous le bouton d'en face */
+  }
+  #table-passkeys {
+    width: calc(100% - 368px);
+  }
+  :is(#sp-cabinet, #sp-moncompte) .vide {
+    padding: 0;
+    border: 0;
+  }
+}
+
 /* Logiciels connectés (clés API / MCP) */
 .acces-titre {
   margin-top: 40px;
@@ -2176,26 +2212,22 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
 .porte {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(280px, 5fr) 7fr;
+  /* La même colonne que le menu : une fois connecté, le nom ne bouge pas. */
+  grid-template-columns: var(--sidebar-w) 1fr;
   min-height: 100vh;
 }
 .porte-nom {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: 48px;
+  padding: 14px 20px;
   background: var(--menu);
   color: var(--menu-texte);
 }
-.porte-nom .brand-name {
-  font-size: clamp(34px, 4.4vw, 60px);
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
 .porte-nom p {
   max-width: 34ch;
-  margin: 16px 0 0;
-  font-size: var(--t-lg);
+  margin: 8px 0 0;
+  font-size: var(--t-sm);
+  color: var(--menu-discret);
 }
 .porte-forme {
   display: flex;

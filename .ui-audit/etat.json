@@ -224,11 +224,26 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": "Deux régressions trouvées à la lecture du code et corrigées : états périmés en fin de récupération, captcha impossible à saisir derrière une fiche ouverte."
+    },
+    {
+      "passe": "14-reglages",
+      "date": "2026-12-22",
+      "sujet": "Connexion dans la colonne du menu, réglages simples en deux colonnes",
+      "notes": {
+        "esthetique": 90,
+        "ergonomie": 92,
+        "coherence": 90,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 94,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "Arrêt : quatre tours (11 à 14) entre 93,6 et 94, sans dépasser le tour 10."
     }
   ],
   "reste": [
     "Relance groupée des échecs (demande une route serveur)",
-    "Verrou « mot de passe refusé » levé par toute modification de la fiche (règle serveur)",
-    "Sixième critique"
+    "Verrou « mot de passe refusé » levé par toute modification de la fiche (règle serveur)"
   ]
 }

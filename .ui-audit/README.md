@@ -11,7 +11,7 @@ instances (`.gitattributes`, `.dockerignore`).
 | `captures/avant`, `captures/apres` | captures du départ et de l'arrivée (les autres se regénèrent)             |
 | `outils/serveur.sh`                | portail d'essai avec données fictives                                     |
 | `outils/mesurer.mjs`               | captures, axe-core, débordements, cibles, densité, Lighthouse             |
-| `outils/flux.mjs`                  | parcours fonctionnel complet dans le navigateur                           |
+| `outils/flux.mjs`                  | 33 parcours dans le navigateur, téléphone compris                         |
 | `outils/noter.mjs`                 | calcule les notes et met à jour le carnet                                 |
 
 ## Aucune récupération réelle
@@ -33,6 +33,9 @@ node .ui-audit/outils/flux.mjs
 node .ui-audit/outils/noter.mjs 07-sujet --sujet="…" --esthetique=… --ergonomie=… --coherence=…
 bash .ui-audit/outils/serveur.sh stop
 ```
+
+`mesurer.mjs --apercu=impots,dashboard` ne refait que ces captures, sans mesure. Lighthouse passe
+par un relais qui compresse, comme Caddy en production, et recommence une fois si sa trace est perdue.
 
 ## Notes sur 100
 
