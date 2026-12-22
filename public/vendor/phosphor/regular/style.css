@@ -1,5 +1,5 @@
 /* Sous-ensemble Phosphor — GÉNÉRÉ par scripts/subset-phosphor.mjs, ne pas éditer à la main.
- * 19 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
+ * 20 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
  * l'utiliser dans public/ (class="ph ph-...") puis relancer `npm run icons`.
  * font-display: swap (et non block) : une icône en retard n'empêche plus l'affichage. */
 @font-face {
@@ -23,6 +23,9 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.ph.ph-arrow-clockwise:before {
+  content: "\e036";
+}
 .ph.ph-arrows-clockwise:before {
   content: "\e094";
 }

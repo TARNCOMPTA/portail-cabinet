@@ -176,11 +176,26 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "11-regler",
+      "date": "2026-12-22",
+      "sujet": "Troisième critique (84/76/85) : corriger puis relancer d'un geste, état « à relancer », échecs et mots de passe comptés à part, heure des passages, confirmations qui nomment le client, cases redessinées",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 91,
+        "coherence": 90,
+        "accessibilite": 100,
+        "performance": 64
+      },
+      "total": 86.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "Relecteur indépendant sévère sur l'ergonomie : la note que je m'étais donnée (94) était trop haute, elle est ramenée à 91 après corrections."
     }
   ],
   "reste": [
-    "Troisième critique indépendante",
-    "Temps d'affichage mobile",
-    "Finitions"
+    "Quatrième critique indépendante",
+    "Relance groupée des échecs (demande une route serveur)"
   ]
 }

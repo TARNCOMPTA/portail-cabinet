@@ -351,7 +351,7 @@ async function chargerClients() {
     '<option value="">Tous les comptes</option>' + cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
   sel.value = courant;
   renderClients();
-  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir });
+  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir, corriger: () => aller('parametres/comptes') });
 }
 
 for (const id of ['recherche', 'filtre-cabinet', 'filtre-cfe', 'filtre-etat', 'taille'])
@@ -521,13 +521,18 @@ function phasesImpotsCochees() {
   return p;
 }
 // Ce que la récupération va chercher, écrit sur le bouton du menu et dans les confirmations.
-function resumePhases() {
+function phasesChoisies() {
   const noms = { cfe: 'CFE', tf: 'taxe foncière', messagerie: 'messagerie', tva: 'TVA' };
-  const choisies = Object.keys(noms).filter((k) => $(`#chk-${k}`).checked);
-  const t = choisies.map((k) => noms[k]).join(', ');
+  return Object.keys(noms)
+    .filter((k) => $(`#chk-${k}`).checked)
+    .map((k) => noms[k])
+    .join(', ');
+}
+function resumePhases() {
+  const t = phasesChoisies();
   return t ? t[0].toUpperCase() + t.slice(1) : 'Rien à récupérer';
 }
-const majPhases = () => ($('#phases-resume').textContent = resumePhases());
+const majPhases = () => ($('#phases-resume').textContent = phasesChoisies() || 'rien');
 $('#menu-phases').addEventListener('change', majPhases);
 majPhases();
 $('#btn-scrape-all').addEventListener('click', async () => {
@@ -535,7 +540,7 @@ $('#btn-scrape-all').addEventListener('click', async () => {
   if (!phases) return;
   if (
     !(await confirmer(
-      `Récupérer les documents Impôts de tous les clients ?\n${resumePhases()}, pour ${pluriel(clientsAll.length, 'client')}. Un captcha sera à saisir pour chaque compte du cabinet.`,
+      `Récupérer les documents Impôts de tous les clients ?\n${resumePhases()}, pour ${pluriel(clientsAll.length, 'client')}. Un captcha sera à saisir pour chaque compte du cabinet. Les clients récupérés depuis moins de 12 h sont ignorés.`,
       'Tout récupérer',
     ))
   )
@@ -1161,13 +1166,18 @@ function afficherPageDocs() {
     const contient = (t) => mots.every((m) => t.includes(m));
     const clients = pcClients.filter((c) => contient(norm(`${c.nom} ${c.refs.map((r) => `${r.ident} ${r.nom}`).join(' ')}`)));
     const docs = tousDocs.filter((d) => contient(norm(`${d.client_nom || ''} ${d._libelle || ''} ${d.source} ${d._annee}`)));
+    const numeroDossier = (d) => PORTEFEUILLE[d._src]?.clients.find((c) => c.id === d.client_id)?.[SOURCES.find((s) => s.key === d._src).cleId] || '';
+    // Deux dossiers du même client chez un organisme : sans le numéro, leurs documents se confondent.
+    const dossiers = new Map();
+    for (const d of docs) dossiers.set(`${d.client_nom}|${d.source}`, (dossiers.get(`${d.client_nom}|${d.source}`) || new Set()).add(d.client_id));
+    const numero = (d) => (dossiers.get(`${d.client_nom}|${d.source}`).size > 1 ? ` ${esc(numeroDossier(d))}` : '');
     choix = [
       ...clients.slice(0, 6).map((c) => ({
         html: `<b>${esc(c.nom)}</b><span>${c.refs.map((r) => `${esc(r.source)} ${esc(r.ident)}`).join(', ')}</span>`,
         ouvrir: () => ouvrirFiche(c.key),
       })),
       ...docs.slice(0, 5).map((d) => ({
-        html: `<b>${esc(d._libelle)}</b><span>${esc(d.client_nom || '')}, ${esc(d.source)}, ${esc(d._date)}</span>`,
+        html: `<b>${esc(d._libelle)}</b><span>${esc(d.client_nom || '')}, ${esc(d.source)}${numero(d)}, ${esc(d._date)}</span>`,
         ouvrir: () => open(d._href, '_blank', 'noopener'),
       })),
       {
@@ -1445,7 +1455,7 @@ async function chargerParClient() {
 }
 addEventListener('portefeuille', regrouperClients);
 // Une fiche par personne ou société : même nom chez plusieurs organismes, ou fusion décidée à la main.
-const GRAVITE = ['bloque', 'echec', 'succes', 'jamais'];
+const GRAVITE = ['bloque', 'echec', 'corrige', 'succes', 'jamais'];
 function regrouperClients() {
   const fusionDe = new Map(); // une fusion manuelle prime sur le regroupement par nom
   for (const f of fusions) for (const m of f.membres) fusionDe.set(`${m.source}:${m.client_id}`, f);
@@ -1654,7 +1664,11 @@ $('#pc-fusionner')?.addEventListener('click', async () => {
   if (groupes.length < 2) return;
   const membres = groupes.flatMap((g) => g.refs.map((r) => ({ source: r.source, id: r.id })));
   const nomDefaut = groupes.map((g) => g.nom).sort((a, b) => b.length - a.length)[0];
-  const nom = await demander('Nom du client fusionné', nomDefaut, 'Fusionner');
+  const nom = await demander(
+    `Réunir ces ${groupes.length} fiches sous quel nom ?\n${groupes.map((g) => `${g.nom} : ${g.refs.map((r) => `${r.source} ${r.ident}`).join(', ')}`).join('\n')}\nTu pourras les séparer depuis la fiche du client.`,
+    nomDefaut,
+    'Fusionner',
+  );
   if (nom === null) return;
   try {
     await api('/api/fusions', { method: 'POST', body: JSON.stringify({ nom: nom.trim() || nomDefaut, membres }) });
@@ -1664,6 +1678,10 @@ $('#pc-fusionner')?.addEventListener('click', async () => {
   } catch (err) {
     toast(err.message, 'err');
   }
+});
+$('#pc-vider').addEventListener('click', () => {
+  pcSelection.clear();
+  rendreParClient();
 });
 $('#pc-recherche')?.addEventListener('input', (e) => {
   pcFiltre = e.target.value.trim();
@@ -1903,16 +1921,21 @@ function prochainPassage(source, horaires = planifs) {
   const jour = dates[0].toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
   return `<span class="date">${jour} à ${dates[0].getHours()} h</span>`;
 }
-function rendreOrganismes(parSource) {
+let derniersTotaux = null;
+function rendreOrganismes(parSource = derniersTotaux) {
+  derniersTotaux = parSource;
+  if (!parSource) return;
   rendreSiChange(
     $('#dash-sources tbody'),
     SOURCES.map((o) => {
       const s = parSource[o.key] || {};
       const n = s.clients || 0;
+      const refus = Math.min(s.echecs || 0, (PORTEFEUILLE[o.key]?.clients || []).filter((c) => etatClient(c) === 'bloque').length);
       const part = (nb, classe) => (nb ? `<span class="${classe}" style="flex:${nb}"></span>` : '');
       const texte = [
         s.a_jour ? `${s.a_jour} à jour` : '',
-        s.echecs ? `<b>${s.echecs} en échec</b>` : '',
+        s.echecs > refus ? `<b>${s.echecs - refus} en échec</b>` : '',
+        refus ? `<b>${pluriel(refus, 'mot de passe refusé', 'mots de passe refusés')}</b>` : '',
         s.jamais ? pluriel(s.jamais, 'jamais récupéré', 'jamais récupérés') : '',
       ];
       const etat = n
@@ -1924,7 +1947,7 @@ function rendreOrganismes(parSource) {
         <td>${etat}</td>
         <td class="num">${n}<span class="sur-tel">&nbsp;${n > 1 ? 'clients' : 'client'}</span></td>
         <td class="num">${s.documents || 0}<span class="sur-tel">&nbsp;documents</span></td>
-        <td><span class="date">${fmtJour(s.dernier_run)}</span></td>
+        <td><span class="date">${fmtPassage(s.dernier_run)}</span></td>
         <td>${prochainPassage(o.key)}</td>
       </tr>`;
     }).join(''),
@@ -1946,7 +1969,7 @@ function rendreATraiter() {
   if (!toutMontrer && !(totaux && enQuarantaine !== null && docsCharges && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
   $('#tab-dashboard').classList.remove('attente');
   const lignes = SOURCES.flatMap((o) =>
-    (PORTEFEUILLE[o.key]?.clients || []).filter((c) => ['bloque', 'echec'].includes(etatClient(c))).map((c) => ({ o, c, etat: etatClient(c) })),
+    (PORTEFEUILLE[o.key]?.clients || []).filter((c) => ['bloque', 'echec', 'corrige'].includes(etatClient(c))).map((c) => ({ o, c, etat: etatClient(c) })),
   ).sort((a, b) => (a.etat === b.etat ? String(b.c.dernier_run).localeCompare(String(a.c.dernier_run)) : a.etat === 'bloque' ? -1 : 1));
   const filtre = $('#dash-traiter-filtre');
   if (!lignes.some((l) => l.etat === filtre.value)) filtre.value = ''; // le dernier vient d'être réglé
@@ -1965,7 +1988,7 @@ function rendreATraiter() {
     montrees
       .map(
         ({ o, c }) => `<tr>
-        <td class="nom">${esc(c.nom)}</td>
+        <td class="nom"><button type="button" class="lien-ligne" data-fiche="${o.key}:${c.id}">${esc(c.nom)}</button></td>
         <td>${esc(o.label)} <span class="siret">${esc(c[o.cleId] || '')}</span></td>
         <td>${celluleEtat(c)}</td>
         <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
@@ -1984,7 +2007,14 @@ $('#dash-traiter-plus').addEventListener('click', () => {
   toutATraiter = !toutATraiter;
   rendreATraiter();
 });
-addEventListener('portefeuille', rendreATraiter);
+addEventListener('portefeuille', () => {
+  rendreOrganismes(); // avant l'affichage d'ensemble : rien ne se décale ensuite
+  rendreATraiter();
+});
+$('#dash-traiter-table').addEventListener('click', (e) => {
+  const [source, id] = e.target.closest('[data-fiche]')?.dataset.fiche.split(':') || [];
+  if (source) ouvrirFicheDe(source, Number(id));
+});
 addEventListener('portefeuille', rendreResume);
 
 const DASH_DOCS = 8;
@@ -2015,8 +2045,8 @@ function rendreResume() {
 }
 async function chargerDashboard() {
   try {
-    const s = await api('/api/stats');
-    planifs ??= await api('/api/planifications').catch(() => []);
+    const [s, p] = await Promise.all([api('/api/stats'), planifs ?? api('/api/planifications').catch(() => [])]);
+    planifs ??= p;
     totaux = { organismes: SOURCES.filter((o) => s.parSource?.[o.key]?.clients).length, documents: s.documents };
     rendreResume();
     const nav = document.getElementById('nav-docs-count');
@@ -2040,7 +2070,7 @@ async function chargerBranding() {
     const b = await fetch('/api/branding').then((r) => r.json());
     appliquerBranding(b);
     const champ = $('#branding-nom');
-    if (champ && !champ.value) champ.placeholder = b.nom;
+    if (champ && !champ.value) champ.value = b.nom;
   } catch {
     /* ignore */
   }
@@ -3201,7 +3231,7 @@ $('#table-quarantaine')?.addEventListener('click', async (e) => {
     } else {
       if (
         !(await confirmer(
-          `Supprimer ${doc?.libelle || doc?.fichier || 'ce document'} ?\nIl sera retéléchargé au prochain passage s'il est toujours en ligne.`,
+          `Supprimer ${doc?.libelle || doc?.fichier || 'ce document'}${doc?.clientNom ? `, attendu pour ${doc.clientNom}` : ''} ?\nIl sera retéléchargé au prochain passage s'il est toujours en ligne.`,
           'Supprimer',
           { danger: true },
         ))
@@ -3241,16 +3271,21 @@ $('#q-filtre-verdict')?.addEventListener('change', (e) => {
 $('#q-rafraichir')?.addEventListener('click', () => chargerQuarantaine(true));
 
 async function rafraichir() {
-  await chargerCabinets();
   // chargerDashboard : les sondes periodiques se mettent en veille au repos, c'est donc
   // ici que les compteurs prennent leur valeur DEFINITIVE de fin de tournee.
-  await Promise.all([chargerClients(), chargerRuns(), chargerDocuments(), chargerQuarantaine(), chargerListeNoire('/api', 'imp'), chargerDashboard()]);
+  await Promise.all([
+    chargerDashboard(),
+    chargerCabinets().then(chargerClients),
+    chargerRuns(),
+    chargerDocuments(),
+    chargerQuarantaine(),
+    chargerListeNoire('/api', 'imp'),
+  ]);
 }
 suivreAdresse();
 chargerMoi().then(suivreAdresse); // les onglets réservés aux administrateurs viennent d'apparaître
 chargerConfig();
 rafraichir();
-chargerDashboard();
 chargerParClient(); // au demarrage aussi : alimente le compteur « Clients » de la sidebar
 chargerMessages(); // idem pour le compteur « Messages »
 chargerBranding();

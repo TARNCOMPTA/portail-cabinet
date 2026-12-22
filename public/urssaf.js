@@ -135,7 +135,7 @@
     const navc = document.getElementById('nav-urssaf-count');
     if (navc) navc.textContent = n || '';
     rendre();
-    publierClients('urssaf', clients, { recuperer, editer });
+    publierClients('urssaf', clients, { recuperer, editer, corriger: () => aller('parametres/comptes') });
     chargerRuns();
   }
   const trier = triable($('#table-urssaf-clients'), () => {
@@ -328,7 +328,7 @@
   $('#u-scrape-all').addEventListener('click', async () => {
     if (
       !(await confirmer(
-        `Récupérer les documents URSSAF de tous les clients ?\n${pluriel(clients.length, 'client')}, en une connexion par compte du cabinet.`,
+        `Récupérer les documents URSSAF de tous les clients ?\n${pluriel(clients.length, 'client')}, en une connexion par compte du cabinet. Les clients récupérés depuis moins de 12 h sont ignorés.`,
         'Tout récupérer',
       ))
     )

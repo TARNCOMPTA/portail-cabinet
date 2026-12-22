@@ -13,7 +13,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   const el = (s) => $(`#${P}-${s}`);
 
   if (tousDocuments)
-    el('tous-docs').addEventListener('change', (e) => (el('types-resume').textContent = e.target.checked ? 'Tous les documents' : 'Appels de cotisations'));
+    el('tous-docs').addEventListener('change', (e) => (el('types-resume').textContent = e.target.checked ? 'tous les documents' : 'appels de cotisations'));
   const tousDocsCoche = () => (tousDocuments ? !!el('tous-docs')?.checked : false);
 
   async function charger() {
@@ -121,7 +121,19 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     form.id.value = '';
     if (el('form-titre')) el('form-titre').textContent = `Ajouter un client ${label}`;
     form.password.required = true;
+    proposerRelance(false);
   }
+  // Mot de passe refusé : une fois corrigé, la suite logique est de relancer ce client.
+  const relancer = document.createElement('button');
+  relancer.type = 'submit';
+  relancer.className = 'btn primary';
+  relancer.textContent = 'Enregistrer et récupérer';
+  el('submit').after(relancer);
+  function proposerRelance(oui) {
+    relancer.hidden = !oui;
+    el('submit').classList.toggle('primary', !oui);
+  }
+  proposerRelance(false);
   const fenetre = el('ajout');
   fenetre.addEventListener('close', resetForm);
   form.password.required = true;
@@ -140,12 +152,19 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (profession) payload.profession = form.profession.value;
     if (!payload.nom || !payload.login) return toast('Nom et identifiant requis.', 'err');
     if (!id && !payload.password) return toast('Mot de passe requis pour un nouveau client.', 'err');
-    btn.disabled = true;
+    const relance = e.submitter === relancer && !relancer.hidden;
+    // Relancer avec le mot de passe déjà refusé peut faire bloquer le compte par la caisse.
+    if (relance && !payload.password && payload.login === clients.find((c) => c.id === Number(id))?.login) {
+      form.password.focus();
+      return toast("Saisis le nouveau mot de passe, ou corrige l'identifiant.", 'err');
+    }
+    btn.disabled = relancer.disabled = true;
     try {
       if (id) {
         if (!payload.password) delete payload.password;
         await api(ep(`/clients/${id}`), { method: 'PUT', body: JSON.stringify(payload) });
-        toast('Client mis à jour.', 'ok');
+        if (relance) await recuperer(Number(id));
+        else toast('Client mis à jour.', 'ok');
       } else {
         await api(ep('/clients'), { method: 'POST', body: JSON.stringify(payload) });
         toast('Client ajouté.', 'ok');
@@ -155,7 +174,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     } catch (err) {
       toast(err.message, 'err');
     } finally {
-      btn.disabled = false;
+      btn.disabled = relancer.disabled = false;
     }
   });
 
@@ -184,7 +203,9 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     form.password.required = false;
     if (el('form-titre')) el('form-titre').textContent = `Modifier ${c.nom}`;
     fenetre.showModal();
-    if (etatClient(c) === 'bloque') form.password.focus();
+    const refuse = etatClient(c) === 'bloque';
+    proposerRelance(refuse);
+    if (refuse) form.password.focus();
   }
   async function supprimer(id) {
     const c = clients.find((x) => x.id === id);
@@ -225,7 +246,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (!clients.length) return toast(`Aucun client ${label}.`, 'err');
     if (
       !(await confirmer(
-        `Récupérer les documents ${label} de tous les clients ?\n${pluriel(clients.length, 'client')}, l'un après l'autre. Ceux dont le mot de passe a été refusé sont ignorés.`,
+        `Récupérer les documents ${label} de tous les clients ?\n${pluriel(clients.length, 'client')}, l'un après l'autre. Sont ignorés : les mots de passe refusés, et les clients récupérés depuis moins de 12 h.`,
         'Tout récupérer',
       ))
     )

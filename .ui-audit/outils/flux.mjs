@@ -255,15 +255,29 @@ await etape('Tableau de bord : liste à traiter, corriger, réessayer', async ()
     .first()
     .click();
   assert.equal(await p.evaluate(() => document.activeElement.name), 'password');
-  await p.keyboard.press('Escape');
   const avant = lances.length;
+  await vue('corriger-relancer');
+  await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer et récupérer' }).click();
+  await bulle(/Saisis le nouveau mot de passe/);
+  assert.equal(lances.length, avant); // jamais avec le mot de passe déjà refusé
+  await p.fill('dialog[open] [name=password]', 'nouveau-mdp');
+  await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer et récupérer' }).click();
+  await segment('corrige').waitFor();
+  assert.match(lances[avant].url, /^\/api\/car\w+\/clients\/\d+\/scrape$/);
+  await segment('corrige').click();
+  assert.equal(await lignes('#dash-traiter-table').count(), 1);
+  await vue('a-relancer');
+  await p.locator('#dash-traiter-table .lien-ligne').click();
+  await p.locator('#fiche-client[open]').waitFor();
+  await p.keyboard.press('Escape');
+  await segment('').click();
   await p
     .locator('#dash-traiter-table tr', { hasText: 'URSSAF' })
     .first()
     .getByRole('button', { name: /^Réessayer/ })
     .click();
   await bulle(/Récupération lancée/);
-  assert.match(lances[avant].url, /^\/api\/urssaf\/clients\/\d+\/scrape$/);
+  assert.match(lances[avant + 1].url, /^\/api\/urssaf\/clients\/\d+\/scrape$/);
   await p.click('#dash-traiter-plus');
 });
 

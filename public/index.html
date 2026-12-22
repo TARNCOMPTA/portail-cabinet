@@ -199,6 +199,7 @@
                 <option value="">Tous</option>
                 <option value="bloque">Mot de passe refusé</option>
                 <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
               </select>
             </div>
             <table id="dash-traiter-table" class="clients compacte" hidden>
@@ -262,7 +263,8 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn" popovertarget="menu-phases" id="btn-phases">
-                <span id="phases-resume">À récupérer</span> <i class="ph ph-caret-down" aria-hidden="true"></i>
+                <span class="sur-tel">À récupérer</span><span class="sauf-tel">À récupérer&nbsp;: <span id="phases-resume"></span></span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
               </button>
               <fieldset class="menu-actions phases-impots" id="menu-phases" popover>
                 <legend>À récupérer pour chaque client</legend>
@@ -303,10 +305,11 @@
               </select>
               <select id="clients-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-clients" class="clients compacte">
@@ -425,10 +428,11 @@
               </select>
               <select id="u-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-urssaf-clients" class="clients compacte">
@@ -528,7 +532,8 @@
             </div>
             <div class="row-actions">
               <button type="button" class="btn" popovertarget="cp-menu-types" id="cp-types">
-                <span id="cp-types-resume">Tous les documents</span> <i class="ph ph-caret-down" aria-hidden="true"></i>
+                <span class="sur-tel">À récupérer</span><span class="sauf-tel">À récupérer&nbsp;: <span id="cp-types-resume">tous les documents</span></span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
               </button>
               <fieldset class="menu-actions phases-impots" id="cp-menu-types" popover>
                 <legend>À récupérer pour chaque client</legend>
@@ -554,10 +559,11 @@
               <input type="search" id="cp-recherche" aria-label="Rechercher un client CARPIMKO" placeholder="Nom, dossier, notes" />
               <select id="cp-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-carpimko-clients" class="clients compacte">
@@ -665,10 +671,11 @@
               <input type="search" id="cm-recherche" aria-label="Rechercher un client CARMF" placeholder="Nom, identifiant, notes" />
               <select id="cm-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-carmf-clients" class="clients compacte">
@@ -763,10 +770,11 @@
               <input type="search" id="cc-recherche" aria-label="Rechercher un client CARCDSF" placeholder="Nom, identifiant" />
               <select id="cc-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-carcdsf-clients" class="clients compacte">
@@ -869,10 +877,11 @@
               <input type="search" id="cv-recherche" aria-label="Rechercher un client CARPV" placeholder="Nom, identifiant, notes" />
               <select id="cv-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-carpv-clients" class="clients compacte">
@@ -967,10 +976,11 @@
               <input type="search" id="ir-recherche" aria-label="Rechercher un client Impôt sur le revenu" placeholder="Nom, n° fiscal, notes" />
               <select id="ir-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-ir-clients" class="clients compacte">
@@ -1253,10 +1263,11 @@
               <input type="search" id="pc-recherche" aria-label="Rechercher un client" placeholder="Nom, SIREN, identifiant" autocomplete="off" />
               <select id="pc-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
-                <option value="succes">À jour</option>
-                <option value="echec">En échec</option>
                 <option value="bloque">Mot de passe refusé</option>
+                <option value="echec">En échec</option>
+                <option value="corrige">À relancer</option>
                 <option value="jamais">Jamais récupérés</option>
+                <option value="succes">À jour</option>
               </select>
             </div>
             <table id="table-par-client" class="clients compacte">
@@ -1275,6 +1286,7 @@
             <div class="pagination" id="pc-pagination" data-nom="client" hidden></div>
             <div class="barre-selection" id="pc-selection" role="region" aria-label="Sélection" hidden>
               <span id="pc-selection-nb"></span>
+              <button type="button" class="btn small" id="pc-vider">Désélectionner</button>
               <button type="button" class="btn small primary" id="pc-fusionner" disabled>Fusionner</button>
             </div>
           </section>

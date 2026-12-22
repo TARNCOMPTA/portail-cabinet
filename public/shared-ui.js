@@ -18,6 +18,15 @@ function fmtJour(s) {
   if (!s) return '—';
   return dateSqlite(s)?.toLocaleDateString('fr-FR') ?? s;
 }
+// Un passage récent se reconnaît à son heure : après deux essais, on sait lequel est affiché.
+// « 14:32 » aujourd'hui, « hier 02:00 », puis la date ; au survol, toujours la date et l'heure.
+function fmtPassage(s) {
+  const d = s && dateSqlite(s);
+  if (!d) return fmtJour(s);
+  const jours = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  if (jours !== 0 && jours !== 1) return fmtJour(s);
+  return `${jours ? 'hier ' : ''}${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+}
 function fmtDate(s) {
   if (!s) return '—';
   const d = dateSqlite(s);
@@ -30,10 +39,12 @@ const ETATS = {
   succes: { nom: 'À jour', classe: 'ok', icone: 'ph ph-check' },
   echec: { nom: 'En échec', classe: 'ko', icone: 'ph ph-warning' },
   bloque: { nom: 'Mot de passe refusé', classe: 'ko', icone: 'ph ph-lock-simple' },
+  corrige: { nom: 'Modifié, à relancer', classe: 'neutre', icone: 'ph ph-arrow-clockwise' },
   jamais: { nom: 'Jamais récupéré', classe: 'neutre', icone: 'ph ph-minus' },
 };
 function etatClient(c) {
-  if (c.dernier_statut === 'echec_mdp' || c.verrouille) return 'bloque';
+  // Fiche modifiée depuis le refus : le serveur lève le verrou, il reste à relancer.
+  if (c.dernier_statut === 'echec_mdp') return c.verrouille === false ? 'corrige' : 'bloque';
   if (!c.dernier_statut) return 'jamais';
   return c.dernier_statut === 'echec' ? 'echec' : 'succes';
 }
@@ -56,12 +67,18 @@ const MOTIFS = [
   [/t[ée]l[ée]chargement|non-PDF/i, 'Téléchargement impossible'],
 ];
 const motifCourt = (message) => MOTIFS.find(([forme]) => forme.test(message))?.[1] || message;
+// Relancer n'y changera rien : c'est la fiche, le compte ou la caisse qu'il faut voir d'abord.
+const SANS_ISSUE = ['Habilitation manquante', 'Dossier introuvable sur le site', 'Compte bloqué par la caisse', 'Compte non configuré'];
+const attendAction = (c) => {
+  const etat = etatClient(c);
+  return etat !== 'succes' && !(etat === 'echec' && SANS_ISSUE.includes(motifCourt(c.dernier_message || '')));
+};
 // Cellule « Dernière récupération » : état, date, et la raison quand il y a un problème.
 function celluleEtat(c, { complet = false } = {}) {
   const etat = etatClient(c);
   const message = etat === 'echec' && c.dernier_message;
   const motif = message ? `<span class="motif" title="${esc(message)}">${esc(complet ? message : motifCourt(message))}</span>` : '';
-  return `<div class="etat-client">${statut(etat)}${c.dernier_run ? `<span class="date" title="${fmtDate(c.dernier_run)}">${fmtJour(c.dernier_run)}</span>` : ''}${motif}</div>`;
+  return `<div class="etat-client">${statut(etat)}${c.dernier_run ? `<span class="date" title="${fmtDate(c.dernier_run)}">${fmtPassage(c.dernier_run)}</span>` : ''}${motif}</div>`;
 }
 
 // Nombre de documents, cliquable. Sur téléphone la colonne n'a plus d'en-tête : le mot suit.
@@ -119,14 +136,17 @@ document.addEventListener('click', (e) => {
 });
 // Le bouton principal d'un client, le même partout : corriger si le mot de passe est refusé.
 function boutonClient(source, c) {
-  const [action, nom] = etatClient(c) === 'bloque' ? ['editer', 'Corriger'] : ['recuperer', etatClient(c) === 'echec' ? 'Réessayer' : 'Récupérer'];
-  return `<button type="button" class="btn small${etatClient(c) === 'succes' ? '' : ' primary'}" data-pf="${action}:${source}:${c.id}" aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
+  // Impôts et URSSAF : le mot de passe est celui du compte du cabinet, pas du client (corriger).
+  const [action, nom] =
+    etatClient(c) === 'bloque'
+      ? [PORTEFEUILLE[source].corriger ? 'corriger' : 'editer', 'Corriger']
+      : ['recuperer', etatClient(c) === 'echec' ? 'Réessayer' : 'Récupérer'];
+  return `<button type="button" class="btn small${attendAction(c) ? ' primary' : ''}" data-pf="${action}:${source}:${c.id}" aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
 }
 // Le même, dans la liste d'un organisme. La couleur est réservée aux clients qui attendent quelque chose.
 function boutonRecuperer(c, attributs) {
-  const etat = etatClient(c);
-  const nom = etat === 'echec' ? 'Réessayer' : 'Récupérer';
-  return `<button type="button" class="btn small${etat === 'succes' ? '' : ' primary'}" ${attributs} aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
+  const nom = etatClient(c) === 'echec' ? 'Réessayer' : 'Récupérer';
+  return `<button type="button" class="btn small${attendAction(c) ? ' primary' : ''}" ${attributs} aria-label="${nom} : ${esc(c.nom)}">${nom}</button>`;
 }
 
 // ---- Rendu -----------------------------------------------------------------------
@@ -413,23 +433,9 @@ function historique(prefixe, charger) {
         }
       }
   }
-  const aFaire = new Set();
-  let prevu = false;
-  const planifier = (table) => {
-    aFaire.add(table);
-    if (prevu) return;
-    prevu = true;
-    requestAnimationFrame(() => {
-      prevu = false;
-      for (const t of aFaire) etiqueter(t);
-      aFaire.clear();
-    });
-  };
+  // Dès l'écriture, avant l'affichage : sinon les fiches changent de hauteur sous les yeux.
   new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      const t = m.target.closest?.('table');
-      if (t) planifier(t);
-    }
+    for (const t of new Set(mutations.map((m) => m.target.closest?.('table')))) if (t) etiqueter(t);
   }).observe(document.body, { childList: true, subtree: true });
-  document.querySelectorAll('table').forEach(planifier);
+  document.querySelectorAll('table').forEach(etiqueter);
 })();

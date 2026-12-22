@@ -38,7 +38,7 @@ Service des impôts des entreprises`;
 const ECHECS = [
   'Page des avis restée vide après 30 s',
   'Le site a répondu « service momentanément indisponible »',
-  'Dossier non ouvert : aucune habilitation sur ce SIREN',
+  'Aucun resultat correspondant a ce dossier : acces refuse pour ne pas melanger les dossiers.',
 ];
 
 im.createUser({ email: 'admin@test.local', nom: 'Admin', password_hash: hashPassword('Admin-mdp-123'), role: 'admin' });
@@ -89,8 +89,10 @@ function remplir(source, n, inserer, libelles, mdp = false) {
     inserer(db, i);
     const t = r(20);
     if (t < 1) continue; // jamais récupéré
-    for (const j of [9, 2]) {
-      const statut = j === 2 && t < 4 ? (mdp && t < 3 ? 'echec_mdp' : 'echec') : 'succes';
+    // Impôts lancés à la main avant-hier ; URSSAF et caisses, la nuit dernière ou tout à l'heure.
+    const dernier = source === 'impots' ? 2 : source === 'urssaf' ? 1 : 0;
+    for (const j of [9, dernier]) {
+      const statut = j === dernier && t < 4 ? (mdp && t < 3 ? 'echec_mdp' : 'echec') : 'succes';
       const message = statut === 'succes' ? 'OK' : statut === 'echec_mdp' ? 'Mot de passe refusé par le site' : pick(ECHECS);
       db.prepare('INSERT INTO runs(client_id,statut,message,nb_docs,lance_le) VALUES(?,?,?,?,?)').run(
         i,
@@ -102,6 +104,7 @@ function remplir(source, n, inserer, libelles, mdp = false) {
     }
     libelles().forEach((l, k) => document(db, source, i, l, k));
   }
+  db.prepare('UPDATE clients SET updated_at = ?').run(quand(30, 0)); // fiches antérieures aux passages
   db.close();
 }
 
