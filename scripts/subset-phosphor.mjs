@@ -47,8 +47,8 @@ function iconesUtilisees() {
   for (const f of readdirSync(PUBLIC)) {
     if (!/\.(html|js)$/i.test(f)) continue;
     const texte = readFileSync(resolve(PUBLIC, f), 'utf8');
-    // class="ph ph-folders" / class="ph-fill ph-bank" (ordre : variante puis icône)
-    for (const m of texte.matchAll(/class="(ph|ph-fill)((?:\s+ph-[a-z0-9-]+)+)"/g)) {
+    // class="ph ph-folders", ou la classe seule dans une chaîne : 'ph ph-check' (variante puis icône)
+    for (const m of texte.matchAll(/["'](ph|ph-fill)((?:\s+ph-[a-z0-9-]+)+)["']/g)) {
       const variante = m[1] === 'ph-fill' ? 'fill' : 'regular';
       for (const nom of m[2].trim().split(/\s+/)) utilisees[variante].add(nom);
     }

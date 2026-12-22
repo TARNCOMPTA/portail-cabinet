@@ -8,8 +8,6 @@
   let page = 1;
   const PAR_PAGE = 20;
 
-  // fmtDate() et statutBadge() : globales partagées (public/shared-ui.js).
-
   // ---- Comptes cabinet ----
   async function chargerCabinets() {
     try {
@@ -30,8 +28,9 @@
       </span></td></tr>`,
       )
       .join('');
-    const opts = '<option value="">— compte —</option>' + cabinets.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
+    const opts = '<option value="">Choisir un compte</option>' + cabinets.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
     $('#u-client-cabinet').innerHTML = opts;
+    $('#u-import-cabinet').innerHTML = opts;
     $('#u-filtre-cabinet').innerHTML =
       '<option value="">Tous les comptes</option>' + cabinets.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
   }
@@ -81,9 +80,9 @@
       btn.textContent = 'Synchronisation…';
       try {
         const r = await api(`/api/urssaf/cabinets/${id}/sync`, { method: 'POST' });
-        let msg = `${r.total} client(s) : ${r.crees} ajouté(s), ${r.maj} mis à jour`;
-        if (r.liste_noire) msg += `, ${r.liste_noire} en liste noire (ignorés)`;
-        if (r.erreurs?.length) msg += `, ${r.erreurs.length} erreur(s)`;
+        let msg = `${pluriel(r.total, 'client')} : ${pluriel(r.crees, 'ajouté')}, ${r.maj} mis à jour`;
+        if (r.liste_noire) msg += `, ${r.liste_noire} en liste noire`;
+        if (r.erreurs?.length) msg += `, ${pluriel(r.erreurs.length, 'erreur')}`;
         toast(msg, 'ok');
         chargerCabinets();
         chargerClients();
@@ -102,7 +101,14 @@
       $('#ucab-cancel').hidden = false;
       formCab.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if (btn.dataset.ucab === 'del') {
-      if (!confirm(`Supprimer le compte « ${cab?.libelle || cab?.login} » ?\nSes clients ne seront plus rattachés.`)) return;
+      if (
+        !(await confirmer(
+          `Supprimer le compte ${cab?.libelle || cab?.login} ?\nSes clients restent dans le portail, mais ne seront plus rattachés à un compte.`,
+          'Supprimer',
+          { danger: true },
+        ))
+      )
+        return;
       try {
         await api(`/api/urssaf/cabinets/${id}`, { method: 'DELETE' });
         toast('Compte supprimé.', 'ok');
@@ -132,33 +138,44 @@
     const q = filtre.toLowerCase();
     let liste = clients;
     if (filtreCab) liste = liste.filter((c) => String(c.cabinet_id) === filtreCab);
-    if (filtreEtat) liste = liste.filter((c) => filtreEtatClient(c, filtreEtat));
     if (q) liste = liste.filter((c) => norm(`${c.nom} ${c.siret} ${c.cabinet_libelle || ''}`).includes(norm(q))); // sans accents (norm : app.js)
+    majSegments($('#u-filtre-etat'), liste);
+    if (filtreEtat) liste = liste.filter((c) => etatClient(c) === filtreEtat);
     const totalPages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
     if (page > totalPages) page = totalPages;
     if (page < 1) page = 1;
-    $('#table-urssaf-clients tbody').innerHTML = liste
-      .slice((page - 1) * PAR_PAGE, page * PAR_PAGE)
-      .map(
-        (c) => `
-      <tr>
-        <td>${c.nom_verrouille ? '<i class="ph ph-lock-simple" title="Nom personnalisé — la synchronisation ne l\'écrase plus"></i> ' : ''}${esc(c.nom)}</td>
-        <td class="siret">${esc(c.siret)}
-          <button type="button" class="btn-sync-un" data-u-syncun="${c.id}" title="Synchroniser cette fiche depuis l'URSSAF (nom, rattachement — pas les documents)"><i class="ph ph-arrows-clockwise"></i></button>
-        </td>
-        <td>${c.cabinet_libelle ? `<span class="badge cab">${esc(c.cabinet_libelle)}</span>` : '<span class="badge err">aucun</span>'}</td>
-        <td class="num">${c.nb_docs ? `<a href="#" data-u-docs="${c.id}" class="lien">${c.nb_docs}</a>` : '0'}</td>
-        <td>${statutBadge(c.dernier_statut)} <span class="aide">${fmtDate(c.dernier_run)}</span></td>
-        <td><span class="row-actions">
-          <button class="btn small primary" data-u-scrape="${c.id}"${c.cabinet_id ? '' : ' disabled title="Rattache ce client à un compte"'}>Récupérer</button>
-          <button class="btn small" data-u-docs="${c.id}">Documents</button>
-          <button class="btn small" data-u-edit="${c.id}">Modifier</button>
-          <button class="btn small danger" data-u-del="${c.id}">Supprimer</button>
-        </span></td>
+    rendreSiChange(
+      $('#table-urssaf-clients tbody'),
+      liste
+        .slice((page - 1) * PAR_PAGE, page * PAR_PAGE)
+        .map(
+          (c) => `<tr>
+        <td class="nom">${esc(c.nom)}${c.nom_verrouille ? ' <i class="ph ph-lock-simple" role="img" aria-label="Nom personnalisé" title="Nom personnalisé : la synchronisation ne l\'écrase pas"></i>' : ''}</td>
+        <td class="siret">${esc(c.siret)}</td>
+        <td>${c.cabinet_libelle ? esc(c.cabinet_libelle) : '<span class="badge err">Aucun compte</span>'}</td>
+        <td class="num">${lienDocs(c, `data-u-docs="${c.id}"`)}</td>
+        <td>${celluleEtat(c)}</td>
+        <td><div class="row-actions">
+          <button type="button" class="btn small primary" data-u-scrape="${c.id}"${c.cabinet_id ? '' : ' disabled title="Rattache d\'abord ce client à un compte (Modifier)"'}>Récupérer</button>
+          ${menuLigne(
+            `u-${c.id}`,
+            c.nom,
+            `<button type="button" data-u-docs="${c.id}">Voir les documents</button>
+            <button type="button" data-u-syncun="${c.id}" title="Met à jour le nom et le rattachement, pas les documents">Actualiser la fiche depuis l'URSSAF</button>
+            <button type="button" data-u-edit="${c.id}">Modifier</button>
+            <button type="button" class="danger" data-u-del="${c.id}">Supprimer</button>`,
+          )}
+        </div></td>
       </tr>`,
-      )
-      .join('');
-    $('#u-vide').hidden = liste.length !== 0;
+        )
+        .join(''),
+    );
+    majVide($('#u-vide'), {
+      total: clients.length,
+      affiches: liste.length,
+      rien: "Aucun client URSSAF pour l'instant. Synchronise le portefeuille depuis Paramètres, Comptes URSSAF, ou ajoute un client à la main.",
+      table: $('#table-urssaf-clients'),
+    });
     const pag = document.getElementById('u-pagination');
     if (pag && typeof renderPagination === 'function')
       renderPagination(
@@ -186,20 +203,20 @@
   function resetCli() {
     formCli.reset();
     formCli.id.value = '';
-    $('#u-submit').textContent = 'Enregistrer le client';
-    $('#u-cancel').hidden = true;
+    $('#u-form-titre').textContent = 'Ajouter un client URSSAF';
     const suivre = $('#u-suivre-urssaf');
     if (suivre) suivre.hidden = true;
   }
-  $('#u-cancel').addEventListener('click', resetCli);
+  const fenetre = $('#u-ajout');
+  fenetre.addEventListener('close', resetCli);
   // Déverrouillage : la prochaine synchronisation remettra le nom connu de l'URSSAF.
   $('#u-suivre-urssaf')?.addEventListener('click', async () => {
     const id = formCli.id.value;
     if (!id) return;
     try {
       await api(`/api/urssaf/clients/${id}`, { method: 'PUT', body: JSON.stringify({ suivre_urssaf: true }) });
-      toast('Verrou retiré : la prochaine synchronisation reprendra le nom URSSAF.', 'ok');
-      resetCli();
+      toast("Nom déverrouillé : la prochaine synchronisation reprendra celui de l'URSSAF.", 'ok');
+      fenetre.close();
       chargerClients();
     } catch (err) {
       toast(err.message, 'err');
@@ -219,12 +236,12 @@
         const avant = clients.find((x) => x.id === Number(id));
         const renomme = avant && payload.nom !== avant.nom;
         await api(`/api/urssaf/clients/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-        toast(renomme ? 'Client renommé — nom protégé de la synchronisation.' : 'Client mis à jour.', 'ok');
+        toast(renomme ? 'Client renommé. La synchronisation gardera ce nom.' : 'Client mis à jour.', 'ok');
       } else {
         await api('/api/urssaf/clients', { method: 'POST', body: JSON.stringify(payload) });
         toast('Client ajouté.', 'ok');
       }
-      resetCli();
+      fenetre.close();
       chargerClients();
     } catch (err) {
       toast(err.message, 'err');
@@ -240,25 +257,26 @@
     // Synchronisation d'UNE fiche depuis le portefeuille URSSAF (pas les documents).
     const sy = e.target.closest('button[data-u-syncun]');
     if (sy) {
-      if (sy.classList.contains('tourne')) return;
-      sy.classList.add('tourne');
+      if (sy.disabled) return;
+      sy.disabled = true;
+      toast('Lecture de la fiche URSSAF…');
       try {
         const r = await api(`/api/urssaf/clients/${sy.dataset.uSyncun}/sync`, { method: 'POST' });
         if (r.ok) {
           toast(
             r.nom_verrouille && r.nom_urssaf !== r.nom
-              ? `Fiche synchronisée — nom personnalisé conservé (« ${r.nom} », l'URSSAF indique « ${r.nom_urssaf} »).`
-              : `Fiche synchronisée : ${r.nom}.`,
+              ? `Fiche actualisée. Nom personnalisé conservé (« ${r.nom} ») ; l'URSSAF indique « ${r.nom_urssaf} ».`
+              : `Fiche actualisée : ${r.nom}.`,
             'ok',
           );
         } else if (r.introuvable) {
-          toast(`SIRET introuvable dans le portefeuille URSSAF (${r.total} compte(s) listés).`, 'err');
+          toast(`SIRET introuvable dans le portefeuille URSSAF (${pluriel(r.total, 'compte listé', 'comptes listés')}).`, 'err');
         }
         chargerClients();
       } catch (err) {
         toast(err.message, 'err');
       } finally {
-        sy.classList.remove('tourne');
+        sy.disabled = false;
       }
       return;
     }
@@ -272,20 +290,24 @@
       formCli.nom.value = c.nom;
       formCli.siret.value = c.siret;
       formCli.cabinet_id.value = c.cabinet_id || '';
-      $('#u-submit').textContent = 'Mettre à jour';
-      $('#u-cancel').hidden = false;
+      $('#u-form-titre').textContent = `Modifier ${c.nom}`;
       // Fiche au nom personnalisé : proposer de reprendre le nom URSSAF (déverrouille).
       $('#u-suivre-urssaf').hidden = !c.nom_verrouille;
-      formCli.closest('details').open = true;
-      formCli.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      fenetre.showModal();
     }
     if (btn.dataset.uDel) {
       const c = clients.find((x) => x.id === Number(btn.dataset.uDel));
-      if (!confirm(`Supprimer le client « ${c?.nom} » ?\nIl passe en liste noire : la synchronisation ne le recréera pas (réintégrable en bas de page).`))
+      if (
+        !(await confirmer(
+          `Supprimer ${c?.nom} de l'URSSAF ?\nLe client passe en liste noire : la synchronisation ne le recréera pas. Tu peux l'en ressortir à tout moment.`,
+          'Supprimer',
+          { danger: true },
+        ))
+      )
         return;
       try {
         await api(`/api/urssaf/clients/${btn.dataset.uDel}`, { method: 'DELETE' });
-        toast('Client supprimé et ajouté à la liste noire.', 'ok');
+        toast('Client supprimé et placé en liste noire.', 'ok');
         chargerClients();
         chargerListeNoire('/api/urssaf', 'u');
       } catch (err) {
@@ -297,17 +319,23 @@
   async function recuperer(id) {
     try {
       await api(`/api/urssaf/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify({}) });
-      toast('Récupération lancée — suis la progression en haut.', 'ok');
+      toast("Récupération lancée. L'avancement s'affiche sur le tableau de bord.", 'ok');
     } catch (err) {
       toast(err.message, 'err');
     }
   }
   $('#u-scrape-all').addEventListener('click', async () => {
-    if (!confirm('Lancer la récupération URSSAF pour TOUS les clients ?\n(Une connexion par compte cabinet, puis enchaînement.)')) return;
+    if (
+      !(await confirmer(
+        `Récupérer les documents URSSAF de tous les clients ?\n${pluriel(clients.length, 'client')}, en une connexion par compte du cabinet.`,
+        'Tout récupérer',
+      ))
+    )
+      return;
     try {
       const r = await api('/api/urssaf/scrape-all', { method: 'POST', body: JSON.stringify({}) });
-      let msg = `Récupération lancée : ${r.total} client(s).`;
-      if (r.ignores) msg += ` Reprise : ${r.ignores} déjà récupéré(s), ignoré(s).`;
+      let msg = `Récupération lancée pour ${pluriel(r.total, 'client')}.`;
+      if (r.ignores) msg += ` ${r.ignores} déjà à jour, ${r.ignores > 1 ? 'ignorés' : 'ignoré'}.`;
       toast(msg, 'ok');
       $('#u-stop').hidden = false;
       $('#u-scrape-all').disabled = true;
@@ -319,7 +347,7 @@
     try {
       // Arrêt de la source URSSAF seulement : les autres organismes continuent.
       await api('/api/scrape-all/stop', { method: 'POST', body: JSON.stringify({ source: 'urssaf' }) });
-      toast('Arrêt demandé — fin après le client en cours.', 'ok');
+      toast("Arrêt demandé. Le client en cours est terminé d'abord.", 'ok');
     } catch (err) {
       toast(err.message, 'err');
     }
@@ -329,7 +357,7 @@
     const c = clients.find((x) => x.id === id);
     try {
       const docs = await api(`/api/urssaf/clients/${id}/documents`);
-      $('#docs-titre').textContent = `Documents URSSAF — ${c?.nom || ''}`;
+      $('#docs-titre').textContent = `Documents URSSAF de ${c?.nom || ''}`;
       $('#docs-liste').innerHTML = docs.length
         ? docs
             .map(
@@ -371,11 +399,11 @@
   $('#u-import-btn').addEventListener('click', async () => {
     const rows = parseImport($('#u-import-texte').value);
     if (!rows.length) return toast('Rien à importer.', 'err');
-    const cabinet_id = $('#u-client-cabinet').value ? Number($('#u-client-cabinet').value) : null;
+    const cabinet_id = Number($('#u-import-cabinet').value) || null;
     try {
       const b = await api('/api/urssaf/clients/import', { method: 'POST', body: JSON.stringify({ clients: rows, cabinet_id }) });
-      let msg = `${b.crees} créé(s), ${b.maj} mis à jour`;
-      if (b.erreurs?.length) msg += `, ${b.erreurs.length} erreur(s)`;
+      let msg = `${pluriel(b.crees, 'client créé', 'clients créés')}, ${b.maj} mis à jour`;
+      if (b.erreurs?.length) msg += `, ${pluriel(b.erreurs.length, 'erreur')}`;
       $('#u-import-bilan').textContent = msg;
       toast(msg, b.erreurs?.length ? 'err' : 'ok');
       $('#u-import-texte').value = '';

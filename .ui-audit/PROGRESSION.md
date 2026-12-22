@@ -6,6 +6,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 |---|---|---|---|---|---|---|---|---|---|
 | 00-depart | Point de départ (refonte 1.13.50) | 72 | 59 | 63 | 35 | 96 | **65** | relecteur | départ |
 | 01-systeme | Système de design : échelles de texte, de hauteurs, de rayons ; pages resserrées | 74 | 62 | 76 | 43 | 96 | **70.2** | auteur | gardée |
+| 02-structure | Pages organismes : onglets, fenêtres, menus de ligne, états et motifs, adresses | 79 | 78 | 82 | 90 | 95 | **84.8** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
@@ -14,14 +15,9 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 
 ## Reste à faire
 
-- système de design
-- accessibilité
-- pages organismes
-- états et menu de ligne
-- fenêtres de confirmation
-- tableau de bord À traiter
-- recherche globale
-- adresses par page, messages
-- téléphone
+- tableau de bord sans liste à traiter
+- page Clients
+- quarantaine
+- messages
 - paramètres
-- performance
+- recherche globale

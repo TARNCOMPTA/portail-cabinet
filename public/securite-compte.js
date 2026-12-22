@@ -95,7 +95,11 @@
   });
   surEnvoi('#form-da-gerer', async (f, bouton) => {
     const action = bouton?.value || 'codes-secours';
-    if (action === 'totp/desactiver' && !confirm('Désactiver la double authentification ? Le mot de passe seul suffira à entrer.')) return;
+    if (
+      action === 'totp/desactiver' &&
+      !(await confirmer('Désactiver la double authentification ?\nLe mot de passe seul suffira pour entrer.', 'Désactiver', { danger: true }))
+    )
+      return;
     const r = await envoyer(action, { actuel: f.actuel.value, code: f.code.value });
     f.reset();
     await charger();
@@ -127,7 +131,8 @@
   });
   $('#table-passkeys').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-pk]');
-    if (!b || !confirm(`Supprimer la clé d'accès « ${b.dataset.nom} » ? Pense à la retirer aussi de l'appareil.`)) return;
+    if (!b || !(await confirmer(`Supprimer la clé d'accès « ${b.dataset.nom} » ?\nPense à la retirer aussi de l'appareil.`, 'Supprimer', { danger: true })))
+      return;
     try {
       afficher(await envoyer(`passkeys/${b.dataset.pk}`, null, 'DELETE'));
     } catch (err) {

@@ -1,29 +1,250 @@
-// Helpers d'affichage partagés par les sections « sources » (URSSAF via urssaf.js,
-// caisses via source-ui.js). Chargé APRÈS app.js et AVANT source-ui.js / urssaf.js :
-// expose fmtDate() et statutBadge() en globales (comme app.js pour $, api, toast...).
+// Composants d'interface partagés par toutes les pages : dates, états, menus de ligne,
+// fenêtres, filtres, onglets. Chargé AVANT app.js ; tout est exposé en global (scripts
+// classiques), et rien ici n'appelle le serveur.
+/* eslint no-unused-vars: ["warn", { "vars": "local" }] -- fonctions utilisées par les autres scripts */
 
-// Horodatage SQLite (UTC, « AAAA-MM-JJ HH:MM:SS ») -> date+heure locales fr-FR.
-// eslint-disable-next-line no-unused-vars -- utilisée par urssaf.js et source-ui.js
+// ---- Textes ------------------------------------------------------------------
+// « 1 client », « 12 clients » ; pluriel irrégulier en troisième argument.
+function pluriel(n, mot, plusieurs = mot.replace(/(\S+)/g, '$1s')) {
+  return `${n} ${n > 1 ? plusieurs : mot}`;
+}
+// Horodatage SQLite (UTC, « AAAA-MM-JJ HH:MM:SS ») -> date locale. Un seul format partout :
+// JJ/MM/AAAA, avec l'heure quand elle aide à situer un passage.
+function dateSqlite(s) {
+  const d = new Date(String(s).replace(' ', 'T') + (/Z$|[+-]\d\d:\d\d$/.test(s) ? '' : String(s).length > 10 ? 'Z' : ''));
+  return isNaN(d) ? null : d;
+}
+function fmtJour(s) {
+  if (!s) return '—';
+  return dateSqlite(s)?.toLocaleDateString('fr-FR') ?? s;
+}
 function fmtDate(s) {
   if (!s) return '—';
-  const d = new Date(String(s).replace(' ', 'T') + 'Z');
-  return isNaN(d)
-    ? s
-    : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) +
-        ' ' +
-        d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const d = dateSqlite(s);
+  return d ? `${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : s;
 }
 
-// Badge HTML de l'état de la dernière récupération. Superset : inclut le cas 'info'
-// (utilisé par les caisses) — inoffensif pour URSSAF qui ne le produit pas.
-// eslint-disable-next-line no-unused-vars -- utilisée par urssaf.js et source-ui.js
-function statutBadge(st) {
-  if (st === 'succes') return '<span class="badge ok">OK</span>';
-  if (st === 'echec_mdp') return '<span class="badge err">Mot de passe refusé</span>';
-  if (st === 'echec') return '<span class="badge err">Échec</span>';
-  if (st === 'info') return '<span class="badge">Connexion OK</span>';
-  return ''; // jamais récupéré : la date affiche déjà « — »
+// ---- État d'un client (dernière récupération) ----------------------------------
+// Un vocabulaire, une forme : icône + mot, jamais la couleur seule.
+const ETATS = {
+  succes: { nom: 'À jour', classe: 'ok', icone: 'ph ph-check' },
+  echec: { nom: 'En échec', classe: 'ko', icone: 'ph ph-warning' },
+  bloque: { nom: 'Mot de passe refusé', classe: 'ko', icone: 'ph ph-lock-simple' },
+  jamais: { nom: 'Jamais récupéré', classe: 'neutre', icone: 'ph ph-minus' },
+};
+function etatClient(c) {
+  if (c.dernier_statut === 'echec_mdp' || c.verrouille) return 'bloque';
+  if (!c.dernier_statut) return 'jamais';
+  return c.dernier_statut === 'echec' ? 'echec' : 'succes';
 }
+function statut(etat) {
+  const e = ETATS[etat];
+  return `<span class="statut ${e.classe}"><i class="${e.icone}" aria-hidden="true"></i>${e.nom}</span>`;
+}
+// Cellule « Dernière récupération » : état, date, et la raison quand il y a un problème.
+function celluleEtat(c) {
+  const etat = etatClient(c);
+  const motif = etat === 'echec' && c.dernier_message ? `<span class="motif" title="${esc(c.dernier_message)}">${esc(c.dernier_message)}</span>` : '';
+  return `<div class="etat-client">${statut(etat)}${c.dernier_run ? `<span class="date" title="${fmtDate(c.dernier_run)}">${fmtJour(c.dernier_run)}</span>` : ''}${motif}</div>`;
+}
+
+// Nombre de documents, cliquable. Sur téléphone la colonne n'a plus d'en-tête : le mot suit.
+function lienDocs(c, attributs) {
+  const mot = `<span class="sur-tel">&nbsp;${c.nb_docs > 1 ? 'documents' : 'document'}</span>`;
+  return c.nb_docs
+    ? `<button type="button" class="lien" ${attributs} aria-label="${pluriel(c.nb_docs, 'document')} de ${esc(c.nom)}">${c.nb_docs}${mot}</button>`
+    : `0${mot}`;
+}
+
+// ---- Menu « … » d'une ligne ----------------------------------------------------
+// Popover natif : au premier plan (jamais rogné par une table qui défile), fermé par Échap ou
+// un clic ailleurs. Les boutons restent DANS la ligne : les écouteurs des tables les voient.
+function menuLigne(id, nom, boutons) {
+  return `<button type="button" class="btn small icone" popovertarget="menu-${id}" aria-label="Autres actions pour ${esc(nom)}"><i class="ph ph-dots-three" aria-hidden="true"></i></button>
+    <div class="menu-actions" id="menu-${id}" popover>${boutons}</div>`;
+}
+document.addEventListener(
+  'beforetoggle',
+  (e) => {
+    const menu = e.target;
+    if (e.newState !== 'open' || !menu.classList?.contains('menu-actions')) return;
+    const b = document.querySelector(`[popovertarget="${menu.id}"]`).getBoundingClientRect();
+    const basLibre = innerHeight - b.bottom > 220;
+    menu.style.top = basLibre ? `${b.bottom + 4}px` : 'auto';
+    menu.style.bottom = basLibre ? 'auto' : `${innerHeight - b.top + 4}px`;
+    menu.style.right = `${Math.max(8, document.documentElement.clientWidth - b.right)}px`;
+  },
+  true,
+);
+const fermerMenus = () => document.querySelectorAll('.menu-actions:popover-open').forEach((m) => m.hidePopover());
+document.addEventListener('click', (e) => e.target.closest?.('.menu-actions button, .menu-actions a') && fermerMenus(), true);
+addEventListener('scroll', fermerMenus, { passive: true });
+
+// ---- Rendu -----------------------------------------------------------------------
+// Les listes sont relues toutes les quelques secondes pendant une tournée : on ne réécrit que
+// si quelque chose a changé, et jamais sous un menu ouvert (sinon focus et menu disparaissent).
+const dernierRendu = new WeakMap();
+function rendreSiChange(el, html) {
+  if (dernierRendu.get(el) === html || el.querySelector('.menu-actions:popover-open')) return false;
+  dernierRendu.set(el, html);
+  el.innerHTML = html;
+  return true;
+}
+
+// ---- Fenêtres --------------------------------------------------------------------
+// data-ouvrir="id" ouvre un <dialog>, data-fermer ferme celui qui le contient.
+document.addEventListener('click', (e) => {
+  const ouvrir = e.target.closest?.('[data-ouvrir]');
+  if (ouvrir) document.getElementById(ouvrir.dataset.ouvrir).showModal();
+  e.target.closest?.('[data-fermer]')?.closest('dialog').close();
+});
+
+// Remplacent confirm() et prompt(). La première ligne de la question devient le titre ; le bouton
+// porte le nom de l'action, pas « OK ».
+function boiteDialogue({ question, action, danger, champ }) {
+  const d = document.createElement('dialog');
+  const [titre, ...suite] = question.split('\n').filter((l) => l.trim());
+  d.className = 'fenetre fenetre-question';
+  d.setAttribute('aria-labelledby', 'question-titre');
+  d.innerHTML = `<form method="dialog">
+      <h2 id="question-titre">${esc(titre)}</h2>
+      ${suite.map((l) => `<p>${esc(l)}</p>`).join('')}
+      ${champ ? `<input name="valeur" aria-labelledby="question-titre" autocomplete="off" value="${esc(champ.valeur || '')}" />` : ''}
+      <div class="form-actions">
+        <button type="button" class="btn" data-fermer>Annuler</button>
+        <button type="submit" class="btn ${danger ? 'danger plein' : 'primary'}" value="oui">${esc(action)}</button>
+      </div>
+    </form>`;
+  document.body.append(d);
+  d.showModal();
+  (champ ? d.querySelector('input') : d.querySelector('[type=submit]')).focus();
+  if (champ) d.querySelector('input').select();
+  return new Promise((ok) =>
+    d.addEventListener('close', () => {
+      const oui = d.returnValue === 'oui';
+      ok(champ ? (oui ? d.querySelector('input').value : null) : oui);
+      d.remove();
+    }),
+  );
+}
+const confirmer = (question, action = 'Continuer', { danger = false } = {}) => boiteDialogue({ question, action, danger });
+const demander = (question, valeur = '', action = 'Enregistrer') => boiteDialogue({ question, action, champ: { valeur } });
+
+// ---- Filtre d'état en segments ----------------------------------------------------
+// Le <select> d'origine garde la valeur et ses écouteurs ; on l'habille de boutons qui montrent
+// combien de clients sont dans chaque état. Les états vides ne sont pas proposés.
+function majSegments(select, clients) {
+  let barre = select.nextElementSibling;
+  if (!barre?.classList.contains('segments')) {
+    barre = document.createElement('div');
+    barre.className = 'segments';
+    barre.setAttribute('role', 'group');
+    barre.setAttribute('aria-label', select.getAttribute('aria-label'));
+    select.after(barre);
+    select.hidden = true;
+    barre.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      select.value = b.dataset.valeur;
+      select.dispatchEvent(new Event('change'));
+      barre.querySelector(`[data-valeur="${b.dataset.valeur}"]`)?.focus();
+    });
+  }
+  const compte = { '': clients.length };
+  for (const c of clients) compte[etatClient(c)] = (compte[etatClient(c)] || 0) + 1;
+  rendreSiChange(
+    barre,
+    [...select.options]
+      .filter((o) => !o.value || compte[o.value] || o.value === select.value)
+      .map(
+        (o) =>
+          `<button type="button" data-valeur="${o.value}" aria-pressed="${o.value === select.value}">${esc(o.textContent)} <span class="compteur">${compte[o.value] || 0}</span></button>`,
+      )
+      .join(''),
+  );
+}
+
+// ---- Liste vide ------------------------------------------------------------------
+// Distingue « rien encore » (que faire ?) de « rien ne correspond aux filtres » (les effacer).
+function majVide(el, { total, affiches, rien, table }) {
+  el.hidden = affiches > 0;
+  if (table) table.hidden = affiches === 0;
+  if (affiches) return;
+  rendreSiChange(
+    el,
+    total ? `Aucun résultat avec ces filtres. <button type="button" class="btn small" data-effacer-filtres>Effacer les filtres</button>` : esc(rien),
+  );
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-effacer-filtres]');
+  if (!b) return;
+  for (const champ of b.closest('.panel').querySelectorAll('.toolbar input[type=search], .toolbar select')) {
+    if (!champ.value) continue;
+    champ.value = '';
+    champ.dispatchEvent(new Event(champ.tagName === 'SELECT' ? 'change' : 'input'));
+  }
+});
+
+// ---- Pagination ------------------------------------------------------------------
+// data-nom sur l'élément : ce qu'on compte (« client », « document »…).
+function renderPagination(el, page, totalPages, onGo, total) {
+  el.hidden = totalPages <= 1;
+  el.innerHTML = '';
+  if (el.hidden) return;
+  el.setAttribute('role', 'navigation');
+  el.setAttribute('aria-label', 'Pages');
+  const bouton = (icone, nom, p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `<i class="${icone}" aria-hidden="true"></i>`;
+    b.title = nom;
+    b.setAttribute('aria-label', nom);
+    b.disabled = p < 1 || p > totalPages || p === page;
+    b.onclick = () => {
+      onGo(p);
+      const suite = el.querySelector(`[aria-label="${nom}"]`);
+      (suite?.disabled ? el.querySelector('button:not(:disabled)') : suite)?.focus({ preventScroll: true });
+    };
+    return b;
+  };
+  const info = document.createElement('span');
+  info.className = 'info';
+  info.textContent = `Page ${page} sur ${totalPages}, ${pluriel(total, el.dataset.nom || 'élément')}`;
+  el.append(
+    bouton('ph ph-caret-double-left', 'Première page', page === 1 ? 0 : 1),
+    bouton('ph ph-caret-left', 'Page précédente', page - 1),
+    info,
+    bouton('ph ph-caret-right', 'Page suivante', page + 1),
+    bouton('ph ph-caret-double-right', 'Dernière page', page === totalPages ? 0 : totalPages),
+  );
+}
+
+// ---- Onglets dans une page ---------------------------------------------------------
+// <div role="tablist"> de boutons role="tab" dont aria-controls désigne la section. Flèches du
+// clavier comprises ; activation = clic, pour que les écouteurs existants suivent.
+function activerVue(bouton) {
+  for (const b of bouton.closest('[role=tablist]').querySelectorAll('[role=tab]')) {
+    const actif = b === bouton;
+    b.setAttribute('aria-selected', actif);
+    b.tabIndex = actif ? 0 : -1;
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !actif;
+  }
+  const barre = bouton.parentElement;
+  if (barre.scrollWidth > barre.clientWidth) barre.scrollLeft = bouton.offsetLeft - (barre.clientWidth - bouton.offsetWidth) / 2;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[role=tab]');
+  if (b) activerVue(b);
+});
+document.addEventListener('keydown', (e) => {
+  const b = e.target.closest?.('[role=tab]');
+  const pas = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!b || !pas) return;
+  const tous = [...b.closest('[role=tablist]').querySelectorAll('[role=tab]')].filter((x) => !x.hidden);
+  const suivant = tous[(tous.indexOf(b) + pas + tous.length) % tous.length];
+  suivant.focus();
+  suivant.click();
+});
 
 // Tableaux en CARTES sur téléphone : chaque cellule reçoit le libellé de sa colonne
 // (data-label) et son rôle (titre de la carte, case à cocher, actions, masquée) ; la mise en
@@ -85,10 +306,4 @@ function statutBadge(st) {
     }
   }).observe(document.body, { childList: true, subtree: true });
   document.querySelectorAll('table').forEach(planifier);
-
-  // Sous-onglets en bandeau défilant (téléphone) : garder l'onglet choisi à l'écran.
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest?.('.subtab-btn');
-    if (b && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-  });
 })();

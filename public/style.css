@@ -16,6 +16,7 @@
   --ok-bg: #e4f0e8;
   --err: #b3301f;
   --err-bg: #fbe9e6;
+  --rouge-plein: #b3301f;
   --warn: #8a5a10;
   --warn-bg: #fbf1dc;
   /* Échelles : aucune taille de texte, hauteur de commande ni rayon hors de ces jetons. */
@@ -42,6 +43,7 @@
   --ok-bg: #16291f;
   --err: #f59483;
   --err-bg: #3a1c17;
+  --rouge-plein: #a83a2a;
   --warn: #e3b15e;
   --warn-bg: #2e240f;
 }
@@ -86,7 +88,7 @@
   --border-strong: color-mix(in srgb, #fff 27%, var(--bg));
   --ink: #f1eff2;
   --ink-soft: #c9c5cc;
-  --muted: #a09ca5;
+  --muted: #a7a3ac;
   --faint: #827e88;
 }
 /* Bordeaux — charte Tarn Compta (par défaut) */
@@ -215,6 +217,15 @@ body {
 [hidden] {
   display: none !important;
 }
+/* Présent pour les lecteurs d'écran, absent de l'image. */
+.hors-ecran {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 button,
 input,
 select,
@@ -247,6 +258,10 @@ summary:hover {
   color: var(--ink);
 }
 .lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   color: var(--accent);
   font-weight: 600;
   text-decoration: underline;
@@ -335,7 +350,7 @@ summary:hover {
   color: #fff;
 }
 /* L'onglet actif prend la couleur de la page et la rejoint. */
-.nav-item.active {
+.nav-item[aria-current='page'] {
   background: var(--menu-actif);
   color: var(--accent);
   font-weight: 700;
@@ -346,7 +361,7 @@ summary:hover {
   font-weight: 400;
   color: var(--menu-discret);
 }
-.nav-item.active .nav-tag {
+.nav-item[aria-current='page'] .nav-tag {
   color: inherit;
 }
 .sidebar-foot {
@@ -538,6 +553,14 @@ summary:hover {
   background: var(--err-bg);
   border-color: var(--err);
 }
+.btn.danger.plein {
+  border-color: var(--rouge-plein);
+  background: var(--rouge-plein);
+  color: #fff;
+}
+.btn.danger.plein:hover {
+  background: color-mix(in srgb, var(--rouge-plein) 86%, #000);
+}
 .btn.small {
   height: var(--h-sm);
   padding: 0 10px;
@@ -555,10 +578,9 @@ summary:hover {
 [data-theme='dark'] .ico-moon {
   display: inline;
 }
-/* Actions d'une ligne de table : du texte, pas quatre boutons encadrés par ligne. */
+/* Actions d'une ligne de table : du texte et un menu, pas une rangée de boutons encadrés. */
 td .btn.small,
 td .btn.small.primary:not(:disabled) {
-  height: var(--h-sm);
   padding: 0 8px;
   border-color: transparent;
   background: none;
@@ -567,13 +589,13 @@ td .btn.small.primary:not(:disabled) {
 td .btn.small.primary:not(:disabled) {
   color: var(--accent);
 }
-td .btn.small:not(:disabled):hover {
+td .btn.small:not(:disabled):hover,
+td .btn.small[aria-expanded='true'] {
   background: var(--accent-soft);
-  border-color: transparent;
   color: var(--ink);
 }
 td .btn.small.danger:not(:disabled) {
-  color: var(--muted);
+  color: var(--err);
 }
 td .btn.small.danger:not(:disabled):hover {
   background: var(--err-bg);
@@ -582,9 +604,54 @@ td .btn.small.danger:not(:disabled):hover {
 td .btn.small:disabled {
   color: var(--faint);
 }
+td .btn.small.icone {
+  width: var(--h-sm);
+  padding: 0;
+}
 td .row-actions {
+  flex-wrap: nowrap;
   gap: 2px;
-  margin-left: -8px;
+}
+td:last-child > .row-actions {
+  justify-content: flex-end;
+}
+
+/* Menu déroulant (popover natif, placé par shared-ui.js). */
+.menu-actions {
+  position: fixed;
+  inset: auto;
+  min-width: 210px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+}
+.menu-actions button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--t);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.menu-actions button:hover,
+.menu-actions button:focus-visible {
+  background: var(--accent-soft);
+  outline: 0;
+}
+.menu-actions .danger {
+  color: var(--err);
+}
+.menu-actions .danger:hover,
+.menu-actions .danger:focus-visible {
+  background: var(--err-bg);
 }
 
 /* ===================== Sections ===================== */
@@ -634,8 +701,8 @@ li.aide,
 }
 .note {
   margin: 0;
-  max-width: 100ch;
-  padding: 12px 16px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   background: var(--warn-bg);
   color: var(--ink);
@@ -644,7 +711,8 @@ li.aide,
 .vide,
 .vide-cab {
   margin: 0;
-  padding: 18px 0;
+  max-width: 80ch;
+  padding: 20px 0;
   border-top: 1px solid var(--border);
   color: var(--muted);
 }
@@ -829,6 +897,9 @@ details.sous-form[open] > summary {
   margin-top: 14px;
   color: var(--ink-soft);
 }
+.page-head .ligne-case {
+  margin: 0 8px 0 0;
+}
 
 /* ===================== Tables ===================== */
 table {
@@ -868,29 +939,39 @@ tbody tr:hover > td {
 tbody tr.selectionne > td {
   background: var(--accent-tint);
 }
-tbody tr.verrouille > td {
-  background: var(--err-bg);
-}
 .num {
   text-align: right;
   padding-right: 24px;
 }
-th.triable {
+th.triable button {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
   cursor: pointer;
-  user-select: none;
 }
-th.triable:hover {
+th.triable button:hover,
+th[aria-sort] {
   color: var(--ink);
 }
-th.triable.tri-asc,
-th.triable.tri-desc {
-  color: var(--ink);
+th.triable button::after {
+  content: '';
+  width: 14px;
+  text-align: right;
 }
-th.triable.tri-asc::after {
-  content: ' ↑';
+th[aria-sort='ascending'] button::after {
+  content: '↑';
 }
-th.triable.tri-desc::after {
-  content: ' ↓';
+th[aria-sort='descending'] button::after {
+  content: '↓';
+}
+th.triable.num button::after {
+  width: 0;
+  overflow: visible;
+  text-indent: 4px;
 }
 .col-check {
   width: 30px;
@@ -942,8 +1023,68 @@ tr.acces-inactif td {
   content: '· ';
   color: var(--faint);
 }
-tr.verrouille .badge.err {
-  background: var(--bg);
+/* État d'un client : icône et mot. Seule l'anomalie est en couleur vive. */
+.statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.statut i {
+  font-size: 15px;
+}
+.statut.ok {
+  color: var(--ok);
+}
+.statut.ko {
+  color: var(--err);
+}
+.statut.neutre {
+  color: var(--muted);
+}
+.etat-client {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.etat-client .date {
+  white-space: nowrap;
+}
+.motif {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+/* La colonne d'état prend la largeur libre : c'est elle qui porte la raison d'un échec. */
+table.clients td:has(> .etat-client) {
+  width: 46%;
+  max-width: 0;
+}
+table.clients td {
+  white-space: nowrap;
+}
+.sur-tel {
+  display: none;
+}
+table.clients .nom,
+#table-docs .lien-ligne {
+  font-weight: 600;
+}
+.lien-ligne {
+  color: inherit;
+  text-decoration: none;
+}
+tr:hover .lien-ligne,
+.lien-ligne:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ===================== Barres d'outils, pagination ===================== */
@@ -978,46 +1119,105 @@ tr.verrouille .badge.err {
   font-size: var(--t-sm);
   color: var(--ink-soft);
 }
+.segments {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  scrollbar-width: none;
+}
+.segments button {
+  height: calc(var(--h) - 2px);
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segments button + button {
+  border-left: 1px solid var(--border);
+}
+.segments button:hover {
+  color: var(--ink);
+}
+.segments .compteur {
+  color: inherit;
+  font-weight: 400;
+}
+.segments button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.segments :focus-visible {
+  outline-offset: -2px;
+}
+/* Actions sur les lignes cochées : suit le bas de l'écran tant que la liste défile. */
+.barre-selection {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px auto 0;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+}
+.barre-selection span {
+  margin-right: 8px;
+  font-weight: 600;
+}
+.table-pied {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.table-pied .pagination {
+  margin: 0;
+}
+.table-pied .page-size {
+  margin-left: auto;
+}
 .pagination {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-top: 14px;
-  flex-wrap: wrap;
-}
-.pagination:empty {
-  display: none;
+  margin-top: 12px;
 }
 .pagination button {
-  min-width: 32px;
+  display: grid;
+  place-items: center;
+  width: var(--h-sm);
   height: var(--h-sm);
-  padding: 0 9px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: none;
-  color: var(--ink-soft);
-  font-size: var(--t);
-  font-weight: 600;
   cursor: pointer;
 }
 .pagination button:hover:not(:disabled) {
   background: var(--card-soft);
-  border-color: transparent;
-  color: var(--ink);
+  border-color: var(--ink-soft);
 }
 .pagination button:disabled {
+  border-color: var(--border);
   color: var(--faint);
   cursor: default;
 }
-.pagination button.actif {
-  background: var(--plein);
-  color: #fff;
-}
-.pagination .info,
-.pag-info {
+.pagination .info {
   margin: 0 8px;
   font-size: var(--t-sm);
-  color: var(--muted);
+  color: var(--ink-soft);
 }
 
 /* ===================== Paramètres ===================== */
@@ -1025,17 +1225,22 @@ tr[data-msg],
 tr[data-goto] {
   cursor: pointer;
 }
-.subtabs {
+/* Onglets dans une page (organismes, Paramètres). */
+.onglets {
   display: flex;
-  gap: 28px;
-  margin-top: -12px;
+  gap: 24px;
+  margin-top: -8px;
+  overflow-x: auto;
   border-bottom: 1px solid var(--border-strong);
+  scrollbar-width: none;
 }
-.subtab-btn {
-  margin-bottom: -1px;
-  padding: 10px 0;
+.tab-pane:has(> .onglets) {
+  gap: 16px;
+}
+.onglets [role='tab'] {
+  flex: none;
+  padding: 8px 0;
   border: 0;
-  border-bottom: 3px solid transparent;
   background: none;
   color: var(--ink-soft);
   font-size: var(--t);
@@ -1043,12 +1248,15 @@ tr[data-goto] {
   white-space: nowrap;
   cursor: pointer;
 }
-.subtab-btn:hover {
+.onglets [role='tab']:hover {
   color: var(--ink);
 }
-.subtab-btn.active {
+.onglets [role='tab'][aria-selected='true'] {
   color: var(--accent);
-  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.onglets :focus-visible {
+  outline-offset: -2px;
 }
 .subtab-pane > .panel + .panel {
   padding-top: 32px;
@@ -1420,16 +1628,23 @@ td input:not([type='checkbox']) {
   font-size: var(--t-lg);
   letter-spacing: 0.1em;
 }
-.phases-impots {
-  display: flex;
-  gap: 8px 16px;
-  margin-right: 8px;
-  flex-wrap: wrap;
+fieldset.phases-impots {
+  min-width: 240px;
+  padding: 10px 12px;
+}
+.phases-impots legend {
+  float: left;
+  width: 100%;
+  padding: 0 0 6px;
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
 }
 .phases-impots label {
+  clear: both;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  padding: 6px 0;
   cursor: pointer;
 }
 /* Bilan du tri automatique de la quarantaine (combien de documents par verdict). */
@@ -1449,30 +1664,6 @@ td input:not([type='checkbox']) {
 #tab-quarantaine .panel > .row-actions {
   margin-top: 14px;
 }
-/* Synchronisation d'une seule fiche (colonne SIRET des listes clients). */
-.btn-sync-un {
-  padding: 2px 4px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: var(--t);
-  line-height: 1;
-  vertical-align: middle;
-  cursor: pointer;
-}
-.btn-sync-un:hover {
-  color: var(--accent);
-}
-.btn-sync-un.tourne {
-  animation: sync-tourne 1s linear infinite;
-  pointer-events: none;
-}
-@keyframes sync-tourne {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* ---- Historique : une récupération par ligne (date, bilan, barre, compte) ---- */
 .hist-session {
   display: grid;
@@ -1539,21 +1730,64 @@ td input:not([type='checkbox']) {
 
 /* ===================== Fenêtre, messages éphémères ===================== */
 dialog {
-  width: min(640px, 92vw);
-  max-height: 84vh;
-  padding: 24px;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(84vh, 760px);
+  padding: 20px 24px 24px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--card);
   color: var(--ink);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.22);
 }
 dialog::backdrop {
-  background: rgba(20, 16, 20, 0.55);
+  background: rgb(20 16 20 / 0.5);
 }
-dialog h3 {
-  margin: 0 0 14px;
+.fenetre h2 {
+  margin: 0;
   font-size: var(--t-lg);
   font-weight: 700;
+  line-height: 1.35;
+}
+.fenetre-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 -8px 12px 0;
+}
+.fenetre-tete h2 {
+  padding-top: 5px;
+  overflow-wrap: anywhere;
+}
+/* Validation à droite, dans toutes les fenêtres. */
+.fenetre .form-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+.fenetre .form-actions .aide {
+  flex: 1;
+}
+.fenetre .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.fenetre-question {
+  width: min(440px, calc(100vw - 32px));
+}
+.fenetre-question p {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+}
+.fenetre-question input {
+  width: 100%;
+  margin-top: 14px;
+}
+.champ {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 #docs-liste {
   margin: 0 0 18px;
@@ -1681,14 +1915,26 @@ dialog h3 {
   :root {
     --marge: 24px;
   }
-  .subtabs {
-    gap: 20px;
-    overflow-x: auto;
-    scrollbar-width: none;
+  /* La raison d'un échec passe sous l'état ; les noms longs vont à la ligne. */
+  .etat-client {
+    flex-wrap: wrap;
   }
-  .subtab-btn {
+  /* width:0 + min-width:100% : la raison prend la largeur de la colonne sans l'élargir. */
+  .motif {
     flex: none;
-    margin-bottom: 0;
+    width: 0;
+    min-width: 100%;
+  }
+  .etat-client {
+    gap: 0 10px;
+  }
+  table.clients td:has(> .etat-client) {
+    width: 1%;
+    min-width: 186px;
+    max-width: none;
+  }
+  table.clients .nom {
+    white-space: normal;
   }
   #table-cles,
   #table-connecteurs,
@@ -1775,8 +2021,8 @@ dialog h3 {
     padding-left: 0;
     border-left: 0;
   }
-  .subtabs {
-    gap: 22px;
+  .onglets {
+    gap: 20px;
     margin-inline: calc(-1 * var(--marge));
     padding-inline: var(--marge);
   }
@@ -1816,9 +2062,6 @@ dialog h3 {
   .page-head .row-actions > .btn {
     flex: 1 1 auto;
     height: var(--h-doigt);
-  }
-  .phases-impots {
-    width: 100%;
   }
   .chiffres dd {
     font-size: 28px;
@@ -1870,9 +2113,11 @@ dialog h3 {
   /* En-tête réduit à ses commandes : « Tout sélectionner » et les tris. */
   table.cartes thead tr {
     display: flex;
-    flex-wrap: wrap;
     gap: 4px 16px;
     padding-bottom: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
   }
   table.cartes thead th {
     display: none;
@@ -1887,11 +2132,8 @@ dialog h3 {
     padding: 0;
     box-shadow: none;
   }
-  table.cartes thead th:has(input[type='checkbox']) {
-    flex-basis: 100%;
-  }
   table.cartes thead th:has(input[type='checkbox'])::after {
-    content: 'Tout sélectionner';
+    content: 'Tout';
   }
   table.cartes thead:not(:has(th.triable, input[type='checkbox'])) {
     display: none;
@@ -1906,11 +2148,6 @@ dialog h3 {
   }
   table.cartes tbody tr:has(> td.carte-check) {
     padding-left: 34px;
-  }
-  table.cartes tbody tr.verrouille {
-    margin-inline: calc(-1 * var(--marge));
-    padding-inline: var(--marge);
-    background: var(--err-bg);
   }
   table.cartes tbody td {
     display: block;
@@ -1959,13 +2196,61 @@ dialog h3 {
     left: 0;
     top: 16px;
   }
+  /* Listes longues : le nom, une ligne de repères, puis l'état et les actions. */
+  .sur-tel {
+    display: inline;
+  }
+  table.compacte tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 12px 0;
+  }
+  table.compacte tbody td {
+    color: var(--ink-soft);
+    font-size: var(--t);
+  }
+  table.compacte td[data-label]:not([data-label=''])::before {
+    content: none;
+  }
+  table.compacte td.carte-titre {
+    flex: 1 0 100%;
+    color: var(--ink);
+    font-size: var(--t-lg);
+  }
+  /* Retour à la ligne avant l'état et les actions. */
+  table.compacte tbody tr::after {
+    content: '';
+    flex: 1 0 100%;
+    order: 50;
+  }
+  table.compacte td.carte-large {
+    flex: 1 1 0;
+    order: 60;
+    min-width: 0;
+  }
+  table.compacte td.carte-check {
+    top: 14px;
+  }
+  table.compacte td.carte-actions {
+    flex: none;
+    margin-left: auto;
+  }
+  .tab-pane:has(> .onglets) > .page-head p {
+    display: none;
+  }
+  #dash-sources td.carte-large {
+    flex-basis: 100%;
+  }
+  #dash-sources tbody td:last-child {
+    order: 40;
+    margin-left: auto;
+  }
   /* Au doigt, les actions redeviennent de vrais boutons. */
   table.cartes td .row-actions {
     gap: 6px;
     margin-left: 0;
-  }
-  table.cartes tr:has(> td.carte-check) .row-actions {
-    margin-left: -34px; /* quatre boutons tiennent sur une ligne */
   }
   table.cartes td .btn.small {
     height: var(--h-doigt);
@@ -1976,8 +2261,7 @@ dialog h3 {
     border-color: var(--accent);
   }
   /* Petits liens des fiches (nombre de documents, synchronisation) : zone de doigt élargie. */
-  table.cartes td > a:not(.btn),
-  table.cartes .btn-sync-un {
+  table.cartes td > .lien {
     display: inline-flex;
     align-items: center;
     min-width: 32px;
@@ -2000,7 +2284,21 @@ dialog h3 {
     flex: none;
   }
 
-  /* --- Barres d'outils : deux listes par ligne. --- */
+  /* --- Barres d'outils : deux listes par ligne ; les états sur deux rangs s'il le faut. --- */
+  .segments {
+    flex-wrap: wrap;
+    gap: 1px;
+    width: 100%;
+    background: var(--border);
+  }
+  .segments button,
+  .segments button + button {
+    flex: 1 1 auto;
+    height: 38px;
+    padding: 0 7px;
+    border: 0;
+    background: var(--card);
+  }
   .toolbar input[type='search'] {
     flex-basis: 100%;
     max-width: none;

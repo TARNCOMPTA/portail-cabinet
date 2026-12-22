@@ -17,8 +17,10 @@ function toast(msg, type = '') {
   const el = document.createElement('div');
   el.className = 'toast-item ' + type;
   el.textContent = msg;
-  $('#toast').appendChild(el);
-  setTimeout(() => el.remove(), 5500);
+  const pile = $('#toast');
+  pile.append(el);
+  while (pile.children.length > 3) pile.firstChild.remove(); // jamais une colonne de messages
+  setTimeout(() => el.remove(), type === 'err' ? 9000 : 4500); // une erreur se lit plus lentement
 }
 
 // ---- Apparence : mode clair / sombre / automatique + jeu de couleurs ----
@@ -161,7 +163,7 @@ formCab.addEventListener('submit', async (e) => {
   try {
     if (id) {
       await api(`/api/cabinets/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-      toast('Cabinet mis à jour.', 'ok');
+      toast('Compte mis à jour.', 'ok');
     } else {
       await api('/api/cabinets', { method: 'POST', body: JSON.stringify(payload) });
       toast('Compte ajouté.', 'ok');
@@ -177,7 +179,7 @@ formCab.addEventListener('submit', async (e) => {
 function resetCab() {
   formCab.reset();
   formCab.id.value = '';
-  $('#cab-submit').textContent = 'Ajouter le cabinet';
+  $('#cab-submit').textContent = 'Ajouter le compte';
   $('#cab-cancel').hidden = true;
 }
 $('#cab-cancel').addEventListener('click', resetCab);
@@ -194,9 +196,9 @@ $('#table-cabinets').addEventListener('click', async (e) => {
     if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir la captcha.', 'ok');
     try {
       const r = await api(`/api/cabinets/${id}/sync`, { method: 'POST' });
-      let msg = `${r.total} client(s) : ${r.crees} ajouté(s), ${r.maj} mis à jour`;
-      if (r.liste_noire) msg += `, ${r.liste_noire} en liste noire (ignorés)`;
-      if (r.erreurs?.length) msg += `, ${r.erreurs.length} erreur(s)`;
+      let msg = `${pluriel(r.total, 'client')} : ${pluriel(r.crees, 'ajouté')}, ${r.maj} mis à jour`;
+      if (r.liste_noire) msg += `, ${r.liste_noire} en liste noire`;
+      if (r.erreurs?.length) msg += `, ${pluriel(r.erreurs.length, 'erreur')}`;
       toast(msg, 'ok');
       rafraichir();
     } catch (err) {
@@ -216,39 +218,19 @@ $('#table-cabinets').addEventListener('click', async (e) => {
     $('#cab-cancel').hidden = false;
     formCab.scrollIntoView({ behavior: 'smooth' });
   } else if (act === 'del') {
-    if (confirm(`Supprimer le cabinet « ${cab.libelle || cab.login} » ?\nSes clients ne seront plus rattachés (à réaffecter ou supprimer).`)) {
+    if (
+      await confirmer(
+        `Supprimer le compte ${cab.libelle || cab.login} ?\nSes clients restent dans le portail, mais ne seront plus rattachés à un compte.`,
+        'Supprimer',
+        { danger: true },
+      )
+    ) {
       await api(`/api/cabinets/${id}`, { method: 'DELETE' });
-      toast('Cabinet supprimé.');
+      toast('Compte supprimé.', 'ok');
       rafraichir();
     }
   }
 });
-
-// ---- Pagination (utilitaire reutilisable) ---------------------------------
-function renderPagination(el, page, totalPages, onGo, total) {
-  el.innerHTML = '';
-  if (totalPages <= 1) {
-    el.style.display = 'none';
-    return;
-  }
-  el.style.display = 'flex';
-  const mk = (label, p, opts = {}) => {
-    const b = document.createElement('button');
-    b.textContent = label;
-    if (opts.actif) b.className = 'actif';
-    b.disabled = !!opts.disabled;
-    if (!opts.disabled && p) b.onclick = () => onGo(p);
-    return b;
-  };
-  el.appendChild(mk('«', 1, { disabled: page === 1 }));
-  el.appendChild(mk('‹', page - 1, { disabled: page === 1 }));
-  const info = document.createElement('span');
-  info.className = 'info';
-  info.textContent = `Page ${page} / ${totalPages} · ${total} élément(s)`;
-  el.appendChild(info);
-  el.appendChild(mk('›', page + 1, { disabled: page === totalPages }));
-  el.appendChild(mk('»', totalPages, { disabled: page === totalPages }));
-}
 
 // ---- Clients --------------------------------------------------------------
 let clientsAll = [];
@@ -260,35 +242,25 @@ const selection = new Set();
 // Par DOCUMENT uniquement : un même dossier peut mêler CFE et TF avec des modes
 // différents, un badge au niveau client serait trompeur.
 function badgePaiementCfe(p) {
-  if (p === 'echeance') return '<span class="badge ok" title="L\'avis indique un prélèvement à l\'échéance">Prélevé échéance</span>';
-  if (p === 'mensualise') return '<span class="badge ok" title="L\'avis indique une mensualisation">Mensualisé</span>';
+  if (p === 'echeance') return '<span class="badge" title="L\'avis indique un prélèvement à l\'échéance">Prélevé à l\'échéance</span>';
+  if (p === 'mensualise') return '<span class="badge" title="L\'avis indique une mensualisation">Mensualisé</span>';
   if (p === 'aucun') return '<span class="badge err" title="L\'avis indique : pas d\'adhésion à un prélèvement automatique">Pas de prélèvement</span>';
   return '';
-}
-
-// État de la dernière récupération d'un client — helper GLOBAL, utilisé par les
-// filtres « état » des listes clients de toutes les sources (source-ui.js, urssaf.js).
-function filtreEtatClient(c, etat) {
-  if (!etat) return true;
-  if (etat === 'succes') return c.dernier_statut === 'succes';
-  if (etat === 'echec') return c.dernier_statut === 'echec';
-  if (etat === 'bloque') return c.dernier_statut === 'echec_mdp' || !!c.verrouille;
-  if (etat === 'jamais') return !c.dernier_statut;
-  return true;
 }
 
 // Renvoie la liste filtree + triee (sans pagination).
 function clientsFiltres() {
   const q = ($('#clients-recherche').value || '').toLowerCase().trim();
   const cabFiltre = $('#clients-filtre-cabinet').value;
-  const etat = $('#clients-filtre-etat')?.value || '';
+  const cfe = $('#clients-filtre-cfe').value; // mode détecté sur le dernier avis CFE du client
+  const etat = $('#clients-filtre-etat').value;
   let liste = clientsAll.slice();
   if (cabFiltre) liste = liste.filter((c) => String(c.cabinet_id) === cabFiltre);
-  // Filtres « paiement CFE » (mode détecté sur le dernier avis CFE du client).
-  if (etat.startsWith('cfe-')) liste = liste.filter((c) => c.paiement_cfe === etat.slice(4));
-  else if (etat) liste = liste.filter((c) => filtreEtatClient(c, etat));
+  if (cfe) liste = liste.filter((c) => c.paiement_cfe === cfe);
   // Sans accents : « exemplai » trouve « SAS EXEMPLAÏ ».
   if (q) liste = liste.filter((c) => norm(`${c.nom} ${c.siret} ${c.cabinet_libelle || ''}`).includes(norm(q)));
+  majSegments($('#clients-filtre-etat'), liste);
+  if (etat) liste = liste.filter((c) => etatClient(c) === etat);
   const { col, dir } = clientsTri;
   const val = (c) =>
     ({
@@ -315,37 +287,43 @@ function renderClients() {
   const debut = (clientsPage - 1) * taille;
   const slice = liste.slice(debut, debut + taille);
 
-  $('#clients-compte').textContent = liste.length === clientsAll.length ? `${clientsAll.length}` : `${liste.length} / ${clientsAll.length}`;
-  const navi = document.getElementById('nav-impots-count');
-  if (navi) navi.textContent = clientsAll.length || '';
-  $('#table-clients').hidden = clientsAll.length === 0;
-  $('.vide').hidden = clientsAll.length !== 0;
-
-  const tbody = $('#table-clients tbody');
-  tbody.innerHTML = '';
-  for (const c of slice) {
-    const tr = document.createElement('tr');
-    if (selection.has(c.id)) tr.className = 'selectionne';
-    const cab = c.cabinet_libelle ? `<span class="badge cab">${esc(c.cabinet_libelle)}</span>` : '<span class="badge err">aucun</span>';
-    tr.innerHTML = `
-      <td class="col-check"><input type="checkbox" class="row-check" data-id="${c.id}" ${selection.has(c.id) ? 'checked' : ''} /></td>
-      <td>${esc(c.nom)}</td>
-      <td><span class="siret">${esc(c.siret)}</span></td>
-      <td>${cab}</td>
-      <td class="num">${c.nb_docs}</td>
-      <td>${fmtDate(c.dernier_run)}</td>
+  $('#clients-compte').textContent = clientsAll.length || '';
+  $('#nav-impots-count').textContent = clientsAll.length || '';
+  majVide($('#clients-vide'), {
+    total: clientsAll.length,
+    affiches: liste.length,
+    rien: "Aucun client Impôts pour l'instant. Ajoute un compte espace pro dans Paramètres puis « Synchroniser », ou ajoute un client par son SIREN.",
+    table: $('#table-clients'),
+  });
+  rendreSiChange(
+    $('#table-clients tbody'),
+    slice
+      .map(
+        (c) => `<tr${selection.has(c.id) ? ' class="selectionne"' : ''}>
+      <td class="col-check"><input type="checkbox" class="row-check" data-id="${c.id}" aria-label="Sélectionner ${esc(c.nom)}" ${selection.has(c.id) ? 'checked' : ''} /></td>
+      <td class="nom">${esc(c.nom)}</td>
+      <td class="siret">${esc(c.siret)}</td>
+      <td>${c.cabinet_libelle ? esc(c.cabinet_libelle) : '<span class="badge err">Aucun compte</span>'}</td>
+      <td class="num">${lienDocs(c, `data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}"`)}</td>
+      <td>${celluleEtat(c)}</td>
       <td><div class="row-actions">
-        <button class="btn small primary" data-act="scrape" data-id="${c.id}">Récupérer</button>
-        <button class="btn small" data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}">Documents</button>
-        <button class="btn small" data-act="edit" data-id="${c.id}">Modifier</button>
-        <button class="btn small danger" data-act="del" data-id="${c.id}">Supprimer</button>
-      </div></td>`;
-    tbody.appendChild(tr);
-  }
+        <button type="button" class="btn small primary" data-act="scrape" data-id="${c.id}">Récupérer</button>
+        ${menuLigne(
+          `imp-${c.id}`,
+          c.nom,
+          `<button type="button" data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}">Voir les documents</button>
+          <button type="button" data-act="edit" data-id="${c.id}">Modifier</button>
+          <button type="button" class="danger" data-act="del" data-id="${c.id}">Supprimer</button>`,
+        )}
+      </div></td>
+    </tr>`,
+      )
+      .join(''),
+  );
   // En-tetes : indicateur de tri
   document.querySelectorAll('#table-clients th.triable').forEach((th) => {
-    th.classList.toggle('tri-asc', th.dataset.sort === clientsTri.col && clientsTri.dir === 1);
-    th.classList.toggle('tri-desc', th.dataset.sort === clientsTri.col && clientsTri.dir === -1);
+    if (th.dataset.sort === clientsTri.col) th.setAttribute('aria-sort', clientsTri.dir === 1 ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
   });
   // Case "tout selectionner" : cochee si tous les filtres sont selectionnes
   const idsFiltres = liste.map((c) => c.id);
@@ -363,12 +341,16 @@ function renderClients() {
   );
 }
 
+// Barre du bas de liste : n'existe que lorsqu'une sélection est en cours.
 function majBoutonSelection() {
   const n = selection.size;
-  const b = $('#btn-scrape-selection');
-  b.textContent = `Récupérer la sélection (${n})`;
-  b.disabled = n === 0;
+  $('#clients-selection').hidden = !n;
+  $('#clients-selection-nb').textContent = pluriel(n, 'client sélectionné', 'clients sélectionnés');
 }
+$('#btn-selection-vider').addEventListener('click', () => {
+  selection.clear();
+  renderClients();
+});
 
 async function chargerClients() {
   clientsAll = await api('/api/clients');
@@ -379,27 +361,16 @@ async function chargerClients() {
   const sel = $('#clients-filtre-cabinet');
   const courant = sel.value;
   sel.innerHTML =
-    '<option value="">Tous les cabinets</option>' + cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
+    '<option value="">Tous les comptes</option>' + cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
   sel.value = courant;
   renderClients();
 }
 
-$('#clients-recherche').addEventListener('input', () => {
-  clientsPage = 1;
-  renderClients();
-});
-$('#clients-filtre-cabinet').addEventListener('change', () => {
-  clientsPage = 1;
-  renderClients();
-});
-$('#clients-filtre-etat')?.addEventListener('change', () => {
-  clientsPage = 1;
-  renderClients();
-});
-$('#clients-taille').addEventListener('change', () => {
-  clientsPage = 1;
-  renderClients();
-});
+for (const id of ['recherche', 'filtre-cabinet', 'filtre-cfe', 'filtre-etat', 'taille'])
+  $(`#clients-${id}`).addEventListener(id === 'recherche' ? 'input' : 'change', () => {
+    clientsPage = 1;
+    renderClients();
+  });
 
 // Tri par clic sur l'en-tete
 document.querySelectorAll('#table-clients th.triable').forEach((th) => {
@@ -439,31 +410,33 @@ $('#btn-export-csv').addEventListener('click', () => {
     const t = String(v ?? '');
     return '"' + (/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""') + '"';
   };
-  const lignes = [['Nom', 'SIRET / n° compte', 'Cabinet', 'Documents', 'Dernier run'].map(esc2).join(';')];
+  const lignes = [['Nom', 'SIREN', 'Compte', 'Documents', 'État', 'Dernière récupération'].map(esc2).join(';')];
   for (const c of liste) {
     lignes.push(
-      [c.nom, c.siret, c.cabinet_libelle || '', c.nb_docs, c.dernier_run ? new Date(c.dernier_run + 'Z').toLocaleString('fr-FR') : ''].map(esc2).join(';'),
+      [c.nom, c.siret, c.cabinet_libelle || '', c.nb_docs, ETATS[etatClient(c)].nom, c.dernier_run ? new Date(c.dernier_run + 'Z').toLocaleString('fr-FR') : '']
+        .map(esc2)
+        .join(';'),
     );
   }
   const blob = new Blob(['﻿' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `clients_urssaf_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `clients_impots_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
-  toast(`${liste.length} client(s) exporté(s).`, 'ok');
+  toast(`${pluriel(liste.length, 'client exporté', 'clients exportés')}.`, 'ok');
 });
 
 // Recuperer la selection
 $('#btn-scrape-selection').addEventListener('click', async () => {
   const ids = [...selection];
   if (!ids.length) return;
-  if (!confirm(`Récupérer les appels de cotisations pour ${ids.length} client(s) sélectionné(s) ?`)) return;
+  const phases = phasesImpotsCochees();
+  if (!phases) return;
+  if (!(await confirmer(`Récupérer les documents de ${pluriel(ids.length, 'client')} ?\n${resumePhases()}.`, 'Récupérer'))) return;
   try {
-    const phases = phasesImpotsCochees();
-    if (!phases) return;
     const r = await api('/api/scrape-selection', { method: 'POST', body: JSON.stringify({ ids, ...phases }) });
-    toast(`Récupération lancée pour ${r.total} client(s).`, 'ok');
+    toast(`Récupération lancée pour ${pluriel(r.total, 'client')}.`, 'ok');
     majEtatGlobal(true);
   } catch (err) {
     toast(err.message, 'err');
@@ -476,13 +449,13 @@ $('#table-clients').addEventListener('click', async (e) => {
   const id = Number(btn.dataset.id);
   const act = btn.dataset.act;
   if (act === 'scrape') {
+    const phases = phasesImpotsCochees();
+    if (!phases) return;
     btn.disabled = true;
-    btn.textContent = '…';
+    btn.textContent = 'Lancement…';
     try {
-      const phases = phasesImpotsCochees();
-      if (!phases) throw new Error('Coche au moins une phase (CFE, taxe foncière ou messagerie).');
       await api(`/api/clients/${id}/scrape`, { method: 'POST', body: JSON.stringify(phases) });
-      toast("Récupération lancée. Suis l'avancement dans l'historique.", 'ok');
+      toast("Récupération lancée. L'avancement s'affiche sur le tableau de bord.", 'ok');
     } catch (err) {
       toast(err.message, 'err');
     } finally {
@@ -497,9 +470,16 @@ $('#table-clients').addEventListener('click', async (e) => {
   } else if (act === 'edit') {
     remplir(id);
   } else if (act === 'del') {
-    if (confirm('Supprimer ce client ?\nIl passe en liste noire : la synchronisation ne le recréera pas (réintégrable en bas de page).')) {
+    const nom = clientsAll.find((c) => c.id === id)?.nom || 'ce client';
+    if (
+      await confirmer(
+        `Supprimer ${nom} des Impôts ?\nLe client passe en liste noire : la synchronisation ne le recréera pas. Tu peux l'en ressortir à tout moment.`,
+        'Supprimer',
+        { danger: true },
+      )
+    ) {
       await api(`/api/clients/${id}`, { method: 'DELETE' });
-      toast('Client supprimé et ajouté à la liste noire.');
+      toast('Client supprimé et placé en liste noire.', 'ok');
       chargerClients();
       chargerListeNoire('/api', 'imp');
     }
@@ -508,25 +488,23 @@ $('#table-clients').addEventListener('click', async (e) => {
 
 // ---- Formulaire client ----
 const form = $('#form-client');
-async function remplir(id) {
-  const c = (await api('/api/clients')).find((x) => x.id === id);
+function remplir(id) {
+  const c = clientsAll.find((x) => x.id === id);
   if (!c) return;
   form.id.value = c.id;
   form.nom.value = c.nom;
   form.siret.value = c.siret;
   remplirSelectCabinets();
   if (c.cabinet_id) form.cabinet_id.value = c.cabinet_id;
-  $('#btn-submit').textContent = 'Mettre à jour';
-  $('#btn-cancel').hidden = false;
-  form.scrollIntoView({ behavior: 'smooth' });
+  $('#imp-form-titre').textContent = `Modifier ${c.nom}`;
+  $('#imp-ajout').showModal();
 }
 function reset() {
   form.reset();
   form.id.value = '';
-  $('#btn-submit').textContent = 'Enregistrer';
-  $('#btn-cancel').hidden = true;
+  $('#imp-form-titre').textContent = 'Ajouter un client Impôts';
 }
-$('#btn-cancel').addEventListener('click', reset);
+$('#imp-ajout').addEventListener('close', reset);
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -535,8 +513,8 @@ form.addEventListener('submit', async (e) => {
     siret: form.siret.value.replace(/\s+/g, ''),
     cabinet_id: form.cabinet_id.value ? Number(form.cabinet_id.value) : null,
   };
-  if (!/^\d{9,14}$/.test(payload.siret)) return toast('SIREN invalide (9 chiffres — ou un SIRET, on garde le SIREN).', 'err');
-  if (!payload.cabinet_id) return toast('Choisis un compte de rattachement (ajoute-en un si nécessaire).', 'err');
+  if (!/^\d{9,14}$/.test(payload.siret)) return toast('SIREN invalide : 9 chiffres attendus (un SIRET convient aussi).', 'err');
+  if (!payload.cabinet_id) return toast('Choisis un compte de rattachement.', 'err');
   const id = form.id.value;
   try {
     if (id) {
@@ -546,7 +524,7 @@ form.addEventListener('submit', async (e) => {
       await api('/api/clients', { method: 'POST', body: JSON.stringify(payload) });
       toast('Client ajouté.', 'ok');
     }
-    reset();
+    $('#imp-ajout').close();
     chargerClients();
   } catch (err) {
     toast(err.message, 'err');
@@ -558,19 +536,35 @@ form.addEventListener('submit', async (e) => {
 function phasesImpotsCochees() {
   const p = { cfe: !!$('#chk-cfe')?.checked, tf: !!$('#chk-tf')?.checked, messagerie: !!$('#chk-messagerie')?.checked, tva: !!$('#chk-tva')?.checked };
   if (!p.cfe && !p.tf && !p.messagerie && !p.tva) {
-    toast('Coche au moins une phase (CFE, taxe foncière, messagerie ou TVA).', 'err');
+    toast('Choisis au moins un type de document à récupérer.', 'err');
     return null;
   }
   return p;
 }
+// Ce que la récupération va chercher, écrit sur le bouton du menu et dans les confirmations.
+function resumePhases() {
+  const noms = { cfe: 'CFE', tf: 'taxe foncière', messagerie: 'messagerie', tva: 'TVA' };
+  const choisies = Object.keys(noms).filter((k) => $(`#chk-${k}`).checked);
+  const t = choisies.map((k) => noms[k]).join(', ');
+  return t ? t[0].toUpperCase() + t.slice(1) : 'Rien à récupérer';
+}
+const majPhases = () => ($('#phases-resume').textContent = resumePhases());
+$('#menu-phases').addEventListener('change', majPhases);
+majPhases();
 $('#btn-scrape-all').addEventListener('click', async () => {
   const phases = phasesImpotsCochees();
   if (!phases) return;
-  if (!confirm('Lancer la récupération pour TOUS les clients ?\n(Une connexion par cabinet, puis enchaînement de ses clients.)')) return;
+  if (
+    !(await confirmer(
+      `Récupérer les documents Impôts de tous les clients ?\n${resumePhases()}, pour ${pluriel(clientsAll.length, 'client')}. Une captcha sera à saisir pour chaque compte du cabinet.`,
+      'Tout récupérer',
+    ))
+  )
+    return;
   try {
     const r = await api('/api/scrape-all', { method: 'POST', body: JSON.stringify(phases) });
-    let msg = `Récupération lancée : ${r.total} client(s) sur ${r.cabinets} cabinet(s).`;
-    if (r.ignores) msg += ` Reprise : ${r.ignores} déjà récupéré(s), ignoré(s).`;
+    let msg = `Récupération lancée : ${pluriel(r.total, 'client')} sur ${pluriel(r.cabinets, 'compte')}.`;
+    if (r.ignores) msg += ` ${r.ignores} déjà à jour, ${r.ignores > 1 ? 'ignorés' : 'ignoré'}.`;
     toast(msg, 'ok');
     majEtatGlobal(true);
   } catch (err) {
@@ -581,14 +575,13 @@ $('#btn-stop-all').addEventListener('click', async () => {
   try {
     // Arrêt de la source IMPÔTS seulement : les autres organismes continuent.
     await api('/api/scrape-all/stop', { method: 'POST', body: JSON.stringify({ source: 'impots' }) });
-    toast('Arrêt demandé — fin après le client en cours.', 'ok');
+    toast("Arrêt demandé. Le client en cours est terminé d'abord.", 'ok');
   } catch (err) {
     toast(err.message, 'err');
   }
 });
 function majEtatGlobal(enCours) {
   $('#btn-scrape-all').disabled = enCours;
-  $('#btn-scrape-all').textContent = enCours ? 'Récupération en cours…' : 'Tout récupérer';
   $('#btn-stop-all').hidden = !enCours;
 }
 // ---- Sondes periodiques -----------------------------------------------------
@@ -652,7 +645,7 @@ sonde(suivreEtat, 4000);
 const dialogDocs = $('#dialog-docs');
 async function ouvrirDocs(id, nom) {
   const docs = await api(`/api/clients/${id}/documents`);
-  $('#docs-titre').textContent = `Documents — ${nom}`;
+  $('#docs-titre').textContent = `Documents Impôts de ${nom}`;
   const ul = $('#docs-liste');
   ul.innerHTML = docs.length ? '' : '<li class="vide">Aucun document récupéré.</li>';
   for (const d of docs) {
@@ -664,13 +657,12 @@ async function ouvrirDocs(id, nom) {
   }
   dialogDocs.showModal();
 }
-$('#docs-fermer').addEventListener('click', () => dialogDocs.close());
 
 // ---- Habilitations (tableau par compte espace pro) ----
 // Reutilise la modale #dialog-docs : liste des tableaux deja telecharges + bouton pour
 // en recuperer un nouveau (ouvre une session captcha cote serveur).
 async function ouvrirHabilitations(id, nom) {
-  $('#docs-titre').textContent = `Habilitations — ${nom || ''}`;
+  $('#docs-titre').textContent = `Habilitations de ${nom || 'ce compte'}`;
   const ul = $('#docs-liste');
   ul.innerHTML = '<li class="vide">Chargement…</li>';
   dialogDocs.showModal();
@@ -683,7 +675,7 @@ async function ouvrirHabilitations(id, nom) {
       for (const f of files) {
         const li = document.createElement('li');
         li.innerHTML = `<span><span class="lib">${esc(f.nom)}</span><br/>
-          <span class="date">${new Date(f.modifie).toLocaleString('fr-FR')}</span></span>
+          <span class="date">${fmtDate(f.modifie)}</span></span>
           <a class="btn small" href="/api/cabinets/${id}/habilitations/file?name=${encodeURIComponent(f.nom)}" target="_blank" rel="noopener">Ouvrir</a>`;
         ul.appendChild(li);
       }
@@ -701,7 +693,7 @@ $('#docs-liste').addEventListener('click', async (e) => {
   if (remoteBrowser) toast('Fenêtre impôts ouverte côté serveur : clique sur « Captcha » (en haut) pour saisir la captcha.', 'ok');
   try {
     await api(`/api/cabinets/${id}/habilitations`, { method: 'POST' });
-    toast('Récupération lancée — saisis la captcha, le tableau se téléchargera ensuite.', 'ok');
+    toast('Récupération lancée. Saisis la captcha : le tableau se téléchargera ensuite.', 'ok');
     majEtatGlobal(true);
     dialogDocs.close();
   } catch (err) {
@@ -724,7 +716,7 @@ async function chargerListeNoire(apiBase, prefix) {
       <tr>
         <td>${esc(l.nom || '—')}</td>
         <td class="siret">${esc(l.siret)}</td>
-        <td>${l.ajoute_le ? new Date(l.ajoute_le + 'Z').toLocaleDateString('fr-FR') : '—'}</td>
+        <td>${fmtJour(l.ajoute_le)}</td>
         <td><button type="button" class="btn small" data-ln-reintegrer="${l.id}" data-ln-base="${apiBase}" data-ln-prefix="${prefix}">Réintégrer</button></td>
       </tr>`,
       )
@@ -744,7 +736,7 @@ document.addEventListener('click', async (e) => {
   btn.disabled = true;
   try {
     const r = await api(`${btn.dataset.lnBase}/liste-noire/${btn.dataset.lnReintegrer}/reintegrer`, { method: 'POST' });
-    toast(`${r.nom || 'Client'} réintégré${r.sans_cabinet ? ' — pense à le rattacher à un compte' : ''}.`, 'ok');
+    toast(`${r.nom || 'Client'} réintégré${r.sans_cabinet ? '. Pense à le rattacher à un compte' : ''}.`, 'ok');
     chargerListeNoire(btn.dataset.lnBase, btn.dataset.lnPrefix);
     if (btn.dataset.lnPrefix === 'imp') chargerClients();
     else window.dispatchEvent(new Event('urssaf-rafraichir'));
@@ -778,10 +770,10 @@ function renderHistorique(el, runs) {
     s.maxMs = Math.max(s.maxMs, t);
   }
   if (!sessions.length) {
-    el.innerHTML = '<p class="vide" >Aucune récupération pour l\'instant.</p>';
+    el.innerHTML = '<p class="vide">Aucune récupération pour l\'instant.</p>';
     return;
   }
-  const libStatut = (r) => ({ echec: 'Échec', echec_mdp: 'Mot de passe refusé' })[r.statut] || r.statut;
+  const libStatut = (r) => ({ echec: 'Échec sans explication du site', echec_mdp: 'Mot de passe refusé' })[r.statut] || r.statut;
   const html = sessions
     .slice(0, limite)
     .map((se) => {
@@ -790,25 +782,25 @@ function renderHistorique(el, runs) {
       const docs = se.runs.reduce((n, r) => n + (r.nb_docs || 0), 0);
       const pct = Math.round((ok.length / se.runs.length) * 100);
       const dureeMin = Math.round((se.maxMs - se.minMs) / 60000);
-      const duree = dureeMin >= 60 ? ` · ${Math.floor(dureeMin / 60)} h ${String(dureeMin % 60).padStart(2, '0')}` : dureeMin > 0 ? ` · ${dureeMin} min` : '';
+      const duree = dureeMin >= 60 ? `, ${Math.floor(dureeMin / 60)} h ${String(dureeMin % 60).padStart(2, '0')}` : dureeMin > 0 ? `, ${dureeMin} min` : '';
       return `
     <div class="hist-session">
       <div class="hist-tete">
         <strong>${new Date(se.minMs).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</strong>
-        <span>${se.runs.length} client(s) · ${docs} nouveau(x) document(s)${duree}</span>
+        <span>${pluriel(se.runs.length, 'client')}, ${pluriel(docs, 'nouveau document', 'nouveaux documents')}${duree}</span>
       </div>
       <div class="hist-resume">
         <div class="progress-barre"><div class="progress-fill" style="width:${pct}%"></div></div>
         <span class="progress-compteur">${ok.length} / ${se.runs.length}</span>
       </div>
       <div class="hist-bilan">
-        <span class="badge ok">${ok.length} succès</span>
-        ${ko.length ? `<span class="badge err">${ko.length} échec(s)</span>` : ''}
+        ${ok.length ? `<span class="statut ok"><i class="ph ph-check" aria-hidden="true"></i>${ok.length} à jour</span>` : ''}
+        ${ko.length ? `<span class="statut ko"><i class="ph ph-warning" aria-hidden="true"></i>${ko.length} en échec</span>` : ''}
       </div>
       ${
         ko.length
           ? `<details class="hist-echecs"><summary>Détail des échecs</summary><ul>${ko
-              .map((r) => `<li><strong>${esc(r.client_nom || '—')}</strong> <span class="badge err">${libStatut(r)}</span> — ${esc(r.message || '')}</li>`)
+              .map((r) => `<li><strong>${esc(r.client_nom || '—')}</strong> ${esc(r.message || libStatut(r))}</li>`)
               .join('')}</ul></details>`
           : ''
       }
@@ -819,7 +811,7 @@ function renderHistorique(el, runs) {
   el.innerHTML =
     html +
     (reste > 0
-      ? `<div class="hist-plus"><button type="button" class="btn small" data-hist-plus>Afficher ${Math.min(reste, HIST_PAR_PAGE)} récupération(s) de plus</button></div>`
+      ? `<div class="hist-plus"><button type="button" class="btn small" data-hist-plus>Afficher les ${Math.min(reste, HIST_PAR_PAGE)} précédentes</button></div>`
       : '');
   el.querySelector('[data-hist-plus]')?.addEventListener('click', () => {
     el.dataset.limite = limite + HIST_PAR_PAGE;
@@ -865,7 +857,7 @@ async function suivreProgression() {
   const libelleSources = actives.map((s) => s.toUpperCase()).join(', ');
   if (p.actif) {
     $('#progress-titre').textContent =
-      actives.length > 1 ? `Récupérations en cours — ${libelleSources}` : `Récupération en cours…${libelleSources ? ` (${libelleSources})` : ''}`;
+      actives.length > 1 ? `Récupérations en cours : ${libelleSources}` : `Récupération en cours…${libelleSources ? ` (${libelleSources})` : ''}`;
     $('#progress-courant').textContent = p.courant ? `Client en cours : ${p.courant}` : '';
     $('#progress-masquer').hidden = true;
   } else {
@@ -896,10 +888,10 @@ async function suivreProgression() {
   }
   const ok = p.resultats.filter((r) => r.ok);
   const ko = p.resultats.filter((r) => !r.ok);
-  let bilan = `<span class="badge ok">${ok.length} succès</span> `;
+  let bilan = `<span class="statut ok"><i class="ph ph-check" aria-hidden="true"></i>${ok.length} à jour</span> `;
   if (ko.length) {
-    bilan += `<span class="badge err">${ko.length} échec(s)</span>`;
-    bilan += '<ul class="progress-echecs">' + ko.map((r) => `<li><strong>${esc(r.nom)}</strong> — ${esc(r.message)}</li>`).join('') + '</ul>';
+    bilan += `<span class="statut ko"><i class="ph ph-warning" aria-hidden="true"></i>${ko.length} en échec</span>`;
+    bilan += '<ul class="progress-echecs">' + ko.map((r) => `<li><strong>${esc(r.nom)}</strong> ${esc(r.message)}</li>`).join('') + '</ul>';
   }
   $('#progress-bilan').innerHTML = bilan;
   const logEl = $('#progress-log');
@@ -953,10 +945,10 @@ async function validerCaptcha() {
   try {
     const r = await api('/api/captcha', { method: 'POST', body: JSON.stringify({ code }) });
     if (r.connecte) {
-      $('#captcha-msg').textContent = 'Connecté — la récupération continue.';
-      toast('Captcha validée — connexion réussie.', 'ok');
+      $('#captcha-msg').textContent = 'Connecté. La récupération continue.';
+      toast('Captcha validée, connexion réussie.', 'ok');
     } else if (r.refuse) {
-      $('#captcha-msg').textContent = r.error || 'Code refusé — nouvelle image chargée.';
+      $('#captcha-msg').textContent = r.error || 'Code refusé. Une nouvelle image est affichée.';
       if (r.image) $('#captcha-img').src = r.image;
       $('#captcha-code').value = '';
       $('#captcha-code').focus();
@@ -1100,6 +1092,8 @@ const SOURCES = [
   },
 ];
 
+$('#docs-filtre-source').insertAdjacentHTML('beforeend', SOURCES.map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join(''));
+
 async function chargerDocuments() {
   try {
     const listesDocs = await Promise.all(SOURCES.map((s) => api(s.docs).catch(() => [])));
@@ -1120,7 +1114,9 @@ async function chargerDocuments() {
 function docsAffiches() {
   let liste = tousDocs;
   if (filtreAnnee) liste = liste.filter((d) => d._annee === filtreAnnee);
-  const fPaiement = $('#docs-filtre-paiement')?.value || '';
+  const src = $('#docs-filtre-source').value;
+  if (src) liste = liste.filter((d) => d._src === src);
+  const fPaiement = $('#docs-filtre-paiement').value;
   if (fPaiement) liste = liste.filter((d) => d.paiement === fPaiement);
   if (filtreDocs) {
     const q = norm(filtreDocs);
@@ -1136,49 +1132,48 @@ function afficherPageDocs() {
   const liste = docsAffiches();
   const tbody = $('#table-docs tbody');
   if (!tbody) return;
-  tbody.innerHTML = '';
-  $('#table-docs').hidden = liste.length === 0;
-  const vide = $('#vide-docs-all');
-  if (vide) {
-    vide.hidden = liste.length !== 0;
-    vide.textContent = filtreDocs ? 'Aucun document ne correspond à la recherche.' : "Aucun document récupéré pour l'instant.";
-  }
+  majVide($('#vide-docs-all'), {
+    total: tousDocs.length,
+    affiches: liste.length,
+    rien: "Aucun document récupéré pour l'instant.",
+    table: $('#table-docs'),
+  });
   const nbPages = Math.max(1, Math.ceil(liste.length / DOCS_PAR_PAGE));
   if (pageDocs > nbPages) pageDocs = nbPages;
   if (pageDocs < 1) pageDocs = 1;
   const debut = (pageDocs - 1) * DOCS_PAR_PAGE;
-  for (const d of liste.slice(debut, debut + DOCS_PAR_PAGE)) {
-    const cle = `${d._src}:${d.id}`;
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><input type="checkbox" data-doc-coche="${cle}" ${docsSelection.has(cle) ? 'checked' : ''} /></td>
-      <td>${esc(d._annee || '—')}</td>
-      <td>${esc(d._date || '—')}</td>
+  rendreSiChange(
+    tbody,
+    liste
+      .slice(debut, debut + DOCS_PAR_PAGE)
+      .map((d) => {
+        const cle = `${d._src}:${d.id}`;
+        return `<tr${docsSelection.has(cle) ? ' class="selectionne"' : ''}>
+      <td><input type="checkbox" data-doc-coche="${cle}" aria-label="Sélectionner ${esc(d._libelle)} de ${esc(d.client_nom || '')}" ${docsSelection.has(cle) ? 'checked' : ''} /></td>
+      <td><a class="lien-ligne" href="${d._href}" target="_blank" rel="noopener">${esc(d._libelle || '—')}</a> ${badgePaiementCfe(d.paiement)}</td>
       <td>${esc(d.client_nom || '—')}</td>
-      <td><span class="badge cab">${esc(d.source || '—')}</span></td>
-      <td>${esc(d._libelle || '—')} ${badgePaiementCfe(d.paiement)}</td>
-      <td><a class="btn small primary" href="${d._href}" target="_blank">Ouvrir</a></td>`;
-    tbody.appendChild(tr);
-  }
+      <td>${esc(d.source || '—')}</td>
+      <td><span class="date">${esc(d._date || '—')}</span></td>
+    </tr>`;
+      })
+      .join(''),
+  );
   majBoutonZip();
-  const pag = $('#pagination-docs');
-  if (pag) {
-    pag.hidden = liste.length <= DOCS_PAR_PAGE;
-    $('#pag-docs-info').textContent = `Page ${pageDocs} / ${nbPages} — ${liste.length} document(s)`;
-    $('#pag-docs-prev').disabled = pageDocs <= 1;
-    $('#pag-docs-next').disabled = pageDocs >= nbPages;
-  }
+  renderPagination(
+    $('#pagination-docs'),
+    pageDocs,
+    nbPages,
+    (p) => {
+      pageDocs = p;
+      afficherPageDocs();
+    },
+    liste.length,
+  );
 }
-function allerPageDocs(delta) {
-  pageDocs += delta;
-  afficherPageDocs();
-}
-$('#pag-docs-prev').addEventListener('click', () => allerPageDocs(-1));
-$('#pag-docs-next').addEventListener('click', () => allerPageDocs(1));
 // Recherche de la barre du haut : Entrée ouvre Documents, filtré sur le texte saisi.
 $('#global-search').addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || !e.target.value.trim()) return;
-  activerOnglet('documents');
+  aller('documents');
   const champ = $('#search-docs');
   champ.value = e.target.value.trim();
   champ.dispatchEvent(new Event('input'));
@@ -1195,10 +1190,16 @@ $('#docs-filtre-annee')?.addEventListener('change', (e) => {
   pageDocs = 1;
   afficherPageDocs();
 });
-$('#docs-filtre-paiement')?.addEventListener('change', () => {
-  pageDocs = 1;
-  afficherPageDocs();
-});
+for (const id of ['source', 'paiement'])
+  $(`#docs-filtre-${id}`).addEventListener('change', () => {
+    pageDocs = 1;
+    // Le mode de paiement n'est lu que sur les avis d'impôts : ailleurs, le filtre n'a pas de sens.
+    const src = $('#docs-filtre-source').value;
+    const sansPaiement = !!src && src !== 'impots';
+    if (sansPaiement) $('#docs-filtre-paiement').value = '';
+    $('#docs-filtre-paiement').hidden = sansPaiement;
+    afficherPageDocs();
+  });
 
 // ---- Téléchargement en masse (ZIP) -----------------------------------------
 // Cases à cocher (persistantes entre pages/filtres) ; le bouton prend la
@@ -1208,8 +1209,11 @@ function majBoutonZip() {
   const lib = $('#docs-zip-lib');
   if (!lib) return;
   const n = docsSelection.size;
-  lib.textContent = n ? `Télécharger la sélection (${n})` : `Télécharger tout (${docsAffiches().length})`;
-  $('#docs-zip').disabled = !n && !docsAffiches().length;
+  const tous = docsAffiches().length;
+  lib.textContent = `Télécharger les ${pluriel(tous, 'document')} en ZIP`;
+  $('#docs-zip').hidden = !!n || !tous;
+  $('#docs-selection').hidden = !n;
+  $('#docs-selection-nb').textContent = pluriel(n, 'document sélectionné', 'documents sélectionnés');
   const tout = $('#docs-cocher-tout');
   if (tout) {
     const affiches = docsAffiches();
@@ -1221,6 +1225,7 @@ $('#table-docs')?.addEventListener('change', (e) => {
   if (!cb) return;
   if (cb.checked) docsSelection.add(cb.dataset.docCoche);
   else docsSelection.delete(cb.dataset.docCoche);
+  cb.closest('tr').classList.toggle('selectionne', cb.checked);
   majBoutonZip();
 });
 $('#docs-cocher-tout')?.addEventListener('change', (e) => {
@@ -1230,6 +1235,11 @@ $('#docs-cocher-tout')?.addEventListener('change', (e) => {
   }
   afficherPageDocs();
 });
+$('#docs-selection-vider').addEventListener('click', () => {
+  docsSelection.clear();
+  afficherPageDocs();
+});
+$('#docs-selection-zip').addEventListener('click', () => $('#docs-zip').click());
 $('#docs-zip')?.addEventListener('click', async () => {
   const items = docsSelection.size
     ? [...docsSelection].map((c) => ({ source: c.split(':')[0], id: Number(c.split(':')[1]) }))
@@ -1237,7 +1247,7 @@ $('#docs-zip')?.addEventListener('click', async () => {
   if (!items.length) return toast('Aucun document à télécharger.', 'err');
   const btn = $('#docs-zip');
   btn.disabled = true;
-  toast(`Préparation du ZIP (${items.length} document(s))…`, 'ok');
+  toast(`Préparation du ZIP (${pluriel(items.length, 'document')})…`, 'ok');
   try {
     // 1) Le serveur valide la sélection et renvoie un lien ; 2) le navigateur suit ce lien et
     // enregistre l'archive (produite en flux) avec son gestionnaire de téléchargements. Avant,
@@ -1257,7 +1267,7 @@ $('#docs-zip')?.addEventListener('click', async () => {
     a.click();
     a.remove();
     toast(
-      `Téléchargement lancé : ${prep.nb} document(s)${prep.manquants ? ` (${prep.manquants} fichier(s) introuvable(s) sur le serveur, ignoré(s))` : ''}. Suivez-le dans la barre de téléchargements du navigateur.`,
+      `Téléchargement de ${pluriel(prep.nb, 'document')} lancé${prep.manquants ? ` (${pluriel(prep.manquants, 'fichier')} introuvable sur le serveur, laissé de côté)` : ''}. Suis-le dans les téléchargements du navigateur.`,
       'ok',
     );
   } catch (err) {
@@ -1408,8 +1418,10 @@ function pcAffiches() {
 function majBoutonFusion() {
   const b = $('#pc-fusionner');
   if (b) {
-    b.disabled = pcSelection.size < 2;
-    b.textContent = `Fusionner la sélection (${pcSelection.size})`;
+    const n = pcSelection.size;
+    b.disabled = n < 2;
+    $('#pc-selection').hidden = !n;
+    $('#pc-selection-nb').textContent = n < 2 ? 'Coche une deuxième fiche du même client' : pluriel(n, 'fiche sélectionnée', 'fiches sélectionnées');
   }
 }
 function rendreParClient() {
@@ -1424,7 +1436,7 @@ function rendreParClient() {
     .map(
       (c) => `
     <tr>
-      <td class="col-check"><input type="checkbox" class="pc-check" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></td>
+      <td class="col-check"><input type="checkbox" class="pc-check" aria-label="Sélectionner ${esc(c.nom)}" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></td>
       <td><strong>${esc(c.nom)}</strong>${c.fusionId ? ' <span class="badge ok">fusionné</span>' : ''}${c.refs.length > 1 ? `<div class="aide">${c.refs.map((r) => esc(r.nom)).join(' · ')}</div>` : ''}</td>
       <td>${[...c.sources].map((s) => `<span class="badge cab">${esc(s)}</span>`).join(' ')}</td>
       <td class="num">${c.nbDocs}</td>
@@ -1478,12 +1490,12 @@ async function voirDocsClient(key) {
   $('#pc-docs-vide').hidden = docs.length !== 0;
   $('#pc-docs-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
-$('#table-par-client')?.addEventListener('click', (e) => {
+$('#table-par-client')?.addEventListener('click', async (e) => {
   const doc = e.target.closest('button[data-pc]');
   if (doc) return voirDocsClient(doc.dataset.pc);
   const sep = e.target.closest('button[data-pc-sep]');
   if (sep) {
-    if (!confirm('Séparer ce client fusionné en fiches distinctes ?')) return;
+    if (!(await confirmer("Séparer à nouveau ces fiches ?\nChaque organisme retrouve sa propre fiche ; aucun document n'est perdu.", 'Séparer'))) return;
     api(`/api/fusions/${sep.dataset.pcSep}`, { method: 'DELETE' })
       .then(() => {
         toast('Fusion annulée.', 'ok');
@@ -1504,7 +1516,7 @@ $('#pc-fusionner')?.addEventListener('click', async () => {
   if (groupes.length < 2) return;
   const membres = groupes.flatMap((g) => g.refs.map((r) => ({ source: r.source, id: r.id })));
   const nomDefaut = groupes.map((g) => g.nom).sort((a, b) => b.length - a.length)[0];
-  const nom = prompt('Nom du client fusionné :', nomDefaut);
+  const nom = await demander('Nom du client fusionné', nomDefaut, 'Fusionner');
   if (nom === null) return;
   try {
     await api('/api/fusions', { method: 'POST', body: JSON.stringify({ nom: nom.trim() || nomDefaut, membres }) });
@@ -1521,14 +1533,27 @@ $('#pc-recherche')?.addEventListener('input', (e) => {
   rendreParClient();
 });
 
-// ---- Onglets --------------------------------------------------------------
-let ongletActif = 'dashboard';
+// ---- Navigation --------------------------------------------------------------
+// Chaque page a son adresse (#documents, #impots/historique, #parametres/planif) : le bouton
+// Précédent, les favoris et l'actualisation retombent au bon endroit.
+let ongletActif = '';
+let nomCabinet = 'Portail Cabinet';
+function titrer() {
+  const h1 = document.querySelector(`#tab-${ongletActif} h1`)?.textContent.trim();
+  document.title = h1 ? `${h1} | ${nomCabinet}` : nomCabinet;
+}
 function activerOnglet(nom) {
+  const change = nom !== ongletActif;
   ongletActif = nom;
-  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === nom));
+  for (const b of document.querySelectorAll('.nav-item')) {
+    if (b.dataset.tab === nom) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
   document.querySelectorAll('.tab-pane').forEach((p) => {
     p.hidden = p.id !== `tab-${nom}`;
   });
+  if (change) scrollTo(0, 0);
+  titrer();
   // Le panneau « Récupération en cours » n'est visible que sur le tableau de bord.
   if (nom === 'dashboard') suivreProgression();
   else $('#panel-progress').hidden = true;
@@ -1537,20 +1562,32 @@ function activerOnglet(nom) {
   if (nom === 'documents') chargerDocuments();
   if (nom === 'quarantaine') chargerQuarantaine();
 }
-document.querySelectorAll('.tab-btn').forEach((b) => b.addEventListener('click', () => activerOnglet(b.dataset.tab)));
-activerOnglet('dashboard');
-
-// Lignes « organisme » du tableau de bord -> navigation vers l'onglet correspondant.
-// « Ajouter un client » (en tête de page) -> formulaire, placé sous la liste.
+const vueDe = (tab) => tab.dataset.subtab || tab.id.split('-onglet-')[1];
+function suivreAdresse() {
+  const [page, vue] = location.hash.slice(1).split('/');
+  const pane = document.getElementById(`tab-${page}`);
+  const nom = pane ? page : 'dashboard';
+  if (nom !== ongletActif) activerOnglet(nom);
+  if (!pane) return;
+  const tabs = [...pane.querySelectorAll('[role=tab]:not([hidden])')];
+  const cible = tabs.find((b) => vueDe(b) === vue) || tabs[0];
+  if (cible && (cible.getAttribute('aria-selected') !== 'true' || !dejaOuverts.has(page))) cible.click();
+  dejaOuverts.add(page);
+}
+const dejaOuverts = new Set();
+const aller = (adresse) => {
+  if (location.hash.slice(1) === adresse) suivreAdresse();
+  else location.hash = adresse;
+};
+addEventListener('hashchange', suivreAdresse);
 document.addEventListener('click', (e) => {
+  const page = e.target.closest('.nav-item');
+  if (page) return aller(page.dataset.tab);
   const vers = e.target.closest('[data-goto]');
-  if (vers) activerOnglet(vers.dataset.goto);
-  const ajouter = e.target.closest('[data-ajouter]');
-  if (ajouter) {
-    const forme = ajouter.closest('.tab-pane').querySelector('.panel-ajout');
-    forme.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    forme.querySelector('input[name="nom"]').focus({ preventScroll: true });
-  }
+  if (vers) return aller(vers.dataset.goto);
+  // Changement d'onglet dans une page : l'adresse suit, sans remplir l'historique.
+  const tab = e.target.closest('.tab-pane [role=tab]');
+  if (tab) history.replaceState(null, '', `#${ongletActif}${tab.previousElementSibling ? `/${vueDe(tab)}` : ''}`);
 });
 
 // ---- Menu mobile (tiroir) ----
@@ -1564,10 +1601,6 @@ addEventListener('keydown', (e) => {
 
 // Sous-onglets (page Paramètres)
 function activerSousOnglet(nom) {
-  document.querySelectorAll('.subtab-btn').forEach((b) => b.classList.toggle('active', b.dataset.subtab === nom));
-  document.querySelectorAll('.subtab-pane').forEach((p) => {
-    p.hidden = p.id !== `sp-${nom}`;
-  });
   if (nom === 'planif') {
     chargerPlanifs();
     chargerRythme();
@@ -1709,8 +1742,8 @@ function rendreOrganismes(parSource) {
       : '<span class="aide">Aucun client</span>';
     return `<tr data-goto="${o.key}">
         <td><button type="button" class="org-nom">${esc(o.label)}</button></td>
-        <td class="num">${n}</td>
-        <td class="num">${s.documents || 0}</td>
+        <td class="num">${n}<span class="sur-tel"> ${n > 1 ? 'clients' : 'client'}</span></td>
+        <td class="num">${s.documents || 0}<span class="sur-tel"> documents</span></td>
         <td>${etat}</td>
         <td><span class="date">${s.dernier_run ? new Date(s.dernier_run.replace(' ', 'T') + 'Z').toLocaleDateString('fr-FR') : '—'}</span></td>
       </tr>`;
@@ -1777,7 +1810,8 @@ async function chargerBranding() {
 }
 function appliquerBranding(b) {
   if (!b?.nom) return;
-  document.title = `${b.nom} — Portail de récupération`;
+  nomCabinet = b.nom;
+  titrer();
   $('#brand-nom').textContent = b.nom;
 }
 $('#branding-enregistrer')?.addEventListener('click', async () => {
@@ -1798,7 +1832,7 @@ async function afficherVersion() {
     const v = await api('/api/version');
     $('#pied-version').textContent = 'v' + v.version;
     const bv = $('#brand-version');
-    if (bv && !bv.classList.contains('maj-dispo')) bv.textContent = ` · v${v.version}`;
+    if (bv && !bv.classList.contains('maj-dispo')) bv.textContent = `Version ${v.version}`;
   } catch {
     /* ignore */
   }
@@ -1912,14 +1946,14 @@ $('#mu-tester')?.addEventListener('click', async () => {
   try {
     const r = await api('/api/myunisoft/test', { method: 'POST' });
     $('#mu-etat').textContent = r.ok
-      ? `Connecté (HTTP ${r.statut})${r.societes != null ? ` — ${r.societes} société(s) accessible(s)` : ''}.`
+      ? `Connecté (HTTP ${r.statut})${r.societes != null ? `, ${pluriel(r.societes, 'société accessible', 'sociétés accessibles')}` : ''}.`
       : `Échec : ${r.error || 'HTTP ' + r.statut}`;
   } catch (err) {
     $('#mu-etat').textContent = err.message;
   }
 });
 $('#mu-effacer')?.addEventListener('click', async () => {
-  if (!confirm('Effacer le jeton et le secret tiers MyUnisoft enregistrés ?')) return;
+  if (!(await confirmer('Effacer le jeton et le secret MyUnisoft ?\nLa connexion à MyUnisoft cessera de fonctionner.', 'Effacer', { danger: true }))) return;
   try {
     await api('/api/myunisoft', { method: 'POST', body: JSON.stringify({ effacer: true }) });
     toast('Secrets MyUnisoft effacés.', 'ok');
@@ -1985,7 +2019,8 @@ $('#ct-tester')?.addEventListener('click', async () => {
   }
 });
 $('#ct-oublier')?.addEventListener('click', async () => {
-  if (!confirm('Oublier l’appareil mémorisé pour cet espace ? La CARCDSF redemandera un code par e-mail à la prochaine connexion.')) return;
+  if (!(await confirmer('Oublier l’appareil mémorisé pour cet espace ?\nLa CARCDSF redemandera un code par e-mail à la prochaine connexion.', 'Oublier')))
+    return;
   try {
     await api('/api/carcdsf-tiers', { method: 'POST', body: JSON.stringify({ base: espaceTiers(), oublier_appareil: true }) });
     chargerCarcdsfTiers();
@@ -1994,7 +2029,7 @@ $('#ct-oublier')?.addEventListener('click', async () => {
   }
 });
 $('#ct-effacer')?.addEventListener('click', async () => {
-  if (!confirm('Effacer le compte tiers CARCDSF de cet espace ?')) return;
+  if (!(await confirmer('Effacer le compte tiers CARCDSF de cet espace ?', 'Effacer', { danger: true }))) return;
   try {
     await api('/api/carcdsf-tiers', { method: 'POST', body: JSON.stringify({ base: espaceTiers(), effacer: true }) });
     toast('Compte tiers CARCDSF effacé.', 'ok');
@@ -2048,7 +2083,12 @@ $('#bc-tester')?.addEventListener('click', async () => {
   }
 });
 $('#bc-effacer')?.addEventListener('click', async () => {
-  if (!confirm('Effacer la configuration de la boîte des codes ? Les codes devront être saisis dans le bandeau.')) return;
+  if (
+    !(await confirmer('Effacer la configuration de la boîte des codes ?\nLes codes devront être saisis à la main dans le bandeau.', 'Effacer', {
+      danger: true,
+    }))
+  )
+    return;
   try {
     await api('/api/boite-codes', { method: 'POST', body: JSON.stringify({ effacer: true }) });
     toast('Boîte des codes effacée.', 'ok');
@@ -2070,11 +2110,11 @@ function majBadgeVersion() {
   const bv = $('#brand-version');
   if (!bv) return;
   if (etatMaj?.updateAvailable) {
-    bv.textContent = ` · v${etatMaj.current} → v${etatMaj.latest}`;
+    bv.textContent = `Installer la version ${etatMaj.latest}`;
     bv.classList.add('maj-dispo');
-    bv.title = `Mise à jour v${etatMaj.latest} disponible — cliquer pour l'installer`;
+    bv.title = `Version ${etatMaj.current} installée`;
   } else if (etatMaj?.current) {
-    bv.textContent = ` · v${etatMaj.current}`;
+    bv.textContent = `Version ${etatMaj.current}`;
     bv.classList.remove('maj-dispo');
     bv.title = 'Le portail est à jour (cliquer pour revérifier)';
   }
@@ -2099,16 +2139,22 @@ async function chargerMaj() {
 }
 async function installerMaj() {
   if (!etatMaj?.updateAvailable) return;
-  if (!confirm(`Installer la mise à jour v${etatMaj.latest} maintenant ?\nL'application redémarre toute seule (quelques secondes d'interruption).`)) return;
+  if (
+    !(await confirmer(
+      `Installer la version ${etatMaj.latest} maintenant ?\nLe portail redémarre tout seul, après quelques secondes d'interruption.`,
+      'Installer',
+    ))
+  )
+    return;
   const btn = $('#maj-installer');
   if (btn) btn.disabled = true;
   setEtatMaj('Téléchargement et installation…');
   toast(`Installation de la v${etatMaj.latest}…`, 'ok');
   try {
     const r = await api('/api/update/apply', { method: 'POST' });
-    setEtatMaj(`Version ${r.version} installée — redémarrage en cours…`);
+    setEtatMaj(`Version ${r.version} installée, redémarrage en cours…`);
     const bv = $('#brand-version');
-    if (bv) bv.textContent = ` · redémarrage…`;
+    if (bv) bv.textContent = 'Redémarrage…';
     // Le serveur s'arrête pour appliquer la maj : on attend qu'il revienne avec la nouvelle version.
     const debut = Date.now();
     const attendre = setInterval(async () => {
@@ -2286,7 +2332,7 @@ async function chargerAcces() {
       <td>${esc(TYPE_CONN_LBL[c.type] || c.type)}</td>
       <td><code title="${esc(retours)}">${esc(c.client_id)}</code></td>
       <td>${modifiable ? selectDroits(DROITS_CONN_LBL, c.droits, `data-conn="${esc(c.client_id)}"`) : esc(DROITS_CONN_LBL[c.droits] || c.droits)}</td>
-      <td>${c.utilisateurs.length ? c.utilisateurs.map(esc).join('<br>') : '—'}${c.jetons_actifs ? `<br><span class="aide">${c.jetons_actifs} session(s) active(s)</span>` : ''}</td>
+      <td>${c.utilisateurs.length ? c.utilisateurs.map(esc).join('<br>') : '—'}${c.jetons_actifs ? `<br><span class="aide">${pluriel(c.jetons_actifs, 'session active', 'sessions actives')}</span>` : ''}</td>
       <td>${dateAcces(c.derniere_utilisation)}</td>
       <td><div class="row-actions">
         ${modifiable ? `<button class="btn small" data-cact="renommer" data-id="${esc(c.client_id)}" data-nom="${esc(c.nom)}">Renommer</button>` : ''}
@@ -2349,15 +2395,20 @@ $('#table-cles')?.addEventListener('click', async (e) => {
   const { id, nom } = b.dataset;
   try {
     if (b.dataset.kact === 'renommer') {
-      const n = prompt('Nouveau nom du logiciel :', nom);
+      const n = await demander('Nouveau nom du logiciel', nom, 'Renommer');
       if (!n || !n.trim()) return;
       await api(`/api/acces/cles/${id}`, { method: 'PATCH', body: JSON.stringify({ nom: n }) });
     } else if (b.dataset.kact === 'revoquer') {
-      if (!confirm(`Révoquer la clé de « ${nom} » ? Le logiciel perdra l'accès immédiatement.`)) return;
+      if (!(await confirmer(`Révoquer la clé de ${nom} ?\nLe logiciel perd l'accès immédiatement.`, 'Révoquer', { danger: true }))) return;
       await api(`/api/acces/cles/${id}/revoquer`, { method: 'POST' });
       toast('Clé révoquée.', 'ok');
     } else if (b.dataset.kact === 'suppr') {
-      if (!confirm(`Supprimer définitivement la clé de « ${nom} » (et son historique) ? Le logiciel perdra l'accès.`)) return;
+      if (
+        !(await confirmer(`Supprimer la clé de ${nom} et son historique ?\nLe logiciel perd l'accès, et la suppression est définitive.`, 'Supprimer', {
+          danger: true,
+        }))
+      )
+        return;
       await api(`/api/acces/cles/${id}`, { method: 'DELETE' });
     }
     chargerAcces();
@@ -2372,19 +2423,21 @@ $('#table-connecteurs')?.addEventListener('click', async (e) => {
   const url = `/api/acces/connecteurs/${encodeURIComponent(id)}`;
   try {
     if (b.dataset.cact === 'renommer') {
-      const n = prompt('Nouveau nom du logiciel :', nom);
+      const n = await demander('Nouveau nom du logiciel', nom, 'Renommer');
       if (!n || !n.trim()) return;
       await api(url, { method: 'PATCH', body: JSON.stringify({ nom: n }) });
     } else if (b.dataset.cact === 'retours') {
-      const n = prompt('URL de retour (séparées par des espaces) :', (b.dataset.retours || '').replace(/\n/g, ' '));
+      const n = await demander('URL de retour, séparées par des espaces', (b.dataset.retours || '').replace(/\n/g, ' '));
       if (n == null) return;
       await api(url, { method: 'PATCH', body: JSON.stringify({ redirect_uris: n }) });
       toast('URL de retour enregistrées.', 'ok');
     } else if (b.dataset.cact === 'secret') {
       if (
-        !confirm(
-          `Générer un nouveau Client Secret pour « ${nom} » ? L'ancien cesse de fonctionner et les sessions ouvertes sont coupées : il faudra reconfigurer le logiciel.`,
-        )
+        !(await confirmer(
+          `Générer un nouveau Client Secret pour ${nom} ?\nL'ancien cesse de fonctionner et les sessions ouvertes sont coupées : il faudra reconfigurer le logiciel.`,
+          'Générer',
+          { danger: true },
+        ))
       )
         return;
       const r = await api(`${url}/secret`, { method: 'POST' });
@@ -2392,7 +2445,7 @@ $('#table-connecteurs')?.addEventListener('click', async (e) => {
       montrerConnecteur(r);
       return;
     } else if (b.dataset.cact === 'suppr') {
-      if (!confirm(`Supprimer le connecteur « ${nom} » ? Le logiciel perdra l'accès immédiatement.`)) return;
+      if (!(await confirmer(`Supprimer le connecteur ${nom} ?\nLe logiciel perd l'accès immédiatement.`, 'Supprimer', { danger: true }))) return;
       await api(url, { method: 'DELETE' });
     }
     chargerAcces();
@@ -2458,7 +2511,7 @@ if (tableUsers)
     const act = btn.dataset.uact;
     try {
       if (act === 'pwd') {
-        const np = prompt("Nouveau mot de passe (8 caractères min.). Les clés d'accès de ce compte seront supprimées :");
+        const np = await demander("Nouveau mot de passe, 8 caractères au moins\nLes clés d'accès de ce compte seront supprimées.");
         if (!np) return;
         await api(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify({ password: np }) });
         toast('Mot de passe réinitialisé.', 'ok');
@@ -2469,12 +2522,24 @@ if (tableUsers)
         await api(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify({ actif: btn.dataset.actif !== 'true' }) });
         chargerUsers();
       } else if (act === '2fa') {
-        if (!confirm("Retirer la double authentification et les clés d'accès de ce collaborateur ? Il se reconnectera avec son seul mot de passe.")) return;
+        if (
+          !(await confirmer(
+            "Retirer la double authentification et les clés d'accès de ce collaborateur ?\nSon mot de passe suffira pour se connecter.",
+            'Retirer',
+            { danger: true },
+          ))
+        )
+          return;
         await api(`/api/users/${id}`, { method: 'PUT', body: JSON.stringify({ reinitialiser_double_auth: true }) });
         toast('Double authentification réinitialisée.', 'ok');
         chargerUsers();
       } else if (act === 'del') {
-        if (!confirm('Supprimer ce collaborateur ?')) return;
+        if (
+          !(await confirmer('Supprimer ce collaborateur ?\nSon compte et ses sessions sont supprimés ; les documents récupérés restent.', 'Supprimer', {
+            danger: true,
+          }))
+        )
+          return;
         await api(`/api/users/${id}`, { method: 'DELETE' });
         chargerUsers();
       }
@@ -2569,7 +2634,7 @@ async function chercherDoublons() {
     return;
   }
   const touches = r.clients_touches.map((c) => `${c.client} (${c.copies})`).join(', ');
-  etat.textContent = `${r.copies} copie(s) chez ${r.clients_touches.length} client(s) : ${touches}.`;
+  etat.textContent = `${pluriel(r.copies, 'copie')} chez ${pluriel(r.clients_touches.length, 'client')} : ${touches}.`;
   table.querySelector('tbody').innerHTML = r.details
     .flatMap((g) =>
       g.copies.map(
@@ -2588,7 +2653,7 @@ async function retirerDoublons(ids) {
   try {
     const r = await api('/api/doublons/retirer', { method: 'POST', body: JSON.stringify({ source, document_ids: ids }) });
     toast(
-      `${r.retires} copie(s) retirée(s) et placée(s) en quarantaine${r.echecs.length ? ` — ${r.echecs.length} échec(s) : ${r.echecs[0].error}` : ''}.`,
+      `${pluriel(r.retires, 'copie placée', 'copies placées')} en quarantaine${r.echecs.length ? `, ${pluriel(r.echecs.length, 'échec')} : ${r.echecs[0].error}` : ''}.`,
       r.echecs.length ? 'err' : 'ok',
     );
   } catch (e) {
@@ -2599,18 +2664,27 @@ async function retirerDoublons(ids) {
 }
 $('#q-doublons-chercher')?.addEventListener('click', chercherDoublons);
 $('#q-doublons-source')?.addEventListener('change', chercherDoublons);
-$('#q-doublons-table')?.addEventListener('click', (e) => {
+$('#q-doublons-table')?.addEventListener('click', async (e) => {
   const btn = e.target.closest('[data-doublon]');
   if (!btn) return;
-  if (!confirm('Retirer cette copie du client ?\nLe fichier part en quarantaine (réintégrable) ; l’original reste chez son client.')) return;
+  if (
+    !(await confirmer(
+      'Retirer cette copie du client ?\nLe fichier part en quarantaine, d’où tu peux le remettre. L’original reste chez son client.',
+      'Retirer',
+      { danger: true },
+    ))
+  )
+    return;
   retirerDoublons([Number(btn.dataset.doublon)]);
 });
-$('#q-doublons-tout')?.addEventListener('click', () => {
+$('#q-doublons-tout')?.addEventListener('click', async () => {
   if (!doublonsCopies.length) return;
   if (
-    !confirm(
-      `Retirer les ${doublonsCopies.length} copie(s) détectée(s) ?\nLes fichiers partent en quarantaine (réintégrables) ; les originaux restent chez leurs clients.`,
-    )
+    !(await confirmer(
+      `Retirer ${pluriel(doublonsCopies.length, 'copie')} ?\nLes fichiers partent en quarantaine, d’où tu peux les remettre. Les originaux restent chez leurs clients.`,
+      'Tout retirer',
+      { danger: true },
+    ))
   )
     return;
   retirerDoublons(doublonsCopies);
@@ -2640,7 +2714,7 @@ async function chargerQuarantaine(forcer = false) {
     }
     sel.value = quarantaineSource;
   }
-  $('#q-compte').textContent = d.filtres === d.total ? `${d.total} document(s)` : `${d.filtres} sur ${d.total} document(s)`;
+  $('#q-compte').textContent = d.filtres === d.total ? pluriel(d.total, 'document') : `${d.filtres} sur ${pluriel(d.total, 'document')}`;
   $('#q-vide').hidden = d.filtres !== 0;
   quarantaineTotaux = { total: d.total, filtres: d.filtres, params: { q: quarantaineFiltre, source: quarantaineSource, verdict: quarantaineVerdict } };
   majBoutonVider();
@@ -2672,7 +2746,7 @@ function rendreQuarantaine() {
         <td><span class="badge">${esc(LIB_SOURCE[d.source] || d.source)}</span></td>
         <td><span class="lib">${esc(d.libelle || d.fichier)}</span><br /><span class="date">${esc(d.fichier)}</span></td>
         <td class="aide">${esc(d.raison)}${verdict}</td>
-        <td><span class="date">${esc(d.date)}</span></td>
+        <td><span class="date">${fmtJour(d.date)}</span></td>
         <td><span class="row-actions">
           <a class="btn small" href="/api/quarantaine/file?id=${encodeURIComponent(d.id)}" target="_blank" rel="noopener">Ouvrir</a>
           ${
@@ -2708,13 +2782,15 @@ $('#q-vider')?.addEventListener('click', async () => {
   const filtree = aDesFiltres(params);
   const n = filtree ? filtres : total;
   if (!n) return;
-  const quoi = filtree ? `les ${n} document(s) de la sélection affichée` : `TOUS les ${n} document(s) de la quarantaine`;
+  const quoi = filtree ? `${pluriel(n, 'document')} (la sélection affichée)` : `toute la quarantaine, soit ${pluriel(n, 'document')}`;
   if (
-    !confirm(
-      `Supprimer définitivement ${quoi} ?\n\n` +
-        'Ces documents n’ont jamais été enregistrés : ils seront retéléchargés et revérifiés à la prochaine récupération. ' +
-        'Seuls ceux qui auraient disparu du site de l’organisme entre-temps seraient perdus.',
-    )
+    !(await confirmer(
+      `Supprimer définitivement ${quoi} ?\n` +
+        'Ces documents n’ont jamais été classés : ils seront retéléchargés et revérifiés à la prochaine récupération. ' +
+        'Seuls ceux qui auraient disparu du site entre-temps seraient perdus.',
+      'Supprimer',
+      { danger: true },
+    ))
   )
     return;
   const b = $('#q-vider');
@@ -2727,7 +2803,7 @@ $('#q-vider')?.addEventListener('click', async () => {
     if (params.source) p.set('source', params.source);
     if (params.verdict) p.set('verdict', params.verdict);
     const r = await api(`/api/quarantaine/tout?${p}`, { method: 'DELETE' });
-    toast(`${r.supprimes} document(s) supprimé(s)${r.echecs ? ` — ${r.echecs} échec(s)` : ''}.`, r.echecs ? 'err' : 'ok');
+    toast(`${pluriel(r.supprimes, 'document supprimé', 'documents supprimés')}${r.echecs ? `, ${pluriel(r.echecs, 'échec')}` : ''}.`, r.echecs ? 'err' : 'ok');
     if (r.details?.length) console.warn('Échecs du vidage :', r.details);
   } catch (e) {
     toast(e.message, 'err');
@@ -2761,19 +2837,19 @@ function majTri(t) {
   $('#q-tri-encours').hidden = !t.actif;
   $('#q-tri-resultat').hidden = t.actif;
   $('#q-tri-etat').textContent = t.actif
-    ? `Analyse en cours : ${t.fait} / ${t.total} document(s)…`
+    ? `Analyse en cours : ${t.fait} sur ${pluriel(t.total, 'document')}…`
     : t.erreur
       ? `Analyse interrompue : ${t.erreur}`
-      : `${t.analyses} document(s) analysé(s).`;
+      : `${pluriel(t.analyses, 'document analysé', 'documents analysés')}.`;
   const c = t.compte || {};
   $('#q-tri-compte').innerHTML = Object.entries(LIB_VERDICT)
     .filter(([k]) => c[k])
-    .map(([k, lib]) => `<li><strong>${c[k]}</strong> — ${esc(lib)}</li>`)
+    .map(([k, lib]) => `<li><strong>${c[k]}</strong> ${esc(lib)}</li>`)
     .join('');
   $('#q-appliquer-client').disabled = !c.client;
   $('#q-appliquer-autre').disabled = !c.autre;
-  $('#q-appliquer-client').textContent = c.client ? `Récupérer les ${c.client} document(s) rejeté(s) à tort` : 'Aucun document rejeté à tort';
-  $('#q-appliquer-autre').textContent = c.autre ? `Supprimer les ${c.autre} document(s) d’autres clients` : 'Aucun document d’un autre client';
+  $('#q-appliquer-client').textContent = c.client ? `Classer ${pluriel(c.client, 'document')} chez leur client` : 'Aucun document à classer';
+  $('#q-appliquer-autre').textContent = c.autre ? `Supprimer ${pluriel(c.autre, 'document')} d’autres clients` : 'Aucun document d’un autre client';
   // Pendant l'analyse on rafraîchit tout seul (l'arrêt est géré en tête de fonction).
   if (t.actif && !triTimer) triTimer = setInterval(async () => majTri(await api('/api/quarantaine/tri').catch(() => null)), 2000);
   if (finAnalyse) chargerQuarantaine(true);
@@ -2781,9 +2857,10 @@ function majTri(t) {
 
 $('#q-trier')?.addEventListener('click', async () => {
   if (
-    !confirm(
-      'Analyser tous les documents en quarantaine ?\n\nChaque PDF est relu pour déterminer à qui il appartient. Rien n’est supprimé ni déplacé : tu verras le bilan avant de décider.',
-    )
+    !(await confirmer(
+      'Analyser tous les documents en quarantaine ?\nChaque PDF est relu pour déterminer à qui il appartient. Rien n’est supprimé ni déplacé : tu verras le bilan avant de décider.',
+      'Analyser',
+    ))
   )
     return;
   try {
@@ -2803,15 +2880,15 @@ $('#q-tri-fermer')?.addEventListener('click', () => {
 });
 
 async function appliquerTri(verdict, question) {
-  if (!confirm(question)) return;
+  if (!(await confirmer(question, verdict === 'client' ? 'Classer' : 'Supprimer', { danger: verdict !== 'client' }))) return;
   const btn = verdict === 'client' ? $('#q-appliquer-client') : $('#q-appliquer-autre');
   btn.disabled = true;
   try {
     const r = await api('/api/quarantaine/appliquer', { method: 'POST', body: JSON.stringify({ verdicts: [verdict] }) });
     const parts = [];
     if (r.reintegres) parts.push(`${r.reintegres} remis dans le dossier du client`);
-    if (r.supprimes) parts.push(`${r.supprimes} retiré(s) de la quarantaine`);
-    if (r.echecs) parts.push(`${r.echecs} échec(s)`);
+    if (r.supprimes) parts.push(`${pluriel(r.supprimes, 'retiré')} de la quarantaine`);
+    if (r.echecs) parts.push(pluriel(r.echecs, 'échec'));
     toast(parts.join(', ') || 'Rien à faire.', r.echecs ? 'err' : 'ok');
     if (r.details?.length) console.warn('Échecs du tri :', r.details);
   } catch (e) {
@@ -2824,13 +2901,13 @@ async function appliquerTri(verdict, question) {
 $('#q-appliquer-client')?.addEventListener('click', () =>
   appliquerTri(
     'client',
-    'Ces documents mentionnent bien leur client : ils ont été mis de côté à tort.\n\nCeux dont on connaît la destination sont remis dans le dossier du client. Les autres sont retirés de la quarantaine et seront récupérés puis classés automatiquement au prochain passage.\n\nContinuer ?',
+    'Classer ces documents chez leur client ?\nIls mentionnent bien leur client et ont été mis de côté à tort. Ceux dont la destination est connue y retournent ; les autres seront récupérés et classés au prochain passage.',
   ),
 );
 $('#q-appliquer-autre')?.addEventListener('click', () =>
   appliquerTri(
     'autre',
-    'Ces documents appartiennent à D’AUTRES clients du cabinet (nom et identifiant vérifiés dans le PDF). Ils n’ont rien à faire dans ces dossiers et seront supprimés définitivement.\n\nLes vrais documents de chaque client, eux, sont récupérés normalement lors des passages suivants.\n\nSupprimer ?',
+    'Supprimer les documents d’autres clients ?\nLe nom et l’identifiant lus dans le PDF désignent un autre client du cabinet. La suppression est définitive ; les documents de chaque client continuent d’être récupérés normalement.',
   ),
 );
 
@@ -2846,7 +2923,13 @@ $('#table-quarantaine')?.addEventListener('click', async (e) => {
       toast(`Document réintégré dans le dossier de ${doc?.clientNom || 'ce client'}.`, 'ok');
       if (r.destination) console.log('Réintégré :', r.destination);
     } else {
-      if (!confirm(`Supprimer définitivement « ${doc?.fichier || id} » ?\nLe document sera retéléchargé au prochain passage s'il est toujours en ligne.`)) {
+      if (
+        !(await confirmer(
+          `Supprimer ${doc?.libelle || doc?.fichier || 'ce document'} ?\nIl sera retéléchargé au prochain passage s'il est toujours en ligne.`,
+          'Supprimer',
+          { danger: true },
+        ))
+      ) {
         btn.disabled = false;
         return;
       }
@@ -2887,7 +2970,8 @@ async function rafraichir() {
   // ici que les compteurs prennent leur valeur DEFINITIVE de fin de tournee.
   await Promise.all([chargerClients(), chargerRuns(), chargerDocuments(), chargerQuarantaine(), chargerListeNoire('/api', 'imp'), chargerDashboard()]);
 }
-chargerMoi();
+suivreAdresse();
+chargerMoi().then(suivreAdresse); // les onglets réservés aux administrateurs viennent d'apparaître
 chargerConfig();
 rafraichir();
 chargerDashboard();

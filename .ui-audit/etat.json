@@ -32,19 +32,30 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": "premier client encore à 346 px ; quatre actions par ligne ; noms accessibles absents"
+    },
+    {
+      "passe": "02-structure",
+      "date": "2026-12-22",
+      "sujet": "Pages organismes : onglets, fenêtres, menus de ligne, états et motifs, adresses",
+      "notes": {
+        "esthetique": 79,
+        "ergonomie": 78,
+        "coherence": 82,
+        "accessibilite": 90,
+        "performance": 95
+      },
+      "total": 84.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "système de design",
-    "accessibilité",
-    "pages organismes",
-    "états et menu de ligne",
-    "fenêtres de confirmation",
-    "tableau de bord À traiter",
-    "recherche globale",
-    "adresses par page, messages",
-    "téléphone",
+    "tableau de bord sans liste à traiter",
+    "page Clients",
+    "quarantaine",
+    "messages",
     "paramètres",
-    "performance"
+    "recherche globale"
   ]
 }

@@ -1,5 +1,5 @@
 /* Sous-ensemble Phosphor — GÉNÉRÉ par scripts/subset-phosphor.mjs, ne pas éditer à la main.
- * 11 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
+ * 21 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
  * l'utiliser dans public/ (class="ph ph-...") puis relancer `npm run icons`.
  * font-display: swap (et non block) : une icône en retard n'empêche plus l'affichage. */
 @font-face {
@@ -26,6 +26,27 @@
 .ph.ph-arrows-clockwise:before {
   content: "\e094";
 }
+.ph.ph-caret-double-left:before {
+  content: "\e128";
+}
+.ph.ph-caret-double-right:before {
+  content: "\e12a";
+}
+.ph.ph-caret-down:before {
+  content: "\e136";
+}
+.ph.ph-caret-left:before {
+  content: "\e138";
+}
+.ph.ph-caret-right:before {
+  content: "\e13a";
+}
+.ph.ph-check:before {
+  content: "\e182";
+}
+.ph.ph-dots-three:before {
+  content: "\e1fe";
+}
 .ph.ph-download-simple:before {
   content: "\e20c";
 }
@@ -41,6 +62,9 @@
 .ph.ph-magnifying-glass:before {
   content: "\e30c";
 }
+.ph.ph-minus:before {
+  content: "\e32a";
+}
 .ph.ph-monitor:before {
   content: "\e32e";
 }
@@ -55,4 +79,10 @@
 }
 .ph.ph-trash:before {
   content: "\e4a6";
+}
+.ph.ph-warning:before {
+  content: "\e4e0";
+}
+.ph.ph-x:before {
+  content: "\e4f6";
 }

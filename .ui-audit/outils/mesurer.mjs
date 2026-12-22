@@ -13,6 +13,12 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 const AUDIT = resolve(ICI, '..');
 const passe = process.argv[2] || 'essai';
 const avecLighthouse = process.argv.includes('--lighthouse');
+// --apercu=tel/impots,portable/urssaf : quelques captures et leurs défauts, sans enregistrer de mesure.
+const apercu = process.argv
+  .find((a) => a.startsWith('--apercu='))
+  ?.slice(9)
+  .split(',')
+  .map((x) => x.split('/'));
 const outils = createRequire(pathToFileURL(resolve(process.env.UI_AUDIT_OUTILS || '/tmp/ui-audit/outils', 'x.js')));
 const AXE = readFileSync(outils.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = `http://localhost:${process.env.UI_AUDIT_PORT || 3980}`;
@@ -211,7 +217,8 @@ async function lighthouse() {
       fcp: Math.round(lhr.audits['first-contentful-paint'].numericValue),
       lcp: Math.round(lhr.audits['largest-contentful-paint'].numericValue),
       tbt: Math.round(lhr.audits['total-blocking-time'].numericValue),
-      cls: Number(lhr.audits['cumulative-layout-shift'].numericValue.toFixed(3)),
+      // Lighthouse n'arrive pas toujours à calculer le CLS : le dire plutôt que perdre toute la passe.
+      cls: Math.round(lhr.audits['cumulative-layout-shift'].numericValue * 1000) / 1000 || lhr.audits['cumulative-layout-shift'].errorMessage || 0,
       poidsKo: Math.round(lhr.audits['total-byte-weight'].numericValue / 1024),
       echecs: Object.values(lhr.audits)
         .filter((a) => a.score !== null && a.score < 0.9 && a.scoreDisplayMode !== 'informative')
@@ -223,8 +230,27 @@ async function lighthouse() {
 }
 
 const nav = await chromium.launch({ executablePath: CHROME });
+if (apercu) for (const v of Object.keys(VUES)) VUES[v].pages = apercu.filter(([x]) => x === v).map(([, p]) => p);
 const vues = Object.fromEntries(await Promise.all(Object.keys(VUES).map(async (n) => [n, await vue(nav, n)])));
 await nav.close();
+if (apercu) {
+  for (const [v, x] of Object.entries(vues))
+    for (const [p, d] of Object.entries(x.pages))
+      console.log(
+        `${v}/${p}`,
+        'axe:',
+        d.axe.map((a) => `${a.id}×${a.n} ${a.ex[0]}`).join(' ; ') || 'rien',
+        '| hors écran:',
+        d.horsEcran.slice(0, 5).join(' ; ') || 'rien',
+      );
+  console.log(
+    'erreurs JS :',
+    Object.values(vues)
+      .flatMap((x) => x.erreurs)
+      .join(' | ') || 'aucune',
+  );
+  process.exit(0);
+}
 const lh = avecLighthouse ? await lighthouse() : null;
 
 // Résumé
