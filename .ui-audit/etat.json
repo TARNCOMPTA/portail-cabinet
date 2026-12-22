@@ -192,10 +192,27 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": "Relecteur indépendant sévère sur l'ergonomie : la note que je m'étais donnée (94) était trop haute, elle est ramenée à 91 après corrections."
+    },
+    {
+      "passe": "12-fidele",
+      "date": "2026-12-22",
+      "sujet": "Quatrième critique (88/82/86) : sélection fidèle à l'écran, dossier introuvable à modifier, mot de passe relisible, chiffres identiques partout, arrêt depuis le tableau de bord",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 91,
+        "coherence": 90,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 93.6,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "Bug trouvé : après « Désélectionner », les cases restaient cochées à l'écran (rendu jugé identique). Corrigé et couvert par un parcours."
     }
   ],
   "reste": [
-    "Quatrième critique indépendante",
+    "Cinquième critique indépendante",
+    "Relecture du code pour les régressions",
     "Relance groupée des échecs (demande une route serveur)"
   ]
 }

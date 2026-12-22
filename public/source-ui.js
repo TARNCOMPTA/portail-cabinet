@@ -54,7 +54,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
         .map((c) => {
           const bloque = etatClient(c) === 'bloque';
           return `<tr>
-        <td class="nom">${esc(c.nom)}</td>
+        <td class="nom">${lienClient(source, c)}</td>
         ${profession ? `<td>${PRO[c.profession] || PRO.cd}</td>` : ''}
         <td class="siret">${esc(c.login)}</td>
         <td>${esc(c.notes || '')}</td>
@@ -129,7 +129,16 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   relancer.className = 'btn primary';
   relancer.textContent = 'Enregistrer et récupérer';
   el('submit').after(relancer);
-  function proposerRelance(oui) {
+  const refusEcrit = document.createElement('p');
+  refusEcrit.className = 'note';
+  form.querySelector('.form-grid').before(refusEcrit);
+  form.password.addEventListener('input', () => form.password.setCustomValidity(''));
+  form.login.addEventListener('input', () => form.password.setCustomValidity(''));
+  revelable(form.password);
+  function proposerRelance(oui, c) {
+    refusEcrit.hidden = !oui;
+    if (oui) refusEcrit.textContent = `Mot de passe refusé par le site le ${fmtDate(c.dernier_run)}. Saisis le nouveau.`;
+    form.password.setCustomValidity('');
     relancer.hidden = !oui;
     el('submit').classList.toggle('primary', !oui);
   }
@@ -155,8 +164,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     const relance = e.submitter === relancer && !relancer.hidden;
     // Relancer avec le mot de passe déjà refusé peut faire bloquer le compte par la caisse.
     if (relance && !payload.password && payload.login === clients.find((c) => c.id === Number(id))?.login) {
-      form.password.focus();
-      return toast("Saisis le nouveau mot de passe, ou corrige l'identifiant.", 'err');
+      form.password.setCustomValidity("Saisis le nouveau mot de passe, ou corrige l'identifiant.");
+      return form.password.reportValidity();
     }
     btn.disabled = relancer.disabled = true;
     try {
@@ -204,7 +213,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (el('form-titre')) el('form-titre').textContent = `Modifier ${c.nom}`;
     fenetre.showModal();
     const refuse = etatClient(c) === 'bloque';
-    proposerRelance(refuse);
+    proposerRelance(refuse, c);
     if (refuse) form.password.focus();
   }
   async function supprimer(id) {

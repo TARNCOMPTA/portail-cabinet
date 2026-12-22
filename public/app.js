@@ -293,7 +293,7 @@ function renderClients() {
       .map(
         (c) => `<tr${selection.has(c.id) ? ' class="selectionne"' : ''}>
       <td class="col-check"><label class="case"><input type="checkbox" class="row-check" data-id="${c.id}" aria-label="Sélectionner ${esc(c.nom)}" ${selection.has(c.id) ? 'checked' : ''} /></label></td>
-      <td class="nom">${esc(c.nom)}</td>
+      <td class="nom">${lienClient('impots', c)}</td>
       <td class="siret">${esc(c.siret)}</td>
       <td>${c.cabinet_libelle ? esc(c.cabinet_libelle) : '<span class="badge err">Aucun compte</span>'}</td>
       <td class="num">${lienDocs(c, `data-act="docs" data-id="${c.id}" data-nom="${esc(c.nom)}"`)}</td>
@@ -853,6 +853,17 @@ async function suivreProgression() {
           })
           .join('');
   }
+  // Un lot s'arrête d'ici ; un client seul se termine de lui-même.
+  rendreSiChange(
+    $('#progress-arrets'),
+    parSource
+      .filter((s) => s.actif && s.total > 1)
+      .map(
+        (s) =>
+          `<button type="button" class="btn small" data-arreter="${esc(s.source)}">Arrêter ${esc(SOURCES.find((o) => o.key === s.source)?.label || s.source)}</button>`,
+      )
+      .join(''),
+  );
   const ok = p.resultats.filter((r) => r.ok);
   const ko = p.resultats.filter((r) => !r.ok);
   let bilan = `<span class="statut ok"><i class="ph ph-check" aria-hidden="true"></i>${ok.length} à jour</span> `;
@@ -866,6 +877,18 @@ async function suivreProgression() {
   logEl.textContent = p.logs.join('\n');
   if (enBas) logEl.scrollTop = logEl.scrollHeight;
 }
+$('#progress-arrets').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-arreter]');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    await api('/api/scrape-all/stop', { method: 'POST', body: JSON.stringify({ source: b.dataset.arreter }) });
+    toast("Arrêt demandé. Le client en cours est terminé d'abord.", 'ok');
+  } catch (err) {
+    b.disabled = false;
+    toast(err.message, 'err');
+  }
+});
 $('#progress-masquer').addEventListener('click', () => {
   progressMasque = true;
   $('#panel-progress').hidden = true;
@@ -1928,18 +1951,24 @@ function rendreOrganismes(parSource = derniersTotaux) {
   rendreSiChange(
     $('#dash-sources tbody'),
     SOURCES.map((o) => {
-      const s = parSource[o.key] || {};
+      const s = { ...parSource[o.key] };
+      // Dès que la liste est là, on compte dessus : les mêmes chiffres que « À traiter » et le menu.
+      const liste = PORTEFEUILLE[o.key]?.clients;
+      const nb = (etat) => liste?.filter((c) => etatClient(c) === etat).length || 0;
+      const refus = nb('bloque');
+      const relance = nb('corrige');
+      if (liste) Object.assign(s, { clients: liste.length, a_jour: nb('succes'), echecs: nb('echec'), jamais: nb('jamais') });
       const n = s.clients || 0;
-      const refus = Math.min(s.echecs || 0, (PORTEFEUILLE[o.key]?.clients || []).filter((c) => etatClient(c) === 'bloque').length);
       const part = (nb, classe) => (nb ? `<span class="${classe}" style="flex:${nb}"></span>` : '');
       const texte = [
         s.a_jour ? `${s.a_jour} à jour` : '',
-        s.echecs > refus ? `<b>${s.echecs - refus} en échec</b>` : '',
+        s.echecs ? `<b>${s.echecs} en échec</b>` : '',
         refus ? `<b>${pluriel(refus, 'mot de passe refusé', 'mots de passe refusés')}</b>` : '',
+        relance ? `${relance} à relancer` : '',
         s.jamais ? pluriel(s.jamais, 'jamais récupéré', 'jamais récupérés') : '',
       ];
       const etat = n
-        ? `<div class="etat"><div class="etat-barre" aria-hidden="true">${part(s.a_jour, '')}${part(s.echecs, 'ko')}${part(s.jamais, 'jamais')}</div>
+        ? `<div class="etat"><div class="etat-barre" aria-hidden="true">${part(s.a_jour, '')}${part(s.echecs + refus, 'ko')}${part(relance + s.jamais, 'jamais')}</div>
           <span class="etat-texte">${texte.filter(Boolean).join(', ')}</span></div>`
         : '<span class="aide">Aucun client</span>';
       return `<tr data-goto="${o.key}">
@@ -1988,7 +2017,7 @@ function rendreATraiter() {
     montrees
       .map(
         ({ o, c }) => `<tr>
-        <td class="nom"><button type="button" class="lien-ligne" data-fiche="${o.key}:${c.id}">${esc(c.nom)}</button></td>
+        <td class="nom">${lienClient(o.key, c)}</td>
         <td>${esc(o.label)} <span class="siret">${esc(c[o.cleId] || '')}</span></td>
         <td>${celluleEtat(c)}</td>
         <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
@@ -2010,10 +2039,6 @@ $('#dash-traiter-plus').addEventListener('click', () => {
 addEventListener('portefeuille', () => {
   rendreOrganismes(); // avant l'affichage d'ensemble : rien ne se décale ensuite
   rendreATraiter();
-});
-$('#dash-traiter-table').addEventListener('click', (e) => {
-  const [source, id] = e.target.closest('[data-fiche]')?.dataset.fiche.split(':') || [];
-  if (source) ouvrirFicheDe(source, Number(id));
 });
 addEventListener('portefeuille', rendreResume);
 

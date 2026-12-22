@@ -171,6 +171,7 @@
                 <a id="btn-voir-navigateur" class="btn small primary" href="/vnc/vnc_lite.html?path=vnc/websockify" target="_blank" rel="noopener" hidden
                   ><i class="ph ph-monitor"></i> Voir le navigateur (captcha)</a
                 >
+                <span class="row-actions" id="progress-arrets"></span>
                 <button type="button" class="btn small" id="progress-masquer" hidden>Masquer</button>
               </span>
             </div>
@@ -186,7 +187,7 @@
             <!-- Détail par organisme : affiché seulement si plusieurs récupérations tournent -->
             <div class="progress-sources" id="progress-sources" hidden></div>
             <div class="progress-bilan" id="progress-bilan"></div>
-            <details class="progress-details" id="progress-details" open>
+            <details class="progress-details" id="progress-details">
               <summary>Journal détaillé</summary>
               <pre class="progress-log" id="progress-log"></pre>
             </details>
@@ -1156,8 +1157,8 @@
               <select id="q-filtre-source" aria-label="Filtrer par organisme">
                 <option value="">Tous les organismes</option>
               </select>
-              <select id="q-filtre-verdict" aria-label="Filtrer par verdict du tri automatique">
-                <option value="">Tous les verdicts</option>
+              <select id="q-filtre-verdict" aria-label="Filtrer par motif">
+                <option value="">Tous les motifs</option>
                 <option value="client">Appartient bien au client</option>
                 <option value="autre">Appartient à un autre client</option>
                 <option value="indetermine">Indéterminé</option>

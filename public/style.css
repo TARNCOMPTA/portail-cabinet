@@ -195,6 +195,7 @@ html[data-theme='dark'] {
   color-scheme: dark;
 }
 body {
+  -webkit-tap-highlight-color: transparent; /* l'état :active des boutons répond déjà au doigt */
   margin: 0;
   min-height: 100vh;
   display: flex;
@@ -274,6 +275,20 @@ input[type='checkbox']:indeterminate::before {
 input[type='checkbox']:disabled {
   opacity: 0.5;
   cursor: default;
+}
+/* « Afficher » posé dans le champ, à droite. */
+.avec-reveler {
+  position: relative;
+}
+.avec-reveler input {
+  padding-right: 76px;
+}
+.reveler {
+  position: absolute;
+  right: 10px;
+  bottom: 5px;
+  margin: 0;
+  font-size: var(--t-sm);
 }
 /* Case seule dans une cellule : on clique autour, pas seulement dessus. */
 .case {
@@ -932,6 +947,9 @@ tr:hover > td > .org-nom {
   .etat-texte {
     flex: none;
   }
+  .etat-barre {
+    flex: 0 0 120px;
+  }
 }
 .etat-texte b {
   color: var(--err);
@@ -1136,6 +1154,7 @@ tr.acces-inactif td {
    Un état normal s'écrit en texte simple ; seule une anomalie reçoit un fond. */
 .badge {
   font-size: var(--t-sm);
+  font-weight: 400;
   color: var(--ink-soft);
   white-space: nowrap;
 }
@@ -1621,7 +1640,6 @@ td input:not([type='checkbox']) {
   font-weight: 600;
   color: var(--ink-soft);
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 .choix-mode label + label {
   border-left: 1px solid var(--border-strong);
@@ -1647,7 +1665,6 @@ td input:not([type='checkbox']) {
 .palette-carte {
   position: relative;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 /* Mini-maquette du portail : porte data-palette, donc ses jetons sont ceux de SA palette. */
 .palette-apercu {
@@ -2254,6 +2271,9 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
     min-width: 186px;
     max-width: none;
   }
+  #dash-traiter-table td:has(> .etat-client) {
+    width: 36%;
+  }
   table.clients .nom {
     white-space: normal;
   }
@@ -2428,6 +2448,10 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
     min-height: var(--h);
     padding: 0;
     box-shadow: none;
+  }
+  /* Le nom et « 3 documents » se touchent du doigt l'un sous l'autre : leurs cibles ne se recouvrent pas. */
+  table.cartes td.carte-titre .lien-ligne {
+    margin-bottom: 4px;
   }
   table.cartes thead .case {
     display: inline-flex;

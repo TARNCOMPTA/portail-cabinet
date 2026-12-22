@@ -116,6 +116,17 @@ await etape('Impôts : sélection puis récupération (interceptée)', async () 
   assert.equal(lances[0].corps.ids.length, 2);
   await p.waitForTimeout(100);
   if (await p.locator('#btn-selection-vider').isVisible()) await p.click('#btn-selection-vider');
+  // L'écran doit dire la même chose que la sélection, dans les deux sens.
+  const cochees = () => p.locator('.row-check:checked').count();
+  assert.equal(await cochees(), 0);
+  const nb = await p.locator('.row-check').count();
+  await p.locator('#check-all').check();
+  await p.locator('.row-check').nth(0).uncheck();
+  assert.equal(await cochees(), nb - 1);
+  await p.locator('#check-all').check();
+  assert.equal(await cochees(), nb);
+  await p.click('#btn-selection-vider');
+  assert.equal(await cochees(), 0);
 });
 
 await etape('Impôts : choix des documents à récupérer', async () => {
@@ -258,7 +269,9 @@ await etape('Tableau de bord : liste à traiter, corriger, réessayer', async ()
   const avant = lances.length;
   await vue('corriger-relancer');
   await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer et récupérer' }).click();
-  await bulle(/Saisis le nouveau mot de passe/);
+  assert.match(await p.locator('dialog[open] [name=password]').evaluate((c) => c.validationMessage), /Saisis le nouveau mot de passe/);
+  await p.locator('dialog[open] .reveler').click();
+  assert.equal(await p.getAttribute('dialog[open] [name=password]', 'type'), 'text');
   assert.equal(lances.length, avant); // jamais avec le mot de passe déjà refusé
   await p.fill('dialog[open] [name=password]', 'nouveau-mdp');
   await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer et récupérer' }).click();

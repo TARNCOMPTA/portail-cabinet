@@ -159,7 +159,7 @@
         .slice((page - 1) * PAR_PAGE, page * PAR_PAGE)
         .map(
           (c) => `<tr>
-        <td class="nom">${esc(c.nom)}${c.nom_verrouille ? ' <i class="ph ph-lock-simple" role="img" aria-label="Nom personnalisé" title="Nom personnalisé : la synchronisation ne l\'écrase pas"></i>' : ''}</td>
+        <td class="nom">${lienClient('urssaf', c)}${c.nom_verrouille ? ' <i class="ph ph-lock-simple" role="img" aria-label="Nom personnalisé" title="Nom personnalisé : la synchronisation ne l\'écrase pas"></i>' : ''}</td>
         <td class="siret">${esc(c.siret)}</td>
         <td>${c.cabinet_libelle ? esc(c.cabinet_libelle) : '<span class="badge err">Aucun compte</span>'}</td>
         <td class="num">${lienDocs(c, `data-u-docs="${c.id}"`)}</td>

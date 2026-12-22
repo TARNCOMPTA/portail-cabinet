@@ -54,9 +54,10 @@ function statut(etat) {
 }
 // La raison d'un échec en trois mots, pour les listes : assez pour savoir quoi faire. Le message
 // complet du robot reste au survol et dans la fiche du client. Rien de reconnu : le message tel quel.
+const INTROUVABLE = 'Dossier introuvable sur le site';
 const MOTIFS = [
   [/habilitation/i, 'Habilitation manquante'],
-  [/aucun r[ée]sultat|dossier.*introuvable/i, 'Dossier introuvable sur le site'],
+  [/aucun r[ée]sultat|dossier.*introuvable/i, INTROUVABLE],
   [/code de sécurité|double authentification/i, 'Code de sécurité non reçu'],
   [/session.*(expir|introuvable)|captcha/i, 'Session expirée'],
   [/compte.*bloqué/i, 'Compte bloqué par la caisse'],
@@ -68,10 +69,11 @@ const MOTIFS = [
 ];
 const motifCourt = (message) => MOTIFS.find(([forme]) => forme.test(message))?.[1] || message;
 // Relancer n'y changera rien : c'est la fiche, le compte ou la caisse qu'il faut voir d'abord.
-const SANS_ISSUE = ['Habilitation manquante', 'Dossier introuvable sur le site', 'Compte bloqué par la caisse', 'Compte non configuré'];
+const modifieDepuis = (c) => String(c.updated_at || '') > String(c.dernier_run || '');
+const SANS_ISSUE = ['Habilitation manquante', INTROUVABLE, 'Compte bloqué par la caisse', 'Compte non configuré'];
 const attendAction = (c) => {
   const etat = etatClient(c);
-  return etat !== 'succes' && !(etat === 'echec' && SANS_ISSUE.includes(motifCourt(c.dernier_message || '')));
+  return etat !== 'succes' && !(etat === 'echec' && SANS_ISSUE.includes(motifCourt(c.dernier_message || '')) && !modifieDepuis(c));
 };
 // Cellule « Dernière récupération » : état, date, et la raison quand il y a un problème.
 function celluleEtat(c, { complet = false } = {}) {
@@ -80,6 +82,13 @@ function celluleEtat(c, { complet = false } = {}) {
   const motif = message ? `<span class="motif" title="${esc(message)}">${esc(complet ? message : motifCourt(message))}</span>` : '';
   return `<div class="etat-client">${statut(etat)}${c.dernier_run ? `<span class="date" title="${fmtDate(c.dernier_run)}">${fmtPassage(c.dernier_run)}</span>` : ''}${motif}</div>`;
 }
+
+// Le nom d'un client ouvre sa fiche, dans toutes les listes (ouvrirFicheDe, app.js).
+const lienClient = (source, c) => `<button type="button" class="lien-ligne" data-fiche="${source}:${c.id}">${esc(c.nom)}</button>`;
+document.addEventListener('click', (e) => {
+  const [source, id] = e.target.closest?.('[data-fiche]')?.dataset.fiche.split(':') || [];
+  if (source) ouvrirFicheDe(source, Number(id));
+});
 
 // Nombre de documents, cliquable. Sur téléphone la colonne n'a plus d'en-tête : le mot suit.
 function lienDocs(c, attributs) {
@@ -136,6 +145,9 @@ document.addEventListener('click', (e) => {
 });
 // Le bouton principal d'un client, le même partout : corriger si le mot de passe est refusé.
 function boutonClient(source, c) {
+  // Dossier introuvable : vérifier l'identifiant d'abord ; fiche modifiée depuis, on peut réessayer.
+  if (etatClient(c) === 'echec' && motifCourt(c.dernier_message || '') === INTROUVABLE && !modifieDepuis(c))
+    return `<button type="button" class="btn small primary" data-pf="editer:${source}:${c.id}" aria-label="Modifier : ${esc(c.nom)}">Modifier</button>`;
   // Impôts et URSSAF : le mot de passe est celui du compte du cabinet, pas du client (corriger).
   const [action, nom] =
     etatClient(c) === 'bloque'
@@ -159,6 +171,9 @@ function rendreSiChange(el, html) {
   el.innerHTML = html;
   return true;
 }
+
+// Une case cochée à la main change la ligne sans passer par ici : le dernier rendu ne vaut plus.
+document.addEventListener('change', (e) => dernierRendu.delete(e.target.closest?.('tbody')), true);
 
 // ---- Tri d'un tableau de clients ---------------------------------------------------
 // Les en-têtes portent data-sort="champ". Sur téléphone (sans en-têtes), une liste « Trier par »
@@ -236,6 +251,32 @@ document.addEventListener('click', (e) => {
   const copier = e.target.closest?.('[data-copier-valeur]');
   if (copier) copierTexte(document.getElementById(copier.dataset.copierValeur).value);
 });
+
+// « Afficher » dans un champ mot de passe : on relit ce qu'on tape avant de risquer un blocage.
+function revelable(champ) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'lien reveler';
+  b.textContent = 'Afficher';
+  const montrer = (oui) => {
+    champ.type = oui ? 'text' : 'password';
+    b.textContent = oui ? 'Masquer' : 'Afficher';
+    b.setAttribute('aria-label', oui ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+  };
+  montrer(false);
+  b.addEventListener('click', () => {
+    montrer(champ.type === 'password');
+    champ.focus();
+  });
+  champ.form.addEventListener('reset', () => montrer(false));
+  champ.autocomplete = 'new-password';
+  champ.placeholder = ''; // il passerait sous le bouton, et le libellé suffit
+  champ.closest('label').after(b);
+  const boite = document.createElement('div');
+  boite.className = 'avec-reveler';
+  b.before(boite);
+  boite.append(champ.closest('label'), b);
+}
 
 // Remplacent confirm() et prompt(). La première ligne de la question devient le titre ; le bouton
 // porte le nom de l'action, pas « OK ».
