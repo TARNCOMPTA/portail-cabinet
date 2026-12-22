@@ -50,7 +50,7 @@ Ajouter ce serveur dans la config MCP (ex. Claude Desktop : `claude_desktop_conf
 
 - `PORTAIL_URL` = adresse du portail, **obligatoire** (aucune valeur par défaut).
 - `PORTAIL_API_KEY` = clé générée dans le portail (en-tete `X-API-Key`).
-- Repli possible sans clé : `PORTAIL_EMAIL` + `PORTAIL_PASSWORD` (compte collaborateur).
+- Repli possible sans clé : `PORTAIL_EMAIL` + `PORTAIL_PASSWORD` (compte collaborateur). Impossible si ce compte a la **double authentification** : utiliser une clé API.
 - Redémarrer le client Claude après modification de la config.
 - Pour **Claude Code** : `claude mcp add portail-cabinet -s user -e PORTAIL_URL=https://portail.cabinet.example -e PORTAIL_API_KEY=la-cle -- node X:/portail-cabinet/mcp-portail/index.mjs`
 

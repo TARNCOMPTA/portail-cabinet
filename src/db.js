@@ -10,6 +10,8 @@ import { creerBannissementIp } from './securite-ip.js';
 import { creerCabinets } from './cabinets-db.js';
 import { filtreRuns } from './filtre-runs.js';
 import { enLot } from './lot-sql.js';
+import { hacherJeton, hacherColonne, effacerTraces } from './jetons.js';
+import { creerDoubleAuth } from './double-auth-db.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '..', 'data');
@@ -349,14 +351,25 @@ db.exec(`
   if (!cols.includes('apparence')) db.exec('ALTER TABLE users ADD COLUMN apparence TEXT');
 }
 
+// Migration : les sessions étaient enregistrées en clair. Hachées sur place, elles restent
+// ouvertes.
+if (hacherColonne(db, 'sessions', 'token')) effacerTraces(db);
+
+// Double authentification (codes à 6 chiffres, codes de secours) et clés d'accès.
+export const doubleAuth = creerDoubleAuth(db);
+
 export function countUsers() {
   return db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
 }
 export function listUsers() {
   return db
-    .prepare('SELECT id, email, nom, role, actif, created_at, last_login FROM users ORDER BY email COLLATE NOCASE')
+    .prepare(
+      `SELECT id, email, nom, role, actif, created_at, last_login, totp_secret IS NOT NULL AS double_auth,
+              (SELECT COUNT(*) FROM passkeys p WHERE p.user_id = users.id) AS nb_passkeys
+       FROM users ORDER BY email COLLATE NOCASE`,
+    )
     .all()
-    .map((u) => ({ ...u, actif: !!u.actif }));
+    .map((u) => ({ ...u, actif: !!u.actif, double_auth: !!u.double_auth }));
 }
 export function getUserByEmail(email) {
   return db.prepare('SELECT * FROM users WHERE email = ?').get(
@@ -402,8 +415,9 @@ export function touchUserLogin(id) {
   db.prepare("UPDATE users SET last_login = datetime('now') WHERE id = ?").run(id);
 }
 
+// Le jeton de session n'est enregistré que haché (src/jetons.js) : le clair est dans le cookie.
 export function createSession(token, userId, expireISO) {
-  db.prepare('INSERT INTO sessions (token, user_id, expire_le) VALUES (?, ?, ?)').run(token, userId, expireISO);
+  db.prepare('INSERT INTO sessions (token, user_id, expire_le) VALUES (?, ?, ?)').run(hacherJeton(token), userId, expireISO);
 }
 export function getSessionUser(token) {
   const r = db
@@ -411,7 +425,7 @@ export function getSessionUser(token) {
       `SELECT u.id, u.email, u.nom, u.role, u.actif, s.expire_le
     FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
     )
-    .get(token);
+    .get(hacherJeton(token));
   if (!r) return null;
   if (Date.parse(r.expire_le) < Date.now()) {
     deleteSession(token);
@@ -421,10 +435,14 @@ export function getSessionUser(token) {
   return { id: r.id, email: r.email, nom: r.nom, role: r.role };
 }
 export function deleteSession(token) {
-  db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+  db.prepare('DELETE FROM sessions WHERE token = ?').run(hacherJeton(token));
 }
 export function deleteUserSessions(userId) {
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+}
+/** Ferme les autres sessions du collaborateur (celle-ci reste ouverte). */
+export function deleteOtherSessions(userId, token) {
+  db.prepare('DELETE FROM sessions WHERE user_id = ? AND token <> ?').run(userId, hacherJeton(token));
 }
 export function purgerSessionsExpirees() {
   db.prepare("DELETE FROM sessions WHERE expire_le < datetime('now')").run();

@@ -207,6 +207,34 @@ Variables avancées (déjà réglées dans `docker-compose.yml`, à modifier seu
 portail envoie aussi un battement de cœur régulier et une alerte quand une récupération
 planifiée n'a pas eu lieu : voir [INTEGRATION-N8N.md](INTEGRATION-N8N.md).
 
+## Sécurité de la connexion
+
+Chaque collaborateur règle la sienne dans **Paramètres ▸ Mon compte** :
+
+- **Double authentification** — en plus du mot de passe, un code à 6 chiffres donné par une
+  application du téléphone (Google Authenticator, Microsoft Authenticator, Bitwarden…).
+  Exigée au portail **et** sur la page qui autorise Claude ou un autre connecteur. À
+  l'activation, 10 codes de secours s'affichent **une seule fois** : les conserver ailleurs
+  que sur le téléphone.
+- **Clés d'accès (passkeys)** — connexion par empreinte, visage ou code PIN de l'appareil,
+  sans mot de passe ni code. Il faut une adresse en https. Une clé d'accès est liée à
+  l'adresse du portail : si l'adresse change, il faut en créer de nouvelles. Elle ne ferme
+  pas la connexion par mot de passe : activer aussi la double authentification.
+
+**Téléphone perdu** : utiliser un code de secours, une clé d'accès sur un autre appareil, ou
+demander à un administrateur (**Collaborateurs ▸ Réinit. double auth.**). Si plus aucun
+administrateur ne peut entrer, sur le serveur :
+
+```bash
+cd /opt/portail && sudo docker compose exec app node reinitialiser-2fa.js adresse@du-compte
+```
+
+Changer un mot de passe ferme les sessions et déconnecte Claude ; les clés d'accès du compte
+sont supprimées aussi, sauf si l'on décoche la case prévue.
+
+Les jetons de session et de connecteur ne sont enregistrés que hachés : une copie des bases
+ne permet pas de se connecter avec.
+
 ## Mises à jour
 
 Le portail se met à jour **en un clic, sans toucher au serveur** : le numéro de version
@@ -237,6 +265,7 @@ tar czf portail-sauvegarde-$(date +%F).tar.gz -C /opt/portail data downloads
 | Erreur de certificat HTTPS                 | Vérifier le DNS (`nslookup domaine`), puis `sudo docker compose restart caddy` |
 | Récupération impôts bloquée                | Cliquer sur « 🖥️ Captcha » en haut du portail et saisir la captcha             |
 | Compte caisse marqué 🔒                    | Mot de passe refusé par la caisse : le corriger dans la fiche client           |
+| Téléphone de double authentification perdu | Voir « Sécurité de la connexion »                                              |
 | Redémarrer le portail                      | `cd /opt/portail && sudo docker compose restart`                               |
 | Tout reconstruire (sans perte de données)  | `cd /opt/portail && sudo docker compose up -d --build`                         |
 
