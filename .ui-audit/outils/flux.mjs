@@ -344,6 +344,18 @@ await etape('Paramètres : horaires', async () => {
   await p.locator('#tab-dashboard', { hasText: /à 2/ }).waitFor();
 });
 
+await etape('Historiques et QR code, chargés à la demande', async () => {
+  for (const o of ['impots', 'urssaf', 'carpimko']) {
+    await aller(`${o}/historique`);
+    await p.locator(`#hist-${o} .hist-session`).first().waitFor();
+  }
+  await aller('parametres/moncompte');
+  await p.fill('#form-da-preparer [name=actuel]', 'Admin-mdp-123');
+  await p.click('#form-da-preparer [type=submit]');
+  await p.locator('#da-qr svg').waitFor();
+  await p.click('#da-annuler');
+});
+
 await etape('Paramètres : comptes et équipe', async () => {
   await aller('parametres');
   await p.click('[data-ouvrir=cab-ajout]');

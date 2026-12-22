@@ -826,11 +826,7 @@ function renderHistorique(el, runs) {
   });
 }
 
-let runsAll = [];
-async function chargerRuns() {
-  runsAll = await api('/api/runs');
-  renderHistorique($('#hist-impots'), runsAll);
-}
+const chargerRuns = historique('imp', async () => renderHistorique($('#hist-impots'), await api('/api/runs')));
 
 // ---- Suivi d'avancement (journal en direct) -------------------------------
 let progressMasque = false;
@@ -1101,6 +1097,7 @@ const SOURCES = [
 
 $('#docs-filtre-source').insertAdjacentHTML('beforeend', SOURCES.map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join(''));
 
+let docsCharges = false;
 async function chargerDocuments() {
   try {
     const listesDocs = await Promise.all(SOURCES.map((s) => api(s.docs).catch(() => [])));
@@ -1115,7 +1112,9 @@ async function chargerDocuments() {
   } catch {
     tousDocs = [];
   }
+  docsCharges = true;
   rendreDerniersDocuments();
+  if ($('#tab-dashboard').classList.contains('attente')) rendreATraiter();
   afficherPageDocs();
 }
 function docsAffiches() {
@@ -1693,20 +1692,20 @@ function activerOnglet(nom) {
   if (nom === 'messages') chargerMessages();
   if (nom === 'documents') chargerDocuments();
   if (nom === 'quarantaine') chargerQuarantaine();
+  if (nom === 'parametres') chargerReglages();
 }
 const vueDe = (tab) => tab.dataset.subtab || tab.id.split('-onglet-')[1];
 function suivreAdresse() {
   const [page, vue] = location.hash.slice(1).split('/');
   const pane = document.getElementById(`tab-${page}`);
   const nom = pane ? page : 'dashboard';
-  if (nom !== ongletActif) activerOnglet(nom);
+  const change = nom !== ongletActif;
+  if (change) activerOnglet(nom);
   if (!pane) return;
   const tabs = [...pane.querySelectorAll('[role=tab]:not([hidden])')];
   const cible = tabs.find((b) => vueDe(b) === vue) || tabs[0];
-  if (cible && (cible.getAttribute('aria-selected') !== 'true' || !dejaOuverts.has(page))) cible.click();
-  dejaOuverts.add(page);
+  if (cible && (change || cible.getAttribute('aria-selected') !== 'true')) cible.click();
 }
-const dejaOuverts = new Set();
 const aller = (adresse) => {
   // pushState plutôt que location.hash : la page change tout de suite, pas au prochain tour.
   if (location.hash.slice(1) !== adresse) history.pushState(null, '', `#${adresse}`);
@@ -1924,17 +1923,17 @@ function rendreOrganismes(parSource) {
 
 // ---- À traiter : tout ce qui attend quelqu'un, au même endroit, avec le bouton qui règle ----
 const A_TRAITER = 6;
-let enQuarantaine = 0;
+let enQuarantaine = null; // inconnu tant que la quarantaine n'a pas répondu
 let toutATraiter = false;
 // Rien ne s'affiche avant que toutes les listes soient là : sinon la page se construit par à-coups
-// et les lignes bougent sous le curseur. Au-delà de 3 s (organisme muet), on montre ce qu'on a.
+// et les lignes bougent sous le curseur. Au-delà de 8 s (organisme muet), on montre ce qu'on a.
 let toutMontrer = false;
 setTimeout(() => {
   toutMontrer = true;
   rendreATraiter();
-}, 3000);
+}, 8000);
 function rendreATraiter() {
-  if (!toutMontrer && !SOURCES.every((o) => PORTEFEUILLE[o.key])) return;
+  if (!toutMontrer && !(totaux && enQuarantaine !== null && docsCharges && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
   $('#tab-dashboard').classList.remove('attente');
   const lignes = SOURCES.flatMap((o) =>
     (PORTEFEUILLE[o.key]?.clients || []).filter((c) => ['bloque', 'echec'].includes(etatClient(c))).map((c) => ({ o, c, etat: etatClient(c) })),
@@ -1961,7 +1960,7 @@ function rendreATraiter() {
   plus.hidden = n <= A_TRAITER;
   plus.textContent = toutATraiter ? 'Réduire la liste' : `Afficher les ${n - A_TRAITER} autres`;
   $('#dash-quarantaine').hidden = !enQuarantaine;
-  $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine, 'document')} en quarantaine, à vérifier avant classement.`;
+  $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine || 0, 'document')} en quarantaine, à vérifier avant classement.`;
 }
 $('#dash-traiter-plus').addEventListener('click', () => {
   toutATraiter = !toutATraiter;
@@ -2011,6 +2010,7 @@ async function chargerDashboard() {
       if (c && !c.textContent) c.textContent = st.clients || '';
     }
     rendreOrganismes(s.parSource || {});
+    if ($('#tab-dashboard').classList.contains('attente')) rendreATraiter();
   } catch {
     /* ignore */
   }
@@ -2078,24 +2078,33 @@ async function chargerMoi() {
     $('#panel-users').hidden = false;
     const sb = $('#subtab-btn-users');
     if (sb) sb.hidden = false;
-    chargerUsers();
     const sbAcces = $('#subtab-btn-acces');
     if (sbAcces) sbAcces.hidden = false;
     $('#panel-acces').hidden = false;
-    chargerAcces();
     $('#panel-maj').hidden = false;
     chargerMaj();
     $('#subtab-btn-cabinet').hidden = false;
     $('#panel-branding').hidden = false;
     $('#panel-n8n').hidden = false;
-    chargerIntegration();
     $('#panel-myunisoft').hidden = false;
-    chargerMyunisoft();
     $('#panel-carcdsf-tiers').hidden = false;
-    chargerCarcdsfTiers();
     $('#panel-boite-codes').hidden = false;
-    chargerBoiteCodes();
+    if (ongletActif === 'parametres') chargerReglages();
   }
+}
+// Rien de tout cela ne sert ailleurs que dans les réglages. Les formulaires ne sont remplis
+// qu'une fois : revenir sur la page n'efface pas une saisie en cours.
+let reglagesRemplis = false;
+function chargerReglages() {
+  if (moi?.role !== 'admin') return;
+  chargerUsers();
+  chargerAcces();
+  if (reglagesRemplis) return;
+  reglagesRemplis = true;
+  chargerIntegration();
+  chargerMyunisoft();
+  chargerCarcdsfTiers();
+  chargerBoiteCodes();
 }
 
 // ---- Intégration n8n (webhook sortant + API) --------------------------------

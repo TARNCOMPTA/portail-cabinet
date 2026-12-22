@@ -80,11 +80,27 @@
       "juge": "auteur",
       "decision": "gardée",
       "defauts": ""
+    },
+    {
+      "passe": "05-performance",
+      "date": "2026-12-22",
+      "sujet": "Démarrage : 202 Ko au lieu de 737, 53 requêtes au lieu de 68, plus aucun décalage",
+      "notes": {
+        "esthetique": 85,
+        "ergonomie": 89,
+        "coherence": 85,
+        "accessibilite": 77,
+        "performance": 97
+      },
+      "total": 86.6,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
     }
   ],
   "reste": [
-    "performance mobile",
     "historique",
-    "page de connexion"
+    "page de connexion",
+    "thème sombre"
   ]
 }

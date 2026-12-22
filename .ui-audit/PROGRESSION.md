@@ -9,6 +9,7 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 | 02-structure | Pages organismes : onglets, fenêtres, menus de ligne, états et motifs, adresses | 79 | 78 | 82 | 90 | 95 | **84.8** | auteur | gardée |
 | 03-pilotage | Tableau de bord « À traiter », fiche client, recherche globale, fenêtres accessibles de partout | 82 | 85 | 85 | 90 | 90 | **86.4** | auteur | gardée |
 | 04-reglages | Messages en deux volets, quarantaine en onglets, réglages rangés par sujet | 85 | 88 | 85 | 89 | 85 | **86.4** | auteur | gardée |
+| 05-performance | Démarrage : 202 Ko au lieu de 737, 53 requêtes au lieu de 68, plus aucun décalage | 85 | 89 | 85 | 77 | 97 | **86.6** | auteur | gardée |
 
 ## Défauts relevés à chaque passe
 
@@ -17,6 +18,6 @@ Objectif : 95/100, ou arrêt après quatre cycles sans progrès. Fichier produit
 
 ## Reste à faire
 
-- performance mobile
 - historique
 - page de connexion
+- thème sombre

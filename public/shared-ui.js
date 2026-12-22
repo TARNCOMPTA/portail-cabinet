@@ -276,6 +276,14 @@ document.addEventListener('keydown', (e) => {
   suivant.click();
 });
 
+// Historique d'un organisme : demandé seulement quand son onglet est à l'écran, pas au démarrage
+// du portail ni pendant qu'on travaille ailleurs. Renvoie la fonction à appeler pour l'actualiser.
+function historique(prefixe, charger) {
+  const vue = document.getElementById(`${prefixe}-vue-historique`);
+  document.getElementById(`${prefixe}-onglet-historique`).addEventListener('click', charger);
+  return () => vue.checkVisibility() && charger();
+}
+
 // Tableaux en CARTES sur téléphone : chaque cellule reçoit le libellé de sa colonne
 // (data-label) et son rôle (titre de la carte, case à cocher, actions, masquée) ; la mise en
 // page est dans style.css (@media max-width 640px) — rien ne change sur grand écran.

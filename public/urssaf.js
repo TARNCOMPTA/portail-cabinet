@@ -193,15 +193,7 @@
         liste.length,
       );
   }
-  async function chargerRuns() {
-    try {
-      const runs = await api('/api/urssaf/runs');
-      // Rendu partagé « façon récupération en cours » (helper global de app.js).
-      renderHistorique(document.getElementById('hist-urssaf'), runs);
-    } catch {
-      /* ignore */
-    }
-  }
+  const chargerRuns = historique('u', async () => renderHistorique(document.getElementById('hist-urssaf'), await api('/api/urssaf/runs').catch(() => [])));
 
   const formCli = $('#form-urssaf-client');
   function resetCli() {

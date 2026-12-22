@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createServer, request } from 'node:http';
+import { createGzip } from 'node:zlib';
 import { chromium } from 'playwright';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -180,7 +182,26 @@ async function vue(nav, nomVue) {
   return { pages: res, erreurs: [...erreurs] };
 }
 
+// En production, Caddy compresse tout (« encode zstd gzip » du Caddyfile) ; le serveur d'essai, non.
+// Ce relais remet la même compression, pour noter ce que les collaborateurs reçoivent vraiment.
+const relais = () =>
+  new Promise((pret) => {
+    const s = createServer((q, r) => {
+      const amont = request(BASE + q.url, { method: q.method, headers: { ...q.headers, 'accept-encoding': 'identity' } }, (a) => {
+        const h = { ...a.headers };
+        if (!/text|json|javascript|svg/.test(h['content-type'] || '')) return (r.writeHead(a.statusCode, h), a.pipe(r));
+        delete h['content-length'];
+        r.writeHead(a.statusCode, { ...h, 'content-encoding': 'gzip', vary: 'Accept-Encoding' });
+        a.pipe(createGzip()).pipe(r);
+      });
+      amont.on('error', () => r.destroy());
+      q.pipe(amont);
+    }).listen(0, () => pret(s));
+  });
+
 async function lighthouse() {
+  const compresse = await relais();
+  const PAR = `http://localhost:${compresse.address().port}`;
   const lh = (await import(pathToFileURL(outils.resolve('lighthouse')).href)).default;
   const desktop = (await import(pathToFileURL(outils.resolve('lighthouse/core/config/desktop-config.js')).href)).default;
   const { launch } = await import(pathToFileURL(outils.resolve('chrome-launcher')).href);
@@ -202,7 +223,7 @@ async function lighthouse() {
       essais.push(
         (
           await lh(
-            BASE + url,
+            PAR + url,
             {
               port: chrome.port,
               extraHeaders: en,
@@ -230,6 +251,8 @@ async function lighthouse() {
     };
   }
   await chrome.kill();
+  compresse.closeAllConnections();
+  compresse.close();
   return out;
 }
 

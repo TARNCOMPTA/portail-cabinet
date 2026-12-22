@@ -24,11 +24,11 @@
     });
 
   function afficher(s) {
-    if (moi?.role === 'admin') chargerUsers().catch(() => {}); // colonne « Protection » des collaborateurs
+    if (moi?.role === 'admin' && ongletActif === 'parametres') chargerUsers().catch(() => {}); // colonne « Protection » des collaborateurs
     $('#da-etat').textContent = s.totp ? 'active' : 'inactive';
     $('#da-info').hidden = !s.totp;
     $('#da-info').textContent = s.totp
-      ? `Active depuis le ${date(s.totp_depuis)}. Codes de secours restants : ${s.codes_restants}${s.codes_restants < 3 ? ' — pense à en créer de nouveaux' : ''}.`
+      ? `Active depuis le ${date(s.totp_depuis)}. Codes de secours restants : ${s.codes_restants}${s.codes_restants < 3 ? ' (pense à en créer de nouveaux)' : ''}.`
       : '';
     montrer(s.totp ? '#form-da-gerer' : '#form-da-preparer');
 
@@ -45,13 +45,24 @@
     $('#table-passkeys tbody').innerHTML = s.passkeys
       .map(
         (k) => `<tr><td>${esc(k.nom)}</td><td>${date(k.cree_le)}</td><td>${date(k.derniere_utilisation)}</td>
-          <td><div class="row-actions"><button type="button" class="btn small danger" data-pk="${k.id}" data-nom="${esc(k.nom)}">Suppr.</button></div></td></tr>`,
+          <td><div class="row-actions"><button type="button" class="btn small danger" data-pk="${k.id}" data-nom="${esc(k.nom)}">Supprimer</button></div></td></tr>`,
       )
       .join('');
   }
   const charger = async () => afficher(await api('/api/me/securite'));
 
-  function dessinerQr(texte) {
+  // Bibliothèque demandée à la première activation seulement : 57 Ko inutiles à tous les autres.
+  const chargerQr = () =>
+    new Promise((pret, echec) => {
+      if (window.qrcode) return pret();
+      const s = document.createElement('script');
+      s.src = 'vendor/qrcode/qrcode.js';
+      s.onload = pret;
+      s.onerror = () => echec(new Error('QR code indisponible, recharge la page.'));
+      document.head.append(s);
+    });
+  async function dessinerQr(texte) {
+    await chargerQr();
     const qr = qrcode(0, 'M');
     qr.addData(texte);
     qr.make();
@@ -75,7 +86,7 @@
     const r = await envoyer('totp/preparer', { actuel: f.actuel.value });
     f.reset();
     ticket = r.ticket;
-    dessinerQr(r.uri);
+    await dessinerQr(r.uri);
     $('#da-cle').textContent = r.secret.match(/.{1,4}/g).join(' ');
     montrer('#form-da-activer');
     $('#form-da-activer').code.focus();

@@ -106,15 +106,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     el('filtre-etat').value = 'bloque';
     el('filtre-etat').dispatchEvent(new Event('change'));
   });
-  async function chargerRuns() {
-    try {
-      const runs = await api(ep('/runs'));
-      // Rendu partagé « façon récupération en cours » (helper global de app.js).
-      renderHistorique(document.getElementById(`hist-${source}`), runs);
-    } catch {
-      /* ignore */
-    }
-  }
+  const chargerRuns = historique(P, async () => renderHistorique(document.getElementById(`hist-${source}`), await api(ep('/runs')).catch(() => [])));
 
   const form = $(`#form-${source}`);
   function resetForm() {

@@ -1122,9 +1122,12 @@ table.clients td {
 .sur-tel {
   display: none;
 }
-/* Invisible mais à sa place : aucun décalage quand les données arrivent (app.js, rendreATraiter). */
+/* Affiché d'un bloc quand tout est arrivé : rien ne se décale sous le curseur (app.js, rendreATraiter). */
 .attente > .panel {
-  visibility: hidden;
+  display: none;
+}
+#dash-resume {
+  min-height: 1.5em;
 }
 table.clients .refs {
   white-space: normal;
