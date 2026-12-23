@@ -285,6 +285,14 @@ export const PARCOURS = [
       await g.clic('#planif-save');
       await g.voir('#planif-save:disabled');
     },
+    async apres(g) {
+      await nav(g, 'parametres');
+      await g.clic('#subtab-btn-planif');
+      await g.voir('#table-planif tbody tr');
+      await g.clic('#planif-ajouter');
+      await g.clic('#planif-save');
+      await g.voir('#planif-save:disabled');
+    },
     async verifier(g) {
       const p = (await g.api('/api/planifications')).filter((x) => x.source === 'urssaf' && x.actif && x.heure === 2);
       assert.deepEqual(p.map((x) => x.jour).sort(), [1, 2, 3, 4, 5]);

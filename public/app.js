@@ -1860,37 +1860,44 @@ const PLANIF_LBL = { urssaf: 'URSSAF', carpimko: 'CARPIMKO', carmf: 'CARMF', car
 let planifs = null; // horaires enregistrés, partagés avec le tableau de bord
 const PLANIF_JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const PLANIF_ORDRE = ['urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir'];
-// Plusieurs horaires possibles par organisme : chaque ligne du tableau est un horaire
-// indépendant (« Ajouter un horaire », corbeille pour retirer) ; « Enregistrer » envoie tout.
-function lignePlanif(p = { source: 'urssaf', actif: true, jour: 1, heure: 2 }) {
+// Une ligne = un organisme, une heure et ses jours cochés. Le serveur garde un horaire par jour :
+// on regroupe à l'affichage, on redéplie à l'enregistrement (horairesSaisis).
+function lignePlanif(
+  p = { source: PLANIF_ORDRE.find((s) => !horairesPlanif().some((h) => h.source === s && h.actif)) || 'urssaf', actif: true, jours: [1, 2, 3, 4, 5], heure: 2 },
+) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td><select class="planif-source" aria-label="Organisme">${PLANIF_ORDRE.map((s) => `<option value="${s}" ${p.source === s ? 'selected' : ''}>${PLANIF_LBL[s]}</option>`).join('')}</select></td>
     <td><label class="case"><input type="checkbox" class="planif-actif" aria-label="Horaire actif" ${p.actif ? 'checked' : ''}></label></td>
-    <td><select class="planif-jour" aria-label="Jour">${PLANIF_JOURS.slice(1)
-      .map((j, i) => `<option value="${i + 1}" ${p.jour === i + 1 ? 'selected' : ''}>${j}</option>`)
-      .join('')}</select></td>
+    <td><div class="planif-jours" role="group" aria-label="Jours">${PLANIF_JOURS.slice(1)
+      .map(
+        (j, i) =>
+          `<label title="${j}"><input type="checkbox" value="${i + 1}" aria-label="${j}" ${p.jours.includes(i + 1) ? 'checked' : ''}><span>${j.slice(0, 2)}</span></label>`,
+      )
+      .join('')}</div></td>
     <td><select class="planif-heure" aria-label="Heure">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${p.heure === h ? 'selected' : ''}>${String(h).padStart(2, '0')}h00</option>`).join('')}</select></td>
     <td class="planif-suite"></td>
     <td><button type="button" class="btn small icone planif-suppr" aria-label="Retirer cet horaire" title="Retirer cet horaire"><i class="ph ph-trash" aria-hidden="true"></i></button></td>`;
   return tr;
 }
-const horaireSaisi = (tr) => ({
-  source: tr.querySelector('.planif-source').value,
-  actif: tr.querySelector('.planif-actif').checked,
-  jour: Number(tr.querySelector('.planif-jour').value),
-  heure: Number(tr.querySelector('.planif-heure').value),
-});
+const horairesSaisis = (tr) =>
+  [...tr.querySelectorAll('.planif-jours input:checked')].map((c) => ({
+    source: tr.querySelector('.planif-source').value,
+    actif: tr.querySelector('.planif-actif').checked,
+    jour: Number(c.value),
+    heure: Number(tr.querySelector('.planif-heure').value),
+  }));
+const horairesPlanif = () => [...document.querySelectorAll('#table-planif tbody tr')].flatMap(horairesSaisis);
 // Ce que donnera chaque ligne une fois enregistrée ; `modifie` : l'écran diffère du serveur.
 function majPlanif(modifie) {
   const lignes = [...document.querySelectorAll('#table-planif tbody tr')];
   for (const tr of lignes) {
-    const h = horaireSaisi(tr);
-    tr.classList.toggle('inactive', !h.actif);
-    tr.querySelector('.planif-suite').innerHTML = h.actif ? prochainPassage(h.source, [h]) : 'Aucun';
+    const actifs = horairesSaisis(tr).filter((h) => h.actif);
+    tr.classList.toggle('inactive', !actifs.length);
+    tr.querySelector('.planif-suite').innerHTML = actifs.length ? prochainPassage(actifs[0].source, actifs) : 'Aucun';
   }
   $('#table-planif').hidden = !lignes.length;
-  $('#planif-aucune').hidden = lignes.some((tr) => horaireSaisi(tr).actif);
+  $('#planif-aucune').hidden = horairesPlanif().some((h) => h.actif);
   $('#planif-info').textContent = modifie ? 'Modifications non enregistrées.' : '';
   $('#planif-save').disabled = !modifie;
 }
@@ -1906,7 +1913,13 @@ async function chargerPlanifs() {
   if (!tb) return;
   pls.sort((a, b) => PLANIF_ORDRE.indexOf(a.source) - PLANIF_ORDRE.indexOf(b.source) || a.jour - b.jour || a.heure - b.heure);
   tb.innerHTML = '';
-  for (const p of pls) tb.appendChild(lignePlanif(p));
+  const groupes = new Map();
+  for (const p of pls) {
+    const cle = [p.source, p.heure, !!p.actif].join();
+    if (!groupes.has(cle)) groupes.set(cle, { ...p, jours: [] });
+    groupes.get(cle).jours.push(p.jour);
+  }
+  for (const p of groupes.values()) tb.appendChild(lignePlanif(p));
   majPlanif(false);
 }
 $('#planif-ajouter')?.addEventListener('click', () => {
@@ -1923,8 +1936,7 @@ $('#planif-save')?.addEventListener('click', async () => {
   const btn = $('#planif-save');
   btn.disabled = true;
   try {
-    const lignes = [...document.querySelectorAll('#table-planif tbody tr')].map(horaireSaisi);
-    await api('/api/planifications', { method: 'PUT', body: JSON.stringify({ lignes }) });
+    await api('/api/planifications', { method: 'PUT', body: JSON.stringify({ lignes: horairesPlanif() }) });
     await chargerPlanifs();
     planifs = null;
     chargerDashboard(); // prochains passages
