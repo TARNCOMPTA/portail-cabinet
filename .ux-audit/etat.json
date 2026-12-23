@@ -1,0 +1,12 @@
+{
+  "depart": "8c121f7",
+  "iterations": 13,
+  "derniere_mesure": "mesures/iteration-12.json",
+  "note": 98,
+  "arret": "cible de 95 atteinte à l'itération 12",
+  "pistes": [
+    "Essai avec un collaborateur qui ne connaît pas le portail : seule vraie mesure de l'intuitivité",
+    "Moins de frappes pour trouver un client (fiches récentes)",
+    "Comparer les échecs d'une nuit réelle avant et après activation du deuxième essai"
+  ]
+}
