@@ -182,6 +182,11 @@ export const PARCOURS = [
       await g.clic('#docs-zip');
       await dl;
     },
+    async apres(g) {
+      const dl = g.p.waitForEvent('download');
+      await g.clic('#dash-nouveaux');
+      await dl;
+    },
   },
   {
     id: 'dossier',
@@ -198,6 +203,15 @@ export const PARCOURS = [
       await g.saisir('#search-docs', nom);
       const dl = g.p.waitForEvent('download');
       await g.clic('#docs-zip');
+      await dl;
+    },
+    async apres(g, { nom }) {
+      await g.touche('/');
+      await g.taper(nom);
+      await g.voir('#global-resultats [role=option]');
+      await g.touche('Enter');
+      const dl = g.p.waitForEvent('download');
+      await g.clic('#fiche-zip');
       await dl;
     },
   },
@@ -230,6 +244,15 @@ export const PARCOURS = [
       await g.voir('#fiche-client[open]');
       for (const source of ['URSSAF', 'CARPIMKO', 'Impôts'])
         await g.clic(g.p.locator('#fiche-organismes tr', { hasText: source }).getByRole('button', { name: /^(Récupérer|Réessayer)/ }));
+      await captcha(g);
+      await g.repos();
+    },
+    async apres(g, { nom }) {
+      await g.touche('/');
+      await g.taper(nom);
+      await g.voir('#global-resultats [role=option]');
+      await g.touche('Enter');
+      await g.clic('#fiche-tout');
       await captcha(g);
       await g.repos();
     },

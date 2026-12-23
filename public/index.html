@@ -232,7 +232,10 @@
           <section class="panel" id="dash-recents" hidden>
             <div class="panel-head">
               <h2>Derniers documents récupérés</h2>
-              <button type="button" class="btn small" data-goto="documents">Tous les documents</button>
+              <span class="row-actions">
+                <button type="button" class="btn small" id="dash-nouveaux" hidden></button>
+                <button type="button" class="btn small" data-goto="documents">Tous les documents</button>
+              </span>
             </div>
             <table id="dash-docs" class="compacte deux-rangs">
               <thead>
@@ -1068,6 +1071,13 @@
               </select>
               <select id="docs-filtre-annee" aria-label="Filtrer par année">
                 <option value="">Toutes les années</option>
+              </select>
+              <select id="docs-filtre-recus" aria-label="Filtrer par date d'arrivée">
+                <option value="">Arrivés à toute date</option>
+                <option value="0">Arrivés aujourd'hui</option>
+                <option value="1">Arrivés depuis hier</option>
+                <option value="7">Arrivés depuis 7 jours</option>
+                <option value="30">Arrivés depuis 30 jours</option>
               </select>
               <select id="docs-filtre-paiement" aria-label="Filtrer les avis CFE par mode de paiement">
                 <option value="">Tous les paiements CFE</option>
@@ -2209,7 +2219,10 @@
     <dialog class="fenetre fiche" id="fiche-client" aria-labelledby="fiche-titre">
       <div class="fenetre-tete">
         <h2 id="fiche-titre" tabindex="-1" autofocus></h2>
-        <button type="button" class="btn small" id="fiche-separer" hidden>Séparer les fiches</button>
+        <span class="row-actions">
+          <button type="button" class="btn small" id="fiche-separer" hidden>Séparer les fiches</button>
+          <button type="button" class="btn small primary" id="fiche-tout" hidden>Tout récupérer</button>
+        </span>
         <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
       </div>
       <table id="fiche-organismes" class="clients compacte">
@@ -2225,8 +2238,11 @@
       </table>
       <div class="panel-head">
         <h3>Documents</h3>
-        <div class="segments" id="fiche-sources" role="group" aria-label="Documents par organisme" hidden></div>
+        <span class="row-actions">
+          <button type="button" class="btn small" id="fiche-zip" hidden><i class="ph ph-download-simple" aria-hidden="true"></i> Télécharger en ZIP</button>
+        </span>
       </div>
+      <div class="segments" id="fiche-sources" role="group" aria-label="Documents par organisme" hidden></div>
       <table id="fiche-docs" class="compacte deux-rangs" hidden>
         <thead>
           <tr>

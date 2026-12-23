@@ -1115,11 +1115,21 @@ async function chargerDocuments() {
   rendreDerniersDocuments();
   afficherPageDocs();
 }
+// Récupérés depuis N jours, à compter du matin : 0 = aujourd'hui, 1 = depuis hier matin (la nuit comprise).
+function recusDepuis(jours) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - jours);
+  const seuil = d.toISOString().slice(0, 19).replace('T', ' '); // recupere_le est en UTC
+  return (doc) => String(doc.recupere_le || '') >= seuil;
+}
 function docsAffiches() {
   let liste = tousDocs;
   if (filtreAnnee) liste = liste.filter((d) => d._annee === filtreAnnee);
   const src = $('#docs-filtre-source').value;
   if (src) liste = liste.filter((d) => d._src === src);
+  const recus = $('#docs-filtre-recus').value;
+  if (recus) liste = liste.filter(recusDepuis(Number(recus)));
   const fPaiement = $('#docs-filtre-paiement').value;
   if (fPaiement) liste = liste.filter((d) => d.paiement === fPaiement);
   if (filtreDocs) {
@@ -1276,7 +1286,7 @@ $('#docs-filtre-annee')?.addEventListener('change', (e) => {
   pageDocs = 1;
   afficherPageDocs();
 });
-for (const id of ['source', 'paiement'])
+for (const id of ['source', 'recus', 'paiement'])
   $(`#docs-filtre-${id}`).addEventListener('change', () => {
     pageDocs = 1;
     // Le mode de paiement n'est lu que sur les avis d'impôts : ailleurs, le filtre n'a pas de sens.
@@ -1330,8 +1340,12 @@ $('#docs-zip')?.addEventListener('click', async () => {
   const items = docsSelection.size
     ? [...docsSelection].map((c) => ({ source: c.split(':')[0], id: Number(c.split(':')[1]) }))
     : docsAffiches().map((d) => ({ source: d._src, id: d.id }));
+  await telechargerZip(items, $('#docs-zip'));
+  majBoutonZip();
+});
+// Le même téléchargement partout : items [{ source, id }], bouton désactivé pendant la préparation.
+async function telechargerZip(items, btn) {
   if (!items.length) return toast('Aucun document à télécharger.', 'err');
-  const btn = $('#docs-zip');
   btn.disabled = true;
   toast(`Préparation du ZIP (${pluriel(items.length, 'document')})…`, 'ok');
   try {
@@ -1360,9 +1374,8 @@ $('#docs-zip')?.addEventListener('click', async () => {
     toast(err.message, 'err');
   } finally {
     btn.disabled = false;
-    majBoutonZip();
   }
-});
+}
 
 // ---- Messages (messagerie impôts sécurisée) -------------------------------
 let tousMessages = [];
@@ -1589,11 +1602,24 @@ function ouvrirFicheDe(source, id) {
   const fiche = pcClients.find((c) => c.refs.some((r) => r.cle === source && r.id === id));
   if (fiche) ouvrirFiche(fiche.key, SOURCES.find((s) => s.key === source).label);
 }
+// Tous les organismes du client en un clic, sauf ceux dont le mot de passe est à corriger d'abord.
+const ficheRecuperables = (c) =>
+  c.refs
+    .filter((r) => etatClient(r.client) !== 'bloque' && !sansCompte(r.cle, r.client))
+    .map((r) => ({ o: SOURCES.find((s) => s.key === r.cle), c: r.client }));
+$('#fiche-tout').addEventListener('click', () => recupererEnsemble(ficheRecuperables(pcClients.find((x) => x.key === ficheOuverte)), { demander: false }));
+$('#fiche-zip').addEventListener('click', (e) =>
+  telechargerZip(
+    ficheDocs.filter((d) => !ficheSource || d.source === ficheSource).map((d) => ({ source: d._src, id: d.id })),
+    e.currentTarget,
+  ),
+);
 function rendreFiche() {
   const c = pcClients.find((x) => x.key === ficheOuverte);
   if (!c) return;
   $('#fiche-titre').textContent = c.nom;
   $('#fiche-separer').hidden = !c.fusionId;
+  $('#fiche-tout').hidden = !ficheRecuperables(c).length;
   rendreSiChange(
     $('#fiche-organismes tbody'),
     c.refs
@@ -1620,7 +1646,7 @@ async function ouvrirFiche(key, source = '') {
   ficheDocs = [];
   rendreFiche();
   $('#fiche-sources').hidden = true;
-  $('#fiche-docs').hidden = true;
+  $('#fiche-docs').hidden = $('#fiche-zip').hidden = true;
   $('#fiche-vide').hidden = false;
   $('#fiche-vide').textContent = 'Chargement…';
   $('#fiche-client').showModal();
@@ -1630,7 +1656,7 @@ async function ouvrirFiche(key, source = '') {
         toast(`${r.source} : ${err.message}`, 'err'); // sinon la fiche affirmerait « aucun document »
         return [];
       });
-      return ds.map((d) => ({ ...d, source: r.source, ident: r.ident, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
+      return ds.map((d) => ({ ...d, _src: r.cle, source: r.source, ident: r.ident, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
     }),
   );
   if (ficheOuverte !== key) return; // une autre fiche a été ouverte entre-temps
@@ -1662,6 +1688,7 @@ function rendreFicheDocs() {
     )
     .join('');
   $('#fiche-docs').hidden = !docs.length;
+  $('#fiche-zip').hidden = !docs.length;
   $('#fiche-vide').hidden = !!docs.length;
   $('#fiche-vide').textContent = 'Aucun document récupéré pour ce client.';
 }
@@ -2283,10 +2310,19 @@ addEventListener('portefeuille', () => {
   rendreQuarantaine();
 });
 
+$('#dash-nouveaux').addEventListener('click', (e) =>
+  telechargerZip(
+    tousDocs.filter(recusDepuis(1)).map((d) => ({ source: d._src, id: d.id })),
+    e.currentTarget,
+  ),
+);
 const DASH_DOCS = 8;
 function rendreDerniersDocuments() {
   const derniers = [...tousDocs].sort((a, b) => String(b.recupere_le || '').localeCompare(String(a.recupere_le || ''))).slice(0, DASH_DOCS);
   $('#dash-recents').hidden = !derniers.length;
+  const nouveaux = tousDocs.filter(recusDepuis(1));
+  $('#dash-nouveaux').hidden = !nouveaux.length;
+  $('#dash-nouveaux').textContent = `Télécharger ${nouveaux.length > 1 ? `les ${nouveaux.length} arrivés` : 'celui arrivé'} depuis hier`;
   rendreSiChange(
     $('#dash-docs tbody'),
     derniers

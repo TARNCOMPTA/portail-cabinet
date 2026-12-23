@@ -2210,6 +2210,12 @@ dialog::backdrop {
   margin: 28px 0 8px;
   font-size: var(--t-lg);
 }
+.fiche .fenetre-tete {
+  align-items: center;
+}
+.fiche .fenetre-tete .row-actions {
+  margin-left: auto;
+}
 .fiche .panel-head {
   margin: 24px 0 4px;
 }
