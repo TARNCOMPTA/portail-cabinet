@@ -3,6 +3,7 @@
 import * as planif from '../planif-db.js';
 import { rythme } from '../rythme.js';
 import { requireAdmin } from '../auth.js';
+import { getSetting, setSetting } from '../db.js';
 
 export function installerPlanification(app) {
   // ---- Planification des recuperations automatiques (plusieurs horaires/organisme) ----
@@ -18,6 +19,12 @@ export function installerPlanification(app) {
     } catch (e) {
       res.status(400).json({ error: e.message });
     }
+  });
+  // Deuxième essai des échecs passagers (src/relance-auto.js), coupé par défaut.
+  app.get('/api/relance-auto', (req, res) => res.json({ actif: getSetting('relance_auto', '') === '1' }));
+  app.put('/api/relance-auto', requireAdmin, (req, res) => {
+    setSetting('relance_auto', req.body?.actif === true ? '1' : '');
+    res.json({ actif: getSetting('relance_auto', '') === '1' });
   });
   // L'interface envoie l'etat COMPLET du tableau (ajouts/modifs/suppressions en une fois).
   app.put('/api/planifications', (req, res) => {

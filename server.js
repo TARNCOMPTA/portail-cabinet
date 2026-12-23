@@ -22,7 +22,7 @@ import { installOAuth, requireAccesMcp } from './src/oauth.js';
 import { installMcp } from './src/mcp-http.js';
 import * as oauthDb from './src/oauth-db.js';
 import { nomCabinet, initialesCabinet } from './src/marque.js';
-import { journalDe, aEuUnRunDepuis, suivis } from './src/suivi.js';
+import { enCours, journalDe, aEuUnRunDepuis, suivis } from './src/suivi.js';
 import { envoyerWebhook } from './src/webhook.js';
 import { installerUtilisateurs } from './src/routes/utilisateurs.js';
 import { installerSecuriteCompte } from './src/routes/securite-compte.js';
@@ -37,6 +37,8 @@ import { installerTableauDeBord } from './src/routes/tableau-de-bord.js';
 import { installerPlanification } from './src/routes/planification.js';
 import { installerDiagnostic } from './src/routes/diagnostic.js';
 import { installerCaisses, routeursSources } from './src/routes/caisses.js';
+import * as urssafDb from './src/urssaf-db.js';
+import { creerRelanceAuto } from './src/relance-auto.js';
 import { installerLiensClient, installerLiensPublics } from './src/routes/liens-client.js';
 import { installerUrssaf, lancerUrssafTous } from './src/routes/urssaf.js';
 
@@ -226,6 +228,21 @@ if (
     carpv: () => routeursSources.carpv.lancerTous(),
     ir: () => routeursSources.ir.lancerTous(),
   };
+  // Deuxième essai des échecs passagers (réglage coupé par défaut, src/relance-auto.js).
+  // Pas de deuxième essai dans l'heure qui précède une tournée : elle trouverait l'organisme occupé.
+  let ici = { jour: '', heure: -1, jourCle: '' }; // à Paris, au dernier passage
+  const tourneeProche = (source) =>
+    planif.listPlanifs().some((pl) => {
+      if (!pl.actif || pl.source !== source || JOURS_EN[pl.jour] !== ici.jour) return false;
+      return pl.heure === ici.heure + 1 || (pl.heure === ici.heure && dernier[`${pl.source}:${pl.jour}:${pl.heure}`] !== ici.jourCle);
+    });
+  const relanceAuto = creerRelanceAuto({
+    actif: (source) => getSetting('relance_auto', '') === '1' && !tourneeProche(source),
+    enCours: (source) => [...enCours].some((k) => k === source || String(k).startsWith(`${source}:`)),
+    lister: (source) => (source === 'urssaf' ? urssafDb : routeursSources[source].db).listClients(),
+    lancer: (source, ids) =>
+      source === 'urssaf' ? lancerUrssafTous({ ids }) : routeursSources[source].lancerTous(source === 'carpimko' ? { tousDocuments: true } : {}, { ids }),
+  });
   const JOURS_EN = [null, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const dernier = {};
   setInterval(() => {
@@ -245,6 +262,8 @@ if (
       );
       const jourCle = `${p.year}-${p.month}-${p.day}`;
       const heure = Number(p.hour);
+      ici = { jour: p.weekday, heure, jourCle };
+      for (const { source, nb } of relanceAuto.passer()) journalDe(source)(`Deuxième essai automatique : ${nb} client(s) dont l'échec était passager.`);
       for (const pl of planif.listPlanifs()) {
         if (!pl.actif || !LANCEURS[pl.source]) continue;
         // Plusieurs horaires par organisme : anti-redeclenchement par LIGNE (cle stable
@@ -256,7 +275,10 @@ if (
           const lance = LANCEURS[pl.source]();
           // APRES le lancement : demarrerSuivi vide le journal, une ligne ecrite avant
           // disparaissait aussitot. Et seulement si le lot a demarre (sinon ligne fantome).
-          if (lance?.started !== false) journalDe(pl.source)(`Récupération ${pl.source.toUpperCase()} automatique (planifiée).`);
+          if (lance?.started !== false) {
+            journalDe(pl.source)(`Récupération ${pl.source.toUpperCase()} automatique (planifiée).`);
+            relanceAuto.noter(pl.source);
+          }
         }
         // TOURNEE MANQUEE : 2 h apres l'heure prevue, si aucune recuperation de cette
         // source n'a eu lieu depuis, c'est que le portail etait eteint/fige ou que le

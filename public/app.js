@@ -2064,6 +2064,7 @@ function activerSousOnglet(nom) {
   if (nom === 'planif') {
     chargerPlanifs();
     chargerRythme();
+    chargerRelanceAuto();
   }
 }
 document.querySelectorAll('.subtab-btn').forEach((b) => b.addEventListener('click', () => activerSousOnglet(b.dataset.subtab)));
@@ -2193,6 +2194,20 @@ $('#table-planif')?.addEventListener('click', (e) => {
   if (!btn) return;
   btn.closest('tr').remove();
   majPlanif(true);
+});
+async function chargerRelanceAuto() {
+  $('#relance-auto').disabled = moi?.role !== 'admin';
+  $('#relance-auto').checked = (await api('/api/relance-auto').catch(() => ({}))).actif === true;
+}
+$('#relance-auto').addEventListener('change', async (e) => {
+  const actif = e.target.checked;
+  try {
+    await api('/api/relance-auto', { method: 'PUT', body: JSON.stringify({ actif }) });
+    toast(actif ? 'Les échecs passagers seront repris une fois.' : 'Deuxième essai désactivé.', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  chargerRelanceAuto();
 });
 $('#planif-save')?.addEventListener('click', async () => {
   const btn = $('#planif-save');

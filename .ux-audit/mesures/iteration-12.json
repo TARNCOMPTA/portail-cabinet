@@ -1,0 +1,169 @@
+{
+ "nom": "iteration-12",
+ "version": "apres",
+ "le": "2026-12-23T14:03:49.486Z",
+ "notes": {
+  "simplicite": 100,
+  "rapidite": 97,
+  "intuitivite": 100,
+  "efficacite": 92,
+  "accessibilite": 100,
+  "total": 98
+ },
+ "axe": {},
+ "parcours": {
+  "anomalies": {
+   "possible": true,
+   "clics": 0,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 0,
+   "erreurs": 0,
+   "humain": 0,
+   "machine": 0.94,
+   "affichage": 943
+  },
+  "relancer": {
+   "possible": true,
+   "clics": 2,
+   "frappes": 14,
+   "saisies": 2,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 8.7,
+   "machine": 4.13
+  },
+  "corriger": {
+   "possible": true,
+   "clics": 1,
+   "frappes": 66,
+   "saisies": 5,
+   "ecrans": 5,
+   "erreurs": 0,
+   "humain": 28.5,
+   "machine": 1.45
+  },
+  "nouveau": {
+   "possible": true,
+   "clics": 5,
+   "frappes": 54,
+   "saisies": 5,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 25,
+   "machine": 2.61
+  },
+  "nouveautes": {
+   "possible": true,
+   "clics": 1,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 0,
+   "erreurs": 0,
+   "humain": 1.3,
+   "machine": 0.11
+  },
+  "dossier": {
+   "possible": true,
+   "clics": 1,
+   "frappes": 15,
+   "saisies": 1,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 7.3,
+   "machine": 0.56
+  },
+  "manquants": {
+   "possible": true,
+   "clics": 1,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 2.7,
+   "machine": 0.25,
+   "affiches": 67
+  },
+  "toutclient": {
+   "possible": true,
+   "clics": 1,
+   "frappes": 21,
+   "saisies": 2,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 9.3,
+   "machine": 2.7
+  },
+  "absents": {
+   "possible": true,
+   "clics": 3,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 5.3,
+   "machine": 1.56
+  },
+  "horaires": {
+   "possible": true,
+   "clics": 4,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 6.6,
+   "machine": 0.43
+  },
+  "attente": {
+   "possible": true,
+   "clics": 2,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 4,
+   "machine": 0.33,
+   "nom": "WILMOT Fabien"
+  },
+  "captcha": {
+   "possible": true,
+   "clics": 0,
+   "frappes": 7,
+   "saisies": 1,
+   "ecrans": 0,
+   "erreurs": 0,
+   "humain": 2.4,
+   "machine": 9.04
+  },
+  "client": {
+   "possible": true,
+   "clics": 2,
+   "frappes": 12,
+   "saisies": 1,
+   "ecrans": 0,
+   "erreurs": 0,
+   "humain": 6.4,
+   "machine": 0.47
+  },
+  "retrouver": {
+   "possible": true,
+   "clics": 1,
+   "frappes": 13,
+   "saisies": 1,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 6.7,
+   "machine": 0.56
+  },
+  "groupe": {
+   "possible": true,
+   "clics": 10,
+   "frappes": 69,
+   "saisies": 4,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 35.3,
+   "machine": 0.96
+  }
+ }
+}
