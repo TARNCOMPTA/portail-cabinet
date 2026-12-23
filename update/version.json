@@ -1,6 +1,6 @@
 {
-  "version": "1.13.51",
-  "notes": "Caisses et impôt sur le revenu : un mot de passe refusé n'est plus réessayé tant que l'identifiant ou le mot de passe n'a pas vraiment changé",
+  "version": "1.13.52",
+  "notes": "Récupération : l'URSSAF ne rate plus des clients par séries de trois quand sa session expire, fin de la fausse alerte « Liste des messages incomplète », un passage « messagerie seule » n'efface plus l'échec des avis impôts, les dossiers interrompus repassent en premier",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "c00bb4ec6b02cc46c6fa113317fd94412c56bb2634beb1ee72e5049525f4c662"
+  "sha256": "c6665b2bb87cc4e6470bbf9ec7736572e4aa2cd0f1ef0b4f5f1f1b58e62c8f84"
 }
