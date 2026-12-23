@@ -26,7 +26,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (el('compte')) el('compte').textContent = n ? `${n}` : '';
     const navc = document.getElementById(`nav-${source}-count`);
     if (navc) navc.textContent = n || '';
-    publierClients(source, clients, { recuperer, editer });
+    publierClients(source, clients, { recuperer, editer, recharger: charger });
     rendre();
     chargerRuns();
   }
@@ -124,6 +124,13 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   relancer.className = 'btn primary';
   relancer.textContent = 'Enregistrer et récupérer';
   el('submit').after(relancer);
+  // Correction en série (corrigerALaSuite, app.js) : passer au client suivant sans enregistrer.
+  const passer = document.createElement('button');
+  passer.type = 'button';
+  passer.className = 'btn';
+  passer.textContent = 'Passer';
+  passer.addEventListener('click', () => fenetre.close('passer'));
+  el('submit').before(passer);
   const refusEcrit = document.createElement('p');
   refusEcrit.className = 'note';
   form.querySelector('.form-grid').before(refusEcrit);
@@ -135,12 +142,28 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (oui) refusEcrit.textContent = `Mot de passe refusé par le site le ${fmtDate(c.dernier_run)}. Saisis le nouveau.`;
     form.password.setCustomValidity('');
     relancer.hidden = !oui;
+    relancer.textContent = 'Enregistrer et récupérer';
+    passer.hidden = true;
+    el('submit').hidden = false;
     el('submit').classList.toggle('primary', !oui);
   }
   el('submit').addEventListener('click', () => form.password.setCustomValidity(''));
   proposerRelance(false);
   const fenetre = el('ajout');
-  fenetre.addEventListener('close', resetForm);
+  let serie = null;
+  fenetre.addEventListener('close', () => {
+    resetForm();
+    const fin = serie;
+    serie = null;
+    fin?.(fenetre.returnValue);
+    fenetre.returnValue = '';
+  });
+  // Entrée = le bouton principal, pas « Enregistrer » (le premier du formulaire).
+  form.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || relancer.hidden || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    form.requestSubmit(relancer);
+  });
   form.password.required = true;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -169,7 +192,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       if (id) {
         if (!payload.password) delete payload.password;
         await api(ep(`/clients/${id}`), { method: 'PUT', body: JSON.stringify(payload) });
-        if (relance) await recuperer(Number(id));
+        if (relance && serie) fenetre.close('corrige');
+        else if (relance) await recuperer(Number(id));
         else toast(inchange ? 'Client mis à jour. Le mot de passe refusé reste à corriger.' : 'Client mis à jour.', 'ok');
       } else {
         await api(ep('/clients'), { method: 'POST', body: JSON.stringify(payload) });
@@ -197,7 +221,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (btn.dataset[`${P}Del`]) return supprimer(Number(btn.dataset[`${P}Del`]));
   });
 
-  function editer(id) {
+  // `etape` { rang, total } : un client d'une série ; la promesse dit comment la fenêtre s'est fermée.
+  function editer(id, etape) {
     const c = clients.find((x) => x.id === id);
     if (!c) return;
     form.id.value = c.id;
@@ -212,6 +237,12 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     const refuse = etatClient(c) === 'bloque';
     proposerRelance(refuse, c);
     if (refuse) form.password.focus();
+    if (!etape) return;
+    el('form-titre').textContent = `${c.nom}, ${label} (${etape.rang} sur ${etape.total})`;
+    relancer.textContent = etape.rang < etape.total ? 'Enregistrer, client suivant' : 'Enregistrer et récupérer';
+    passer.hidden = false;
+    el('submit').hidden = true;
+    return new Promise((ok) => (serie = ok));
   }
   async function supprimer(id) {
     const c = clients.find((x) => x.id === id);

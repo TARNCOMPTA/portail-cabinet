@@ -105,6 +105,18 @@ export const PARCOURS = [
         await g.p.locator(`#dash-traiter-table [data-pf="${faits.at(-1)}"]`).waitFor({ state: 'detached', timeout: 12000 });
       }
     },
+    async apres(g) {
+      await g.clic('.cause [data-lot=mdp]');
+      for (let i = 0; i < 5; i++) {
+        await g.p.locator('dialog[open] h2', { hasText: `(${i + 1} sur` }).waitFor();
+        await g.saisir('dialog[open] [name=password]', 'nouveau-mdp1', { clic: false });
+        await g.touche('Enter');
+      }
+      await g.p.locator('dialog[open] h2', { hasText: '(6 sur' }).waitFor();
+      await g.touche('Escape');
+      await g.repos();
+      await g.p.locator('.cause[data-cause=mdp] b', { hasText: '11' }).waitFor({ timeout: 12000 });
+    },
     async verifier(g) {
       let n = 0;
       for (const s of SOURCES.slice(2)) n += (await echecs(g, s, /Mot de passe/)).length;
@@ -244,6 +256,12 @@ export const PARCOURS = [
         await g.question('Retirer');
         await g.jusqua(async () => (await lignes.count()) < n);
       }
+    },
+    async apres(g) {
+      await g.clic('.cause [data-lot=introuvable]');
+      await g.clic('.fenetre-choix [data-groupe=impots]'); // garder ceux des Impôts
+      await g.clic('.fenetre-choix [type=submit]');
+      await g.p.locator('.cause[data-cause=introuvable] b', { hasText: /^9$/ }).waitFor({ timeout: 12000 });
     },
     async verifier(g) {
       assert.equal((await echecs(g, 'urssaf', /Aucun resultat/)).length, 0);

@@ -1098,7 +1098,6 @@ const SOURCES = [
 
 $('#docs-filtre-source').insertAdjacentHTML('beforeend', SOURCES.map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join(''));
 
-let docsCharges = false;
 async function chargerDocuments() {
   try {
     const listesDocs = await Promise.all(SOURCES.map((s) => api(s.docs).catch(() => [])));
@@ -1113,9 +1112,7 @@ async function chargerDocuments() {
   } catch {
     tousDocs = [];
   }
-  docsCharges = true;
   rendreDerniersDocuments();
-  if ($('#tab-dashboard').classList.contains('attente')) rendreATraiter();
   afficherPageDocs();
 }
 function docsAffiches() {
@@ -2008,17 +2005,22 @@ const CAUSES = [
     cle: 'mdp',
     nom: (n) => (n > 1 ? 'mots de passe refusés' : 'mot de passe refusé'),
     aide: 'Le client a changé son mot de passe : saisis le nouveau.',
+    texteLot: (n) => (n > 1 ? 'Corriger à la suite' : 'Corriger'),
+    agir: corrigerALaSuite,
   },
   {
     cle: 'relancer',
     nom: (n) => (n > 1 ? 'échecs passagers' : 'échec passager'),
     aide: 'Site indisponible ou session coupée : un nouvel essai suffit le plus souvent.',
-    lot: 'Relancer',
+    texteLot: (n) => (n > 1 ? `Relancer les ${n}` : 'Relancer'),
+    agir: recupererEnsemble,
   },
   {
     cle: 'introuvable',
     nom: (n) => (n > 1 ? 'dossiers introuvables sur le site' : 'dossier introuvable sur le site'),
     aide: 'Identifiant à vérifier, ou client qui n’est plus suivi.',
+    texteLot: () => 'Retirer…',
+    agir: retirerEnsemble,
   },
   {
     cle: 'voir',
@@ -2029,7 +2031,8 @@ const CAUSES = [
     cle: 'jamais',
     nom: (n) => (n > 1 ? 'clients jamais récupérés' : 'client jamais récupéré'),
     aide: 'Ajoutés, mais aucune récupération n’a encore eu lieu.',
-    lot: 'Récupérer',
+    texteLot: (n) => (n > 1 ? `Récupérer les ${n}` : 'Récupérer'),
+    agir: recupererEnsemble,
   },
 ];
 function causeDe(source, c) {
@@ -2085,7 +2088,7 @@ function rendreATraiter() {
       return `<div class="cause" data-cause="${k.cle}">
         <button type="button" class="cause-nom" aria-expanded="${k.cle === causeOuverte}"><i class="ph ph-caret-down" aria-hidden="true"></i><b>${n}</b> ${k.nom(n)}</button>
         <span class="aide">${k.aide}</span>
-        ${k.lot ? `<button type="button" class="btn small${k.cle === 'relancer' ? ' primary' : ''}" data-lot="${k.cle}">${n > 1 ? `${k.lot} les ${n}` : k.lot}</button>` : ''}
+        ${k.agir ? `<button type="button" class="btn small${['mdp', 'relancer'].includes(k.cle) ? ' primary' : ''}" data-lot="${k.cle}">${k.texteLot(n)}</button>` : ''}
       </div>`;
     })
     .join('')
@@ -2120,7 +2123,7 @@ function rendreATraiter() {
 }
 $('#dash-causes').addEventListener('click', (e) => {
   const cause = e.target.closest('.cause')?.dataset.cause;
-  if (e.target.closest('[data-lot]')) return recupererEnsemble(parCause[cause]);
+  if (e.target.closest('[data-lot]')) return CAUSES.find((k) => k.cle === cause).agir(parCause[cause]);
   if (!e.target.closest('.cause-nom')) return;
   causeOuverte = causeOuverte === cause ? '' : cause;
   toutATraiter = false;
@@ -2133,13 +2136,13 @@ $('#dash-traiter-plus').addEventListener('click', () => {
 
 // Lance la récupération d'une liste [{ o: organisme, c: client }], tous organismes mêlés. Chaque
 // organisme reçoit SA sélection et la traite client après client, sur une seule session.
-async function recupererEnsemble(liste) {
+async function recupererEnsemble(liste, { demander = true } = {}) {
   const lots = SOURCES.map((o) => ({ o, ids: liste.filter((x) => x.o === o).map((x) => x.c.id) })).filter((l) => l.ids.length);
   const phases = lots.some((l) => l.o.key === 'impots') ? phasesImpotsCochees() : {};
   if (!phases) return;
   const detail = lots.map((l) => `${l.o.label} ${l.ids.length}`).join(', ');
   const saisie = lots.some((l) => l.o.key === 'impots') ? '\nImpôts : un captcha sera à saisir pour chaque compte du cabinet.' : '';
-  if (!(await confirmer(`Lancer ${pluriel(liste.length, 'récupération')} ?\n${detail}.${saisie}`, 'Lancer'))) return;
+  if (demander && !(await confirmer(`Lancer ${pluriel(liste.length, 'récupération')} ?\n${detail}.${saisie}`, 'Lancer'))) return;
   const bilan = await Promise.allSettled(
     lots.map((l) =>
       api(l.o.key === 'impots' ? '/api/scrape-selection' : `/api/${l.o.key}/scrape-selection`, {
@@ -2153,6 +2156,109 @@ async function recupererEnsemble(liste) {
   if (refus.length) toast(refus.join('\n'), 'err');
   else toast(`${pluriel(lances, 'récupération lancée', 'récupérations lancées')}.`, 'ok');
   suivreEtat();
+}
+// Les mots de passe refusés, l'un après l'autre : la fenêtre du client suivant s'ouvre dès que le
+// précédent est enregistré. Les récupérations partent ensemble à la fin, une session par organisme.
+async function corrigerALaSuite(liste) {
+  const serie = liste.filter((x) => !PORTEFEUILLE[x.o.key].corriger); // Impôts, URSSAF : le compte du cabinet
+  if (!serie.length) return corrigerCompte();
+  const corriges = [];
+  for (const [i, x] of serie.entries()) {
+    const fin = await PORTEFEUILLE[x.o.key].editer(x.c.id, { rang: i + 1, total: serie.length });
+    if (fin === 'corrige') corriges.push(x);
+    else if (fin !== 'passer') break;
+  }
+  if (corriges.length) await recupererEnsemble(corriges, { demander: false });
+}
+
+// Choisir dans une liste [{ o, c }] : une case par client, une case par organisme.
+function choisirParmi({ titre, aide, action, liste, coche = () => true }) {
+  const d = document.createElement('dialog');
+  d.className = 'fenetre fenetre-choix';
+  d.setAttribute('aria-labelledby', 'choix-titre');
+  const groupes = SOURCES.map((o) => [o, liste.filter((x) => x.o === o)]).filter(([, l]) => l.length);
+  d.innerHTML = `<form method="dialog">
+      <h2 id="choix-titre">${esc(titre)}</h2>
+      <p class="aide">${esc(aide)}</p>
+      <div class="choix-liste">${groupes
+        .map(
+          ([
+            o,
+            l,
+          ]) => `<fieldset><legend><label><input type="checkbox" data-groupe="${o.key}" /> ${esc(o.label)} <span class="compteur">${l.length}</span></label></legend>
+        ${l
+          .map(
+            (x) =>
+              `<label><input type="checkbox" name="choix" data-org="${o.key}" value="${o.key}:${x.c.id}"${coche(x) ? ' checked' : ''} /> ${esc(x.c.nom)} <span class="siret">${esc(x.c[o.cleId] || '')}</span>${x.c.nb_docs ? `<span class="aide">${pluriel(x.c.nb_docs, 'document')}</span>` : ''}</label>`,
+          )
+          .join('')}</fieldset>`,
+        )
+        .join('')}</div>
+      <div class="form-actions">
+        <button type="button" class="btn" data-fermer>Annuler</button>
+        <button type="submit" class="btn primary" value="oui"></button>
+      </div>
+    </form>`;
+  const cases = [...d.querySelectorAll('[name=choix]')];
+  const maj = () => {
+    for (const g of d.querySelectorAll('[data-groupe]')) {
+      const siennes = cases.filter((c) => c.dataset.org === g.dataset.groupe);
+      const n = siennes.filter((c) => c.checked).length;
+      g.checked = n === siennes.length;
+      g.indeterminate = n > 0 && !g.checked;
+    }
+    const n = cases.filter((c) => c.checked).length;
+    const valider = d.querySelector('[type=submit]');
+    valider.disabled = !n;
+    valider.textContent = n > 1 ? `${action} les ${n}` : action;
+  };
+  d.addEventListener('change', (e) => {
+    const g = e.target.dataset.groupe;
+    if (g) for (const c of cases) if (c.dataset.org === g) c.checked = e.target.checked;
+    maj();
+  });
+  maj();
+  document.body.append(d);
+  d.showModal();
+  d.querySelector('[type=submit]').focus();
+  return new Promise((ok) =>
+    d.addEventListener('close', () => {
+      const choisis = new Set(cases.filter((c) => c.checked).map((c) => c.value));
+      ok(d.returnValue === 'oui' ? liste.filter((x) => choisis.has(`${x.o.key}:${x.c.id}`)) : []);
+      d.remove();
+    }),
+  );
+}
+
+// Dossiers introuvables : ceux de l'URSSAF et des Impôts se retirent d'un coup, et se réintègrent
+// depuis « Clients retirés ». Un client qui a déjà des documents n'est pas coché d'office : s'il
+// existait hier, c'est l'identifiant ou le compte qui a changé. Les caisses n'ont pas de retour en
+// arrière (suppression) : elles restent à traiter une par une.
+async function retirerEnsemble(liste) {
+  const retirables = liste.filter((x) => ['impots', 'urssaf'].includes(x.o.key));
+  if (!retirables.length) return toast('Ces dossiers se corrigent un par un : ouvre la liste.', 'err');
+  const choisis = await choisirParmi({
+    titre: 'Retirer les dossiers introuvables',
+    aide: 'Ils ne seront plus récupérés ni recréés par la synchronisation. Tu peux les réintégrer depuis « Clients retirés ».',
+    action: 'Retirer',
+    liste: retirables,
+    coche: (x) => !x.c.nb_docs,
+  });
+  let faits = 0;
+  try {
+    for (const { o, c } of choisis) {
+      await api(o.key === 'impots' ? `/api/clients/${c.id}` : `/api/urssaf/clients/${c.id}`, { method: 'DELETE' });
+      faits++;
+    }
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  if (!faits) return;
+  toast(`${pluriel(faits, 'client retiré', 'clients retirés')}.`, 'ok');
+  PORTEFEUILLE.urssaf.recharger();
+  chargerListeNoire('/api', 'imp');
+  chargerListeNoire('/api/urssaf', 'u');
+  rafraichir();
 }
 addEventListener('portefeuille', () => {
   rendreOrganismes(); // avant l'affichage d'ensemble : rien ne se décale ensuite

@@ -134,7 +134,7 @@
     $('#u-compte').textContent = n ? `${n}` : '';
     const navc = document.getElementById('nav-urssaf-count');
     if (navc) navc.textContent = n || '';
-    publierClients('urssaf', clients, { recuperer, editer, corriger: corrigerCompte });
+    publierClients('urssaf', clients, { recuperer, editer, corriger: corrigerCompte, recharger: chargerClients });
     rendre();
     chargerRuns();
   }

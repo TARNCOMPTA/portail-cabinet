@@ -2185,6 +2185,31 @@ dialog::backdrop {
 .fiche thead th {
   position: static;
 }
+/* Choisir des clients dans une liste, groupés par organisme. */
+.fenetre-choix .choix-liste {
+  max-height: 46vh;
+  overflow-y: auto;
+  border-block: 1px solid var(--border);
+}
+.fenetre-choix fieldset {
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+}
+.fenetre-choix legend {
+  padding: 0;
+  font-weight: 700;
+}
+.fenetre-choix label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.fenetre-choix label .aide {
+  margin: 0 0 0 auto;
+  font-size: var(--t-sm);
+}
 .fenetre-question {
   width: min(440px, calc(100vw - 32px));
 }
