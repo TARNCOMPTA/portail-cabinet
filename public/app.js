@@ -2310,16 +2310,33 @@ async function deCote(url, corps) {
 }
 const dialogCote = $('#de-cote');
 let coteChoisi = null; // { o, c, cause }
+let lienClientActif = false; // réglage administrateur, coupé par défaut
+const messageClient = (lien) =>
+  `Bonjour,\n\nVotre mot de passe ${coteChoisi.o.label} a changé : nous ne pouvons plus récupérer vos documents.\n` +
+  (lien
+    ? `Vous pouvez saisir le nouveau ici (lien personnel, valable 7 jours, à usage unique) :\n${lien}\n\nEn cas de doute, appelez-nous. Merci de ne pas envoyer votre mot de passe par e-mail ni par SMS.`
+    : `Pouvez-vous appeler le cabinet pour nous donner le nouveau ? Merci de ne pas l’envoyer par e-mail ni par SMS.`) +
+  `\n\nCordialement,\n${nomCabinet}`;
+$('#de-cote-lien').addEventListener('click', async (e) => {
+  e.currentTarget.disabled = true;
+  try {
+    const { url } = await api('/api/liens-client', { method: 'POST', body: JSON.stringify({ source: coteChoisi.o.key, client_id: coteChoisi.c.id }) });
+    $('#de-cote-message').value = messageClient(url);
+    $('#de-cote-copier').focus();
+  } catch (err) {
+    toast(err.message, 'err');
+    $('#de-cote-lien').disabled = false;
+  }
+});
 function ouvrirDeCote(x) {
   coteChoisi = x;
   dialogCote.querySelector('form').reset();
   $('#de-cote-titre').textContent = `Mettre de côté ${x.c.nom}`;
   const demander = x.cause === 'mdp' && !PORTEFEUILLE[x.o.key].corriger; // le mot de passe du client, pas celui du cabinet
   $('#de-cote-client').hidden = !demander;
-  if (demander)
-    $('#de-cote-message').value =
-      `Bonjour,\n\nVotre mot de passe ${x.o.label} a changé : nous ne pouvons plus récupérer vos documents.\n` +
-      `Pouvez-vous appeler le cabinet pour nous donner le nouveau ? Merci de ne pas l’envoyer par e-mail ni par SMS.\n\nCordialement,\n${nomCabinet}`;
+  if (demander) $('#de-cote-message').value = messageClient();
+  $('#de-cote-lien').hidden = !lienClientActif;
+  $('#de-cote-lien').disabled = false;
   dialogCote.showModal();
   dialogCote.querySelector('[type=submit]').focus();
 }
@@ -2680,6 +2697,22 @@ $('#branding-enregistrer')?.addEventListener('click', async () => {
   }
 });
 
+// ---- Liens pour les clients (coupés par défaut) ------------------------------
+async function chargerLienClient() {
+  lienClientActif = (await api('/api/reglage-lien-client').catch(() => ({}))).actif === true;
+  $('#lien-client-actif').checked = lienClientActif;
+}
+$('#lien-client-actif').addEventListener('change', async (e) => {
+  const actif = e.target.checked;
+  try {
+    await api('/api/reglage-lien-client', { method: 'POST', body: JSON.stringify({ actif }) });
+    toast(actif ? 'Liens autorisés.' : 'Liens désactivés, ceux déjà envoyés sont annulés.', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  chargerLienClient();
+});
+
 // ---- Version (pied de page + sidebar) ---------------------------------------
 // La mise a jour est desormais installee AUTOMATIQUEMENT au demarrage du serveur
 // (cote server.js) : plus de bandeau ni de bouton « Installer » dans l'interface.
@@ -2722,6 +2755,7 @@ async function chargerMoi() {
     chargerMaj();
     $('#subtab-btn-cabinet').hidden = false;
     $('#panel-branding').hidden = false;
+    $('#panel-lien-client').hidden = false;
     $('#panel-n8n').hidden = false;
     $('#panel-myunisoft').hidden = false;
     $('#panel-carcdsf-tiers').hidden = false;
@@ -3876,6 +3910,7 @@ chargerMoi().then(suivreAdresse); // les onglets réservés aux administrateurs 
 chargerConfig();
 rafraichir();
 chargerAttentes();
+chargerLienClient();
 chargerParClient(); // au demarrage aussi : alimente le compteur « Clients » de la sidebar
 chargerMessages(); // idem pour le compteur « Messages »
 chargerBranding();

@@ -418,6 +418,33 @@ export const PARCOURS = [
     profil: 'client',
     titre: 'Le client transmet lui-même son nouveau mot de passe',
     ideal: { clics: 2, ecrans: 0, frappes: 12, humain: 7 },
+    // Côté cabinet : l'administrateur a autorisé les liens, un collaborateur en a envoyé un.
+    async preparer(g, { BASE, ouvrir }) {
+      const admin = await ouvrir('cabinet');
+      const post = async (url, data) => (await admin.page.request.post(BASE + url, { data })).json();
+      const c = (await (await admin.page.request.get(`${BASE}/api/carpimko/clients`)).json()).find((x) => x.verrouille);
+      await post('/api/reglage-lien-client', { actif: true });
+      const { url } = await post('/api/liens-client', { source: 'carpimko', client_id: c.id });
+      return { url, c, admin, post };
+    },
+    async apres(g, { url }) {
+      await g.p.goto(url);
+      g.m.clics++; // le lien, dans son message
+      await g.voir('#forme');
+      await g.saisir('#forme [name=password]', 'Nouveau-12ab', { clic: false });
+      await g.clic('#forme [type=submit]');
+      await g.voir('#fin');
+    },
+    async verifier(g, { c, admin, post }) {
+      const maintenant = (await (await admin.page.request.get(`http://localhost:${new URL(g.p.url()).port}/api/carpimko/clients`)).json()).find(
+        (x) => x.id === c.id,
+      );
+      assert.equal(maintenant.verrouille, false);
+      assert.ok(!(await g.p.content()).includes(c.nom), 'le nom du client n’est pas affiché');
+      assert.equal((await g.p.request.get(`${new URL(g.p.url()).origin}/api/clients`)).status(), 401);
+      await post('/api/reglage-lien-client', { actif: false });
+      await admin.ctx.close();
+    },
   },
   {
     id: 'retrouver',

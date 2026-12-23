@@ -229,5 +229,5 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
     res.json(resu);
   });
 
-  return { router: r, lancerTous: lancer };
+  return { router: r, lancerTous: lancer, db };
 }

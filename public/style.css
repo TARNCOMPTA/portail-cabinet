@@ -2465,6 +2465,9 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   margin-top: 10px;
   font-size: var(--t);
 }
+.porte .btn + .aide {
+  margin-top: 16px;
+}
 .porte-err {
   margin: 0 0 6px;
   color: var(--err);

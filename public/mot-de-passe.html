@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Votre mot de passe</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="vendor/schibsted/schibsted.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="porte">
+      <div class="porte-nom">
+        <div class="brand-name" id="cabinet"></div>
+        <p>Votre cabinet comptable</p>
+      </div>
+      <div class="porte-forme">
+        <form id="forme" hidden>
+          <h1>Votre mot de passe <span id="organisme"></span></h1>
+          <p class="sub">Il permet au cabinet de récupérer vos documents à votre place. Il est chiffré dès son arrivée.</p>
+          <label
+            >Mot de passe actuel
+            <input name="password" type="password" autocomplete="off" maxlength="200" required />
+          </label>
+          <p class="porte-err" id="erreur" role="alert"></p>
+          <button type="submit" class="btn primary">Transmettre au cabinet</button>
+          <button type="button" class="btn" id="montrer" aria-pressed="false">Afficher ce que je tape</button>
+          <p class="aide">Un doute sur ce lien&nbsp;? Appelez votre cabinet, au numéro que vous connaissez, avant de saisir quoi que ce soit.</p>
+        </form>
+        <div id="fin" role="status" hidden>
+          <h1 id="fin-titre"></h1>
+          <p class="sub" id="fin-texte"></p>
+        </div>
+      </div>
+    </main>
+    <script src="mot-de-passe.js"></script>
+  </body>
+</html>

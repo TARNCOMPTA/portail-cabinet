@@ -1930,6 +1930,14 @@
                 <button type="button" class="btn primary" id="branding-enregistrer">Enregistrer</button>
               </div>
             </section>
+            <section class="panel" id="panel-lien-client" hidden>
+              <h2>Mots de passe saisis par les clients</h2>
+              <p class="aide">
+                Quand une caisse ou impots.gouv refuse un mot de passe, le client peut saisir lui-même le nouveau, sur une page publique de ce portail. Le lien
+                sert une seule fois, pendant 7 jours, et n'affiche aucune donnée. Désactiver annule les liens déjà envoyés.
+              </p>
+              <label class="nc-choix"><input type="checkbox" id="lien-client-actif" /> Autoriser les liens pour les clients</label>
+            </section>
             <section class="panel" id="panel-maj" hidden>
               <h2>Mise à jour du portail</h2>
               <p class="aide">L'installation redémarre le portail en quelques secondes. Clients, documents et clés ne sont pas touchés.</p>
@@ -2324,7 +2332,10 @@
             >Message pour le client
             <textarea id="de-cote-message" rows="9"></textarea>
           </label>
-          <button type="button" class="btn small" id="de-cote-copier">Copier le message</button>
+          <span class="row-actions">
+            <button type="button" class="btn small" id="de-cote-copier">Copier le message</button>
+            <button type="button" class="btn small" id="de-cote-lien" hidden>Ajouter un lien de saisie</button>
+          </span>
         </div>
         <fieldset class="de-cote-delai">
           <legend>M'en reparler</legend>

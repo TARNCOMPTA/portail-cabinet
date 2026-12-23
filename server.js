@@ -37,6 +37,7 @@ import { installerTableauDeBord } from './src/routes/tableau-de-bord.js';
 import { installerPlanification } from './src/routes/planification.js';
 import { installerDiagnostic } from './src/routes/diagnostic.js';
 import { installerCaisses, routeursSources } from './src/routes/caisses.js';
+import { installerLiensClient, installerLiensPublics } from './src/routes/liens-client.js';
 import { installerUrssaf, lancerUrssafTous } from './src/routes/urssaf.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -132,7 +133,7 @@ app.get('/favicon.svg', (req, res) => {
 });
 
 // --- Assets accessibles SANS connexion (page de login) ---
-for (const f of ['login.html', 'login.js', 'passkey.js', 'style.css', 'favicon.ico']) {
+for (const f of ['login.html', 'login.js', 'passkey.js', 'mot-de-passe.html', 'mot-de-passe.js', 'style.css', 'favicon.ico']) {
   app.get('/' + f, (req, res) =>
     res.sendFile(resolve(PUBLIC_DIR, f), (e) => {
       if (e) res.status(404).end();
@@ -157,6 +158,9 @@ app.get('/dl/:token', (req, res) => {
   if (!r || r.expires_at < Date.now() || !existsSync(r.path)) return res.status(404).send('Lien invalide ou expiré.');
   res.download(r.path, r.filename);
 });
+
+// --- Lien personnel d'un client (PUBLIC, coupé par défaut) : saisir son mot de passe, une fois.
+installerLiensPublics(app, routeursSources);
 
 // --- Porte d'authentification : tout le reste exige une session valide ---
 purgerSessionsExpirees();
@@ -196,6 +200,7 @@ installerTableauDeBord(app);
 installerPlanification(app);
 installerDiagnostic(app);
 installerCaisses(app);
+installerLiensClient(app, routeursSources);
 installerUrssaf(app);
 
 // ---- Planificateur des recuperations automatiques (config en base, par organisme) ----
