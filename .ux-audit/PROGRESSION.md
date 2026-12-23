@@ -1,6 +1,6 @@
 # Progression
 
-Départ : **57/100**. Après 12 itérations : **98/100** (`mesures/iteration-12.json`).
+Départ : **57/100**. Après 14 itérations : **98/100** (`mesures/iteration-14.json`).
 
 | Critère       | Avant | Après |
 | ------------- | ----: | ----: |
