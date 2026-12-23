@@ -1114,6 +1114,7 @@ async function chargerDocuments() {
   }
   rendreDerniersDocuments();
   afficherPageDocs();
+  calculerManquants();
 }
 // Récupérés depuis N jours, à compter du matin : 0 = aujourd'hui, 1 = depuis hier matin (la nuit comprise).
 function recusDepuis(jours) {
@@ -1296,6 +1297,131 @@ for (const id of ['source', 'recus', 'paiement'])
     $('#docs-filtre-paiement').hidden = sansPaiement;
     afficherPageDocs();
   });
+
+// ---- Avis manquants ---------------------------------------------------------
+// Un avis annuel « attendu » : le client a reçu celui de l'an dernier. L'année en cours est la plus
+// récente déjà reçue par quelqu'un (la campagne est ouverte) : aucun calendrier à tenir à jour.
+const AVIS_ANNUELS = [
+  { cle: 'cfe', source: 'impots', nom: 'CFE', forme: /^(?:avis )?CFE\s+(20\d\d)/i },
+  { cle: 'tf', source: 'impots', nom: 'Taxe foncière', forme: /^(?:avis )?TF\s+(20\d\d)/i },
+  { cle: 'ir', source: 'ir', nom: 'Impôt sur le revenu', forme: /avis/i },
+  ...['carpimko', 'carmf', 'carcdsf', 'carpv'].map((s) => ({
+    cle: s,
+    source: s,
+    nom: `Appel ${s.toUpperCase()}`,
+    forme: /appels? de cotisations?/i,
+  })),
+];
+let avisAttendus = []; // [{ ...type, annee, recus, manquants: [{ o, c }] }]
+let avisChoisi = '';
+let manquantsPage = 1;
+function calculerManquants() {
+  avisAttendus = AVIS_ANNUELS.flatMap((t) => {
+    const o = SOURCES.find((s) => s.key === t.source);
+    const annees = new Map(); // client -> années reçues
+    let annee = 0;
+    for (const d of tousDocs) {
+      if (d._src !== t.source) continue;
+      const m = String(d.libelle || '').match(t.forme);
+      if (!m) continue;
+      const a = Number(m[1] || d._annee) || 0;
+      if (!annees.has(d.client_id)) annees.set(d.client_id, new Set());
+      annees.get(d.client_id).add(a);
+      annee = Math.max(annee, a);
+    }
+    if (!annee) return [];
+    const suivis = (PORTEFEUILLE[t.source]?.clients || []).filter((c) => annees.has(c.id));
+    const manquants = suivis.filter((c) => annees.get(c.id).has(annee - 1) && !annees.get(c.id).has(annee)).map((c) => ({ o, c }));
+    return [{ ...t, annee, recus: suivis.filter((c) => annees.get(c.id).has(annee)).length, manquants }];
+  });
+  rendreAttendus();
+  rendreManquants();
+}
+function rendreAttendus() {
+  $('#dash-attendus').hidden = !avisAttendus.length;
+  const part = (nb, classe) => (nb ? `<span class="${classe}" style="flex:${nb}"></span>` : '');
+  rendreSiChange(
+    $('#dash-attendus tbody'),
+    avisAttendus
+      .map(
+        (t) => `<tr>
+        <td><b>${esc(t.nom)} ${t.annee}</b></td>
+        <td><div class="etat"><div class="etat-barre" aria-hidden="true">${part(t.recus, '')}${part(t.manquants.length, 'jamais')}</div>
+          <span class="etat-texte">${pluriel(t.recus, 'reçu')}${t.manquants.length ? `, ${pluriel(t.manquants.length, 'manquant')}` : ''}</span></div></td>
+        <td><div class="row-actions">${t.manquants.length ? `<button type="button" class="btn small" data-manquants="${t.cle}">Voir ${t.manquants.length > 1 ? `les ${t.manquants.length} manquants` : 'le manquant'}</button>` : ''}</div></td>
+      </tr>`,
+      )
+      .join(''),
+  );
+}
+$('#dash-attendus').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-manquants]');
+  if (!b) return;
+  avisChoisi = b.dataset.manquants;
+  manquantsPage = 1;
+  aller('documents/manquants');
+  rendreManquants();
+});
+function rendreManquants() {
+  const types = avisAttendus.filter((t) => t.manquants.length);
+  const total = types.reduce((n, t) => n + t.manquants.length, 0);
+  $('#docs-manquants-compte').textContent = total || '';
+  const t = types.find((x) => x.cle === avisChoisi) || types[0];
+  $('#manquants-vide').hidden = !!t;
+  for (const id of ['#manquants-types', '#manquants-aide', '#manquants-lot', '#table-manquants']) $(id).hidden = !t;
+  if (!t) return void ($('#pagination-manquants').hidden = true);
+  rendreSiChange(
+    $('#manquants-types'),
+    types
+      .map(
+        (x) =>
+          `<button type="button" data-valeur="${x.cle}" aria-pressed="${x === t}">${esc(x.nom)} ${x.annee} <span class="compteur">${x.manquants.length}</span></button>`,
+      )
+      .join(''),
+  );
+  $('#manquants-aide').textContent = `Ces clients ont reçu celui de ${t.annee - 1}, pas encore celui de ${t.annee}.`;
+  $('#manquants-lot').textContent = t.manquants.length > 1 ? `Récupérer les ${t.manquants.length}` : 'Récupérer';
+  const par = 20;
+  const pages = Math.max(1, Math.ceil(t.manquants.length / par));
+  manquantsPage = Math.min(manquantsPage, pages);
+  rendreSiChange(
+    $('#table-manquants tbody'),
+    [...t.manquants]
+      .sort((a, b) => a.c.nom.localeCompare(b.c.nom))
+      .slice((manquantsPage - 1) * par, manquantsPage * par)
+      .map(
+        ({ o, c }) => `<tr>
+        <td class="nom">${lienClient(o.key, c)}</td>
+        <td class="siret">${esc(c[o.cleId] || '')}</td>
+        <td>${celluleEtat(c)}</td>
+        <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
+      </tr>`,
+      )
+      .join(''),
+  );
+  renderPagination(
+    $('#pagination-manquants'),
+    manquantsPage,
+    pages,
+    (p) => {
+      manquantsPage = p;
+      rendreManquants();
+    },
+    t.manquants.length,
+  );
+}
+$('#manquants-types').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-valeur]');
+  if (!b) return;
+  avisChoisi = b.dataset.valeur;
+  manquantsPage = 1;
+  rendreManquants();
+  $(`#manquants-types [data-valeur="${avisChoisi}"]`).focus();
+});
+$('#manquants-lot').addEventListener('click', () => {
+  const t = avisAttendus.find((x) => x.cle === avisChoisi && x.manquants.length) || avisAttendus.find((x) => x.manquants.length);
+  recupererEnsemble(t.manquants.filter((x) => etatClient(x.c) !== 'bloque'));
+});
 
 // ---- Téléchargement en masse (ZIP) -----------------------------------------
 // Cases à cocher (persistantes entre pages/filtres) ; le bouton prend la
@@ -2307,6 +2433,7 @@ addEventListener('portefeuille', () => {
   // Les noms deviennent des liens dès que les listes de clients sont là.
   rendreDerniersDocuments();
   afficherPageDocs();
+  calculerManquants();
   rendreQuarantaine();
 });
 

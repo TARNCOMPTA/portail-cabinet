@@ -221,6 +221,21 @@ export const PARCOURS = [
     titre: 'Savoir à quels clients il manque l’avis CFE de l’année',
     ideal: { clics: 2, ecrans: 1, frappes: 0, humain: 4 },
     preparer: accueil,
+    async apres(g) {
+      await g.clic('[data-manquants=cfe]');
+      await g.voir('#table-manquants tbody tr');
+      return { affiches: parseInt(await g.p.locator('#manquants-types [data-valeur=cfe] .compteur').innerText(), 10) };
+    },
+    async verifier(g, _, { affiches }) {
+      const recus = {};
+      for (const d of await g.api('/api/documents')) {
+        const m = d.libelle.match(/^Avis CFE (\d{4})/);
+        if (m) (recus[d.client_id] ??= new Set()).add(m[1]);
+      }
+      const attendus = Object.values(recus).filter((s) => s.has('2025') && !s.has('2026')).length;
+      assert.ok(attendus > 20);
+      assert.equal(affiches, attendus);
+    },
   },
   {
     id: 'toutclient',

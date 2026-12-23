@@ -229,6 +229,20 @@
             </table>
           </section>
 
+          <section class="panel" id="dash-attendus" hidden>
+            <h2>Avis de l'année</h2>
+            <table class="compacte">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th data-carte="large">Clients qui l'ont reçu</th>
+                  <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
           <section class="panel" id="dash-recents" hidden>
             <div class="panel-head">
               <h2>Derniers documents récupérés</h2>
@@ -1063,7 +1077,35 @@
               </button>
             </div>
           </div>
-          <section class="panel">
+          <div class="onglets" role="tablist" aria-label="Documents">
+            <button type="button" role="tab" id="docs-onglet-liste" aria-controls="docs-vue-liste" aria-selected="true">Récupérés</button>
+            <button type="button" role="tab" id="docs-onglet-manquants" aria-controls="docs-vue-manquants" aria-selected="false" tabindex="-1">
+              Manquants <span class="compteur" id="docs-manquants-compte"></span>
+            </button>
+          </div>
+          <section class="panel" id="docs-vue-manquants" role="tabpanel" aria-labelledby="docs-onglet-manquants" hidden>
+            <div class="segments" id="manquants-types" role="group" aria-label="Avis attendu"></div>
+            <div class="panel-head">
+              <p class="aide" id="manquants-aide"></p>
+              <span class="row-actions"><button type="button" class="btn primary" id="manquants-lot"></button></span>
+            </div>
+            <table id="table-manquants" class="clients compacte">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Identifiant</th>
+                  <th data-carte="large">Dernière récupération</th>
+                  <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div class="pagination" id="pagination-manquants" data-nom="client" hidden></div>
+            <p class="vide" id="manquants-vide" hidden>
+              Aucun avis manquant&nbsp;: chaque client qui avait reçu celui de l'an dernier a reçu celui de l'année.
+            </p>
+          </section>
+          <section class="panel" id="docs-vue-liste" role="tabpanel" aria-labelledby="docs-onglet-liste">
             <div class="toolbar">
               <input type="search" id="search-docs" aria-label="Rechercher un document" placeholder="Client, document, date" autocomplete="off" />
               <select id="docs-filtre-source" aria-label="Filtrer par organisme">

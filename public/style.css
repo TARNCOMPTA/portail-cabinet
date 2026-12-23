@@ -878,6 +878,7 @@ li.aide,
   line-height: 1.55;
 }
 /* « Trier », « Vider » : pour la liste à vérifier, pas pour la recherche des doublons. */
+#tab-documents:has(#docs-onglet-manquants[aria-selected='true']) > .page-head .row-actions,
 #tab-quarantaine:has(#q-onglet-doublons[aria-selected='true']) > .page-head .row-actions {
   visibility: hidden;
 }
@@ -1293,6 +1294,13 @@ table.clients .refs {
   margin-top: 10px;
 }
 /* À traiter : une ligne par cause, l'action à droite ; la liste des clients s'ouvre dessous. */
+#docs-vue-manquants .panel-head {
+  align-items: center;
+  margin-top: 14px;
+}
+#manquants-aide {
+  margin: 0;
+}
 .cause {
   display: flex;
   align-items: center;
