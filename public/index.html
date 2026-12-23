@@ -193,18 +193,10 @@
             </details>
           </section>
 
-          <p class="note" id="dash-quarantaine" hidden><span></span> <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button></p>
-
           <section class="panel" aria-labelledby="dash-traiter-titre">
-            <div class="panel-head">
-              <h2 id="dash-traiter-titre">À traiter</h2>
-              <select id="dash-traiter-filtre" aria-label="Filtrer la liste à traiter">
-                <option value="">Tous</option>
-                <option value="bloque">Mot de passe refusé</option>
-                <option value="echec">En échec</option>
-                <option value="corrige">À relancer</option>
-              </select>
-            </div>
+            <h2 id="dash-traiter-titre">À traiter</h2>
+            <!-- Une ligne par cause ; la table et son bouton se placent sous la cause ouverte. -->
+            <div id="dash-causes"></div>
             <table id="dash-traiter-table" class="clients compacte" hidden>
               <thead>
                 <tr>

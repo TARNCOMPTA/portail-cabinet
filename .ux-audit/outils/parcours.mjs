@@ -20,7 +20,7 @@ const seul = process.argv
   .find((a) => a.startsWith('--seul='))
   ?.slice(7)
   .split(',');
-const BASE = `http://localhost:${version === 'avant' ? 3981 : 3982}`;
+const BASE = `http://localhost:${version === 'avant' ? 3981 : process.env.UX_AUDIT_PORT || 3982}`;
 const COMPTES = { cabinet: ['admin@test.local', 'Admin-mdp-123'], collaborateur: ['collaborateur@test.local', 'Collab-mdp-123'] };
 
 // KLM (Card, Moran et Newell) : pointer 1,1 s, cliquer 0,2 s, frappe 0,28 s, passer du clavier à la

@@ -250,21 +250,39 @@ await etape('Impôts : documents d’un client dans sa fiche', async () => {
   await p.keyboard.press('Escape');
 });
 
+const cause = (c) => p.locator(`.cause[data-cause="${c}"]`);
+const ouvrirCause = async (c) => {
+  if ((await cause(c).locator('.cause-nom').getAttribute('aria-expanded')) === 'false') await cause(c).locator('.cause-nom').click();
+};
 await etape('Tableau de bord : liste à traiter, corriger, réessayer', async () => {
   await aller('dashboard');
-  const segment = (v) => p.locator(`#dash-traiter-filtre + .segments [data-valeur="${v}"]`);
-  const nb = parseInt((await segment('').innerText()).match(/\d+/)[0], 10);
-  await p.click('#dash-traiter-plus');
-  assert.equal(await lignes('#dash-traiter-table').count(), nb);
-  await segment('echec').click();
+  const nombre = async (c) => ((await cause(c).count()) ? parseInt(await cause(c).locator('.cause-nom b').innerText(), 10) : 0);
+  // La première cause (mots de passe) est ouverte d'office ; en ouvrir une autre la referme.
+  assert.equal(await cause('mdp').locator('.cause-nom').getAttribute('aria-expanded'), 'true');
+  const refuses = await nombre('mdp');
+  const passagers = await nombre('relancer');
+  await ouvrirCause('relancer');
+  if (await p.locator('#dash-traiter-plus').isVisible()) await p.click('#dash-traiter-plus');
+  assert.equal(await lignes('#dash-traiter-table').count(), passagers);
   assert.equal(await p.locator('#dash-traiter-table', { hasText: 'Mot de passe refusé' }).count(), 0);
   await vue('a-traiter-echecs');
-  await segment('').click();
-  await p
-    .locator('#dash-traiter-table')
-    .getByRole('button', { name: /^Corriger/ })
-    .first()
-    .click();
+  // Relance groupée : une sélection par organisme, jamais une rafale de récupérations unitaires.
+  const debut = lances.length;
+  await cause('relancer').locator('[data-lot]').click();
+  await question().getByRole('button', { name: 'Lancer' }).click();
+  await bulle(/récupérations? lancées?/);
+  const lots = lances.slice(debut);
+  assert.ok(lots.every((l) => /scrape-selection$/.test(l.url)));
+  assert.equal(lots.flatMap((l) => l.corps.ids).length, passagers);
+
+  await ouvrirCause('mdp');
+  const corriger = () =>
+    p
+      .locator('#dash-traiter-table')
+      .getByRole('button', { name: /^Corriger/ })
+      .first()
+      .click();
+  await corriger();
   assert.equal(await p.evaluate(() => document.activeElement.name), 'password');
   const avant = lances.length;
   await vue('corriger-relancer');
@@ -274,28 +292,23 @@ await etape('Tableau de bord : liste à traiter, corriger, réessayer', async ()
   assert.equal(await p.getAttribute('dialog[open] [name=password]', 'type'), 'text');
   assert.equal(lances.length, avant); // jamais avec le mot de passe déjà refusé
   // Enregistrer une note ne lève pas la protection : le client reste à corriger.
-  const refuses = await segment('bloque').innerText();
   await p.fill('dialog[open] [name=notes]', 'à rappeler');
   await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await bulle(/reste à corriger/);
-  assert.equal(await segment('bloque').innerText(), refuses);
-  assert.equal(await segment('corrige').count(), 0);
-  await p
-    .locator('#dash-traiter-table')
-    .getByRole('button', { name: /^Corriger/ })
-    .first()
-    .click();
+  assert.equal(await nombre('mdp'), refuses);
+  await corriger();
   await p.fill('dialog[open] [name=password]', 'nouveau-mdp');
   await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer et récupérer' }).click();
-  await segment('corrige').waitFor();
+  await cause('relancer')
+    .locator('b', { hasText: String(passagers + 1) })
+    .waitFor();
   assert.match(lances[avant].url, /^\/api\/car\w+\/clients\/\d+\/scrape$/);
-  await segment('corrige').click();
-  assert.equal(await lignes('#dash-traiter-table').count(), 1);
+  await ouvrirCause('relancer');
   await vue('a-relancer');
-  await p.locator('#dash-traiter-table .lien-ligne').click();
+  await p.locator('#dash-traiter-table .lien-ligne').first().click();
   await p.locator('#fiche-client[open]').waitFor();
   await p.keyboard.press('Escape');
-  await segment('').click();
+  if (await p.locator('#dash-traiter-plus').isVisible()) await p.click('#dash-traiter-plus');
   await p
     .locator('#dash-traiter-table tr', { hasText: 'URSSAF' })
     .first()
@@ -303,7 +316,6 @@ await etape('Tableau de bord : liste à traiter, corriger, réessayer', async ()
     .click();
   await bulle(/Récupération lancée/);
   assert.match(lances[avant + 1].url, /^\/api\/urssaf\/clients\/\d+\/scrape$/);
-  await p.click('#dash-traiter-plus');
 });
 
 await etape('Dossier introuvable : même action partout', async () => {
@@ -448,7 +460,11 @@ await etape('Fin de récupération : l’échec disparaît du tableau de bord', 
   const reponse = await (await p.request.get(`${BASE}/api/carmf/clients`)).json();
   const c = reponse.find((x) => x.dernier_statut === 'echec');
   const ligne = p.locator('#dash-traiter-table tr', { hasText: c.login });
-  if (!(await ligne.count())) await p.click('#dash-traiter-plus');
+  for (const k of ['relancer', 'introuvable', 'voir']) {
+    if ((await ligne.count()) || !(await cause(k).count())) continue;
+    await ouvrirCause(k);
+    if (!(await ligne.count()) && (await p.locator('#dash-traiter-plus').isVisible())) await p.click('#dash-traiter-plus');
+  }
   assert.equal(await ligne.count(), 1);
   let actif = true;
   await p.route('**/api/status', (r) => r.fulfill({ json: { enCours: actif ? [`carmf:${c.id}`] : [], saisie: false } }));

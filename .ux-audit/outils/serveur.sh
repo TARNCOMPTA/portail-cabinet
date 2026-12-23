@@ -10,7 +10,7 @@ set -euo pipefail
 REF=${UX_AUDIT_REF:-8c121f7}
 R=$(cd "$(dirname "$0")/../.." && pwd)
 V=${1:?avant ou apres}
-case "$V" in avant) P=3981 ;; apres) P=3982 ;; *) echo "avant ou apres" >&2; exit 2 ;; esac
+case "$V" in avant) P=3981 ;; apres) P=${UX_AUDIT_PORT:-3982} ;; *) echo "avant ou apres" >&2; exit 2 ;; esac
 T=${UX_AUDIT_TRAVAIL:-/tmp/ux-audit}
 A="${T:?}/copie-${V:?}"
 mkdir -p "$T"

@@ -5,16 +5,21 @@ import { existsSync } from 'node:fs';
 import { getSetting } from '../db.js';
 import { requireAdmin } from '../auth.js';
 import { filtrerReprise, REPRISE_HEURES, creerDisjoncteur, ECHECS_CONSECUTIFS_MAX } from '../reprise.js';
-import { depuisRequete, RUNS_PERIODE_MAX, clientIdRequete } from './source-login.js';
+import { depuisRequete, RUNS_PERIODE_MAX, clientIdRequete, idsRequete } from './source-login.js';
 import * as urssafDb from '../urssaf-db.js';
 import { scrapeAll as scrapeAllUrssaf, listerClients as listerClientsUrssaf, scrapeClient as scrapeClientUrssaf } from '../scraper-urssaf.js';
 import { enCours, reserverClients, demarrerSuivi, journalUrssaf, arretDemande, suiviUrssaf, libererClients, terminerSuivi, estReserve } from '../suivi.js';
 
-// Recuperation URSSAF de TOUS les clients (utilisee par la route ET la planification).
-export function lancerUrssafTous() {
+// Recuperation URSSAF de TOUS les clients (utilisee par la route ET la planification), ou
+// seulement de ceux dont l'id est dans `ids` (choix explicite : pas de saut des récents).
+// Toujours UNE session a la fois : jamais plusieurs récupérations unitaires en parallèle.
+export function lancerUrssafTous({ ids } = {}) {
   if (!urssafDb.cabinetsConfigure()) return { started: false, raison: 'compte' };
   if (enCours.has('urssaf:all')) return { started: false };
-  const { aFaire, ignores } = filtrerReprise(urssafDb.listClients());
+  // Un client en cours de récupération a déjà sa session sur le compte du cabinet.
+  if (ids && [...enCours].some((k) => /^urssaf:\d+$/.test(k))) return { started: false };
+  const tous = urssafDb.listClients();
+  const { aFaire, ignores } = ids ? { aFaire: tous.filter((c) => ids.has(c.id)), ignores: 0 } : filtrerReprise(tous);
   const parCabinet = new Map();
   for (const c of aFaire) {
     if (!c.cabinet_id) continue;
@@ -243,6 +248,15 @@ export function installerUrssaf(app) {
     const r = lancerUrssafTous();
     if (r.raison === 'compte') return res.status(400).json({ error: "Configure d'abord au moins un compte URSSAF." });
     if (!r.started) return res.status(409).json({ error: 'Une récupération URSSAF globale est déjà en cours.' });
+    res.json(r);
+  });
+  // Une sélection de clients (même contrat que /api/scrape-selection des impôts).
+  app.post('/api/urssaf/scrape-selection', (req, res) => {
+    const ids = idsRequete(req.body?.ids);
+    if (!ids.size) return res.status(400).json({ error: 'Aucun client sélectionné.' });
+    const r = lancerUrssafTous({ ids });
+    if (r.raison === 'compte') return res.status(400).json({ error: "Configure d'abord au moins un compte URSSAF." });
+    if (!r.started) return res.status(409).json({ error: 'Une récupération URSSAF est déjà en cours.' });
     res.json(r);
   });
 }

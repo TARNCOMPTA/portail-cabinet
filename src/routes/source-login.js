@@ -28,6 +28,9 @@ export const RUNS_PERIODE_MAX = 5000;
 // ?client_id=N des routes /runs : historique COMPLET de ce client (null si absent ou invalide).
 export const clientIdRequete = (q) => (/^\d+$/.test(String(q ?? '')) ? Number(q) : null);
 
+// { ids: [...] } d'une récupération par sélection : identifiants entiers, sans doublon.
+export const idsRequete = (ids) => new Set((Array.isArray(ids) ? ids : []).map(Number).filter(Number.isInteger));
+
 export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = false, navigateur = false, ctx, lancerTousPerso }) {
   const r = express.Router();
   const { enCours, progression, progLog, demarrerSuivi, terminerSuivi } = ctx;
@@ -109,12 +112,14 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
   }
 
   // ---- Recuperation (tous les clients ; utilisee aussi par le planificateur) ----
-  function lancerTous(extra = {}) {
+  // `ids` : seulement ces clients, sans sauter les récents (choix explicite). Un mot de passe
+  // refusé reste TOUJOURS ignoré : le rejouer peut faire bloquer le compte par la caisse.
+  function lancerTous(extra = {}, { ids } = {}) {
     if (enCours.has(`${source}:all`)) return { started: false };
-    const clients = db.listClients();
+    const clients = db.listClients().filter((c) => !ids || ids.has(c.id));
     const deverrouilles = clients.filter((c) => !c.verrouille);
     const ignores = clients.filter((c) => c.verrouille).map((c) => c.nom);
-    const reprise = filtrerReprise(deverrouilles);
+    const reprise = ids ? { aFaire: deverrouilles, ignores: 0 } : filtrerReprise(deverrouilles);
     const aTraiter = reprise.aFaire;
     enCours.add(`${source}:all`);
     ctx.resetArret();
@@ -211,6 +216,16 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
   r.post('/scrape-all', (req, res) => {
     const resu = lancer(tousDocuments ? { tousDocuments: !!req.body?.tousDocuments } : {});
     if (!resu.started) return res.status(409).json({ error: `Une récupération ${SRC} globale est déjà en cours.` });
+    res.json(resu);
+  });
+
+  // Une sélection de clients (même contrat que /api/scrape-selection des impôts). Le compte tiers
+  // CARCDSF passe aussi par ici, client par client : sa tournée unique traite tout le portefeuille.
+  r.post('/scrape-selection', (req, res) => {
+    const ids = idsRequete(req.body?.ids);
+    if (!ids.size) return res.status(400).json({ error: 'Aucun client sélectionné.' });
+    const resu = lancerTous(tousDocuments ? { tousDocuments: !!req.body?.tousDocuments } : {}, { ids });
+    if (!resu.started) return res.status(409).json({ error: `Une récupération ${SRC} est déjà en cours.` });
     res.json(resu);
   });
 

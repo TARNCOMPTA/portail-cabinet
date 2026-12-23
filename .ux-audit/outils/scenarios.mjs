@@ -77,6 +77,12 @@ export const PARCOURS = [
       await captcha(g);
       await g.repos();
     },
+    async apres(g) {
+      await g.clic('.cause [data-lot=relancer]');
+      await g.question('Lancer');
+      await captcha(g);
+      await g.repos();
+    },
     async verifier(g) {
       for (const s of SOURCES) assert.equal((await echecs(g, s, TEMPORAIRE)).length, 0, `${s} : il reste des échecs passagers`);
     },

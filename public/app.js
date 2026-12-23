@@ -2000,38 +2000,111 @@ function rendreOrganismes(parSource = derniersTotaux) {
   );
 }
 
-// ---- À traiter : tout ce qui attend quelqu'un, au même endroit, avec le bouton qui règle ----
+// ---- À traiter : tout ce qui attend quelqu'un, rangé par cause, avec l'action qui règle ----
+// Une cause = une même façon d'en sortir. Dans l'ordre : ce que seul un humain peut régler, puis
+// ce qu'un clic relance pour tout le monde. La première s'ouvre ; une seule est ouverte à la fois.
+const CAUSES = [
+  {
+    cle: 'mdp',
+    nom: (n) => (n > 1 ? 'mots de passe refusés' : 'mot de passe refusé'),
+    aide: 'Le client a changé son mot de passe : saisis le nouveau.',
+  },
+  {
+    cle: 'relancer',
+    nom: (n) => (n > 1 ? 'échecs passagers' : 'échec passager'),
+    aide: 'Site indisponible ou session coupée : un nouvel essai suffit le plus souvent.',
+    lot: 'Relancer',
+  },
+  {
+    cle: 'introuvable',
+    nom: (n) => (n > 1 ? 'dossiers introuvables sur le site' : 'dossier introuvable sur le site'),
+    aide: 'Identifiant à vérifier, ou client qui n’est plus suivi.',
+  },
+  {
+    cle: 'voir',
+    nom: (n) => (n > 1 ? 'dossiers à débloquer chez l’organisme' : 'dossier à débloquer chez l’organisme'),
+    aide: 'Habilitation manquante ou compte bloqué : relancer n’y changera rien.',
+  },
+  {
+    cle: 'jamais',
+    nom: (n) => (n > 1 ? 'clients jamais récupérés' : 'client jamais récupéré'),
+    aide: 'Ajoutés, mais aucune récupération n’a encore eu lieu.',
+    lot: 'Récupérer',
+  },
+];
+function causeDe(source, c) {
+  const etat = etatClient(c);
+  if (etat === 'succes') return '';
+  if (etat === 'bloque') return 'mdp';
+  if (sansCompte(source, c)) return 'voir';
+  if (etat === 'jamais') return 'jamais';
+  if (attendAction(c)) return 'relancer';
+  return ficheAVerifier(c) ? 'introuvable' : 'voir';
+}
 const A_TRAITER = 6;
 let enQuarantaine = null; // inconnu tant que la quarantaine n'a pas répondu
 let toutATraiter = false;
-// Rien ne s'affiche avant que toutes les listes soient là : sinon la page se construit par à-coups
-// et les lignes bougent sous le curseur. Au-delà de 8 s (organisme muet), on montre ce qu'on a.
+let causeOuverte = null; // null : la première ; '' : toutes repliées
+let parCause = {};
+// Rien ne s'affiche avant que toutes les listes de clients soient là : sinon la page se construit
+// par à-coups et les lignes bougent sous le curseur. Au-delà de 8 s, on montre ce qu'on a.
 let toutMontrer = false;
 setTimeout(() => {
   toutMontrer = true;
   rendreATraiter();
 }, 8000);
 function rendreATraiter() {
-  if (!toutMontrer && !(totaux && enQuarantaine !== null && docsCharges && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
+  if (!toutMontrer && !(totaux && enQuarantaine !== null && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
   $('#tab-dashboard').classList.remove('attente');
-  const lignes = SOURCES.flatMap((o) =>
-    (PORTEFEUILLE[o.key]?.clients || []).filter((c) => ['bloque', 'echec', 'corrige'].includes(etatClient(c))).map((c) => ({ o, c, etat: etatClient(c) })),
-  ).sort((a, b) => (a.etat === b.etat ? String(b.c.dernier_run).localeCompare(String(a.c.dernier_run)) : a.etat === 'bloque' ? -1 : 1));
-  const filtre = $('#dash-traiter-filtre');
-  if (!lignes.some((l) => l.etat === filtre.value)) filtre.value = ''; // le dernier vient d'être réglé
-  majSegments(
-    filtre,
-    lignes.map((l) => l.c),
-  );
-  filtre.nextElementSibling.hidden = !lignes.length;
-  const choisies = filtre.value ? lignes.filter((l) => l.etat === filtre.value) : lignes;
-  const n = choisies.length;
-  const montrees = toutATraiter ? choisies : choisies.slice(0, A_TRAITER);
-  $('#dash-traiter-table').hidden = !n;
-  $('#dash-traiter-vide').hidden = !!n;
+  parCause = {};
+  for (const o of SOURCES)
+    for (const c of PORTEFEUILLE[o.key]?.clients || []) {
+      const cle = causeDe(o.key, c);
+      if (cle) (parCause[cle] ??= []).push({ o, c });
+    }
+  const presentes = CAUSES.filter((k) => parCause[k.cle]);
+  if (causeOuverte === null || (causeOuverte && !parCause[causeOuverte])) {
+    causeOuverte = presentes[0]?.cle ?? null; // la cause ouverte vient d'être réglée
+    toutATraiter = false;
+  }
+  const table = $('#dash-traiter-table');
+  const plus = $('#dash-traiter-plus');
+  const zone = $('#dash-causes');
+  // La quarantaine a sa page : même ligne que les autres causes, mais le bouton y mène.
+  const quarantaine = enQuarantaine
+    ? `<div class="cause" data-cause="quarantaine">
+        <span class="cause-nom"><b>${enQuarantaine}</b> ${enQuarantaine > 1 ? 'documents en quarantaine' : 'document en quarantaine'}</span>
+        <span class="aide">Récupérés, mais le client n’y a pas été reconnu.</span>
+        <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button>
+      </div>`
+    : '';
+  // La table loge sous la cause ouverte : on la met à l'abri avant de réécrire les causes.
+  const html = presentes
+    .map((k) => {
+      const n = parCause[k.cle].length;
+      return `<div class="cause" data-cause="${k.cle}">
+        <button type="button" class="cause-nom" aria-expanded="${k.cle === causeOuverte}"><i class="ph ph-caret-down" aria-hidden="true"></i><b>${n}</b> ${k.nom(n)}</button>
+        <span class="aide">${k.aide}</span>
+        ${k.lot ? `<button type="button" class="btn small${k.cle === 'relancer' ? ' primary' : ''}" data-lot="${k.cle}">${n > 1 ? `${k.lot} les ${n}` : k.lot}</button>` : ''}
+      </div>`;
+    })
+    .join('')
+    .concat(quarantaine);
+  if (dernierRendu.get(zone) !== html) {
+    const focus = zone.contains(document.activeElement) && document.activeElement.closest('.cause')?.dataset.cause;
+    zone.after(table, plus);
+    rendreSiChange(zone, html);
+    if (focus) zone.querySelector(`[data-cause="${focus}"] .cause-nom`)?.focus();
+  }
+  zone.querySelector(`[data-cause="${causeOuverte}"]`)?.after(table, plus);
+
+  const lignes = (parCause[causeOuverte] || []).sort((a, b) => String(b.c.dernier_run || '').localeCompare(String(a.c.dernier_run || '')));
+  const n = lignes.length;
+  table.hidden = !n;
+  $('#dash-traiter-vide').hidden = !!html;
   rendreSiChange(
-    $('#dash-traiter-table tbody'),
-    montrees
+    table.querySelector('tbody'),
+    (toutATraiter ? lignes : lignes.slice(0, A_TRAITER))
       .map(
         ({ o, c }) => `<tr>
         <td class="nom">${lienClient(o.key, c)}</td>
@@ -2042,17 +2115,45 @@ function rendreATraiter() {
       )
       .join(''),
   );
-  const plus = $('#dash-traiter-plus');
   plus.hidden = n <= A_TRAITER;
   plus.textContent = toutATraiter ? 'Réduire la liste' : `Afficher les ${n - A_TRAITER} autres`;
-  $('#dash-quarantaine').hidden = !enQuarantaine;
-  $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine || 0, 'document')} en quarantaine`;
 }
-$('#dash-traiter-filtre').addEventListener('change', rendreATraiter);
+$('#dash-causes').addEventListener('click', (e) => {
+  const cause = e.target.closest('.cause')?.dataset.cause;
+  if (e.target.closest('[data-lot]')) return recupererEnsemble(parCause[cause]);
+  if (!e.target.closest('.cause-nom')) return;
+  causeOuverte = causeOuverte === cause ? '' : cause;
+  toutATraiter = false;
+  rendreATraiter();
+});
 $('#dash-traiter-plus').addEventListener('click', () => {
   toutATraiter = !toutATraiter;
   rendreATraiter();
 });
+
+// Lance la récupération d'une liste [{ o: organisme, c: client }], tous organismes mêlés. Chaque
+// organisme reçoit SA sélection et la traite client après client, sur une seule session.
+async function recupererEnsemble(liste) {
+  const lots = SOURCES.map((o) => ({ o, ids: liste.filter((x) => x.o === o).map((x) => x.c.id) })).filter((l) => l.ids.length);
+  const phases = lots.some((l) => l.o.key === 'impots') ? phasesImpotsCochees() : {};
+  if (!phases) return;
+  const detail = lots.map((l) => `${l.o.label} ${l.ids.length}`).join(', ');
+  const saisie = lots.some((l) => l.o.key === 'impots') ? '\nImpôts : un captcha sera à saisir pour chaque compte du cabinet.' : '';
+  if (!(await confirmer(`Lancer ${pluriel(liste.length, 'récupération')} ?\n${detail}.${saisie}`, 'Lancer'))) return;
+  const bilan = await Promise.allSettled(
+    lots.map((l) =>
+      api(l.o.key === 'impots' ? '/api/scrape-selection' : `/api/${l.o.key}/scrape-selection`, {
+        method: 'POST',
+        body: JSON.stringify({ ids: l.ids, ...(l.o.key === 'impots' ? phases : {}) }),
+      }),
+    ),
+  );
+  const refus = bilan.flatMap((r, i) => (r.status === 'rejected' ? [`${lots[i].o.label} : ${r.reason.message}`] : []));
+  const lances = bilan.reduce((t, r) => t + (r.value?.total || 0), 0);
+  if (refus.length) toast(refus.join('\n'), 'err');
+  else toast(`${pluriel(lances, 'récupération lancée', 'récupérations lancées')}.`, 'ok');
+  suivreEtat();
+}
 addEventListener('portefeuille', () => {
   rendreOrganismes(); // avant l'affichage d'ensemble : rien ne se décale ensuite
   rendreATraiter();

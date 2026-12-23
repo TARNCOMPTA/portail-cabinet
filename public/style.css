@@ -881,9 +881,6 @@ li.aide,
 #tab-quarantaine:has(#q-onglet-doublons[aria-selected='true']) > .page-head .row-actions {
   visibility: hidden;
 }
-#dash-quarantaine {
-  margin: 0;
-}
 .vide,
 .vide-cab {
   margin: 0;
@@ -1294,6 +1291,59 @@ table.clients .refs {
 }
 .suite {
   margin-top: 10px;
+}
+/* À traiter : une ligne par cause, l'action à droite ; la liste des clients s'ouvre dessous. */
+.cause {
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.cause:first-child {
+  border-top-color: var(--ink);
+}
+.cause .aide {
+  flex: 1;
+  max-width: none;
+  margin: 0;
+}
+.cause-nom {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+span.cause-nom {
+  padding-left: 22px;
+  cursor: default;
+}
+button.cause-nom:hover {
+  color: var(--accent);
+}
+.cause-nom i {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--muted);
+}
+.cause-nom[aria-expanded='false'] i {
+  transform: rotate(-90deg);
+}
+.cause-nom b {
+  margin-right: 2px;
+  font-variant-numeric: tabular-nums;
+}
+#dash-causes > table,
+#dash-causes > .suite {
+  margin-left: 24px;
+  width: calc(100% - 24px);
+}
+#dash-causes > .suite {
+  width: auto;
+  margin-block: 10px 14px;
 }
 table.clients .nom,
 #table-docs .lien-ligne {
@@ -2592,6 +2642,31 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
     position: absolute;
     left: 0;
     top: 16px;
+  }
+  .cause {
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  .cause-nom {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--h-doigt);
+    white-space: normal;
+  }
+  span.cause-nom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cause .aide {
+    flex: 1 0 100%;
+    order: 1;
+    padding-left: 22px;
+  }
+  #dash-causes > table,
+  #dash-causes > .suite {
+    margin-left: 0;
+    width: 100%;
   }
   /* Listes longues : le nom, une ligne de repères, puis l'état et les actions. */
   .sur-tel {
