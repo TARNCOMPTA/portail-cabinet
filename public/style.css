@@ -1479,6 +1479,15 @@ table.clients td.refs {
   background: var(--card);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
 }
+@media (max-width: 700px) {
+  .barre-selection {
+    flex-wrap: wrap;
+    padding-left: 8px;
+  }
+  .barre-selection span {
+    flex-basis: 100%;
+  }
+}
 .barre-selection span {
   margin-right: 8px;
   font-weight: 600;
@@ -2390,6 +2399,11 @@ dialog::backdrop {
 /* Au-dessus de la barre de sélection : un message ne couvre pas ses boutons. */
 body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   bottom: 84px;
+}
+@media (max-width: 700px) {
+  body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
+    bottom: 150px;
+  }
 }
 .toast-item {
   padding: 12px 16px;

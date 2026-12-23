@@ -164,9 +164,7 @@
               <p id="dash-resume"></p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn" data-nouveau-client>
-                <i class="ph ph-plus" aria-hidden="true"></i> <span class="sauf-tel">Nouveau client</span>
-              </button>
+              <button type="button" class="btn" data-nouveau-client><i class="ph ph-plus" aria-hidden="true"></i> Nouveau client</button>
             </div>
           </div>
 
@@ -1311,17 +1309,18 @@
           <div class="page-head">
             <div>
               <h1>Clients</h1>
-              <p>Une fiche par personne ou société. Coche deux fiches du même client pour les fusionner.</p>
+              <p>Une fiche par personne ou société, tous organismes réunis.</p>
             </div>
             <div class="row-actions">
-              <button type="button" class="btn primary" data-nouveau-client>
-                <i class="ph ph-plus" aria-hidden="true"></i> <span class="sauf-tel">Nouveau client</span>
-              </button>
+              <button type="button" class="btn primary" data-nouveau-client><i class="ph ph-plus" aria-hidden="true"></i> Nouveau client</button>
             </div>
           </div>
           <section class="panel">
             <div class="toolbar">
               <input type="search" id="pc-recherche" aria-label="Rechercher un client" placeholder="Nom, SIREN, identifiant" autocomplete="off" />
+              <select id="pc-filtre-source" aria-label="Filtrer par organisme">
+                <option value="">Tous les organismes</option>
+              </select>
               <select id="pc-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
                 <option value="bloque">Mot de passe refusé</option>
@@ -1334,7 +1333,9 @@
             <table id="table-par-client" class="clients compacte">
               <thead>
                 <tr>
-                  <th class="col-check"><span class="hors-ecran">Sélection</span></th>
+                  <th class="col-check">
+                    <label class="case"><input type="checkbox" id="pc-tout" aria-label="Sélectionner tous les clients de la liste" /></label>
+                  </th>
                   <th class="triable" data-sort="nom"><button type="button">Client</button></th>
                   <th>Organismes</th>
                   <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
@@ -1348,7 +1349,9 @@
             <div class="barre-selection" id="pc-selection" role="region" aria-label="Sélection" hidden>
               <span id="pc-selection-nb"></span>
               <button type="button" class="btn small" id="pc-vider">Désélectionner</button>
-              <button type="button" class="btn small primary" id="pc-fusionner" disabled>Fusionner</button>
+              <button type="button" class="btn small" id="pc-fusionner" disabled>Fusionner</button>
+              <button type="button" class="btn small" id="pc-zip">Documents en ZIP</button>
+              <button type="button" class="btn small primary" id="pc-recuperer">Récupérer</button>
             </div>
           </section>
         </div>

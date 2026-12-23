@@ -9,7 +9,7 @@ import { PARCOURS } from './scenarios.mjs';
 
 const ratio = (cible, reel) => (reel <= cible ? 1 : (cible + 1) / (reel + 1));
 export function noter(resultats, axe) {
-  const mesures = PARCOURS.filter((s) => resultats[s.id]).map((s) => [s.ideal, resultats[s.id]]);
+  const mesures = PARCOURS.filter((s) => resultats[s.id] && !s.horsNote).map((s) => [s.ideal, resultats[s.id]]);
   const moyenne = (fn) => {
     const v = mesures.map(([i, r]) => (r.possible ? fn(i, r) : 0)).filter((x) => x !== null);
     return Math.round((100 * v.reduce((a, b) => a + b, 0)) / Math.max(1, v.length));

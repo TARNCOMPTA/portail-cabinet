@@ -30,6 +30,13 @@ const captcha = async (g) => {
   });
 };
 
+const quatreClients = async (g) =>
+  (await g.api('/api/clients'))
+    .filter((c) => c.nb_docs)
+    .filter((_, i) => i % 90 === 5)
+    .slice(0, 4)
+    .map((c) => c.nom);
+
 export const PARCOURS = [
   {
     id: 'anomalies',
@@ -463,6 +470,37 @@ export const PARCOURS = [
       const onglet = g.p.waitForEvent('popup');
       await g.clic(g.p.locator('#fiche-docs a', { hasText: 'Avis CFE 2026' }));
       await onglet;
+    },
+  },
+  // Ajouté à l'itération 11, donc sans cible fixée d'avance : mesuré, jamais noté.
+  {
+    id: 'groupe',
+    horsNote: true,
+    profil: 'collaborateur',
+    titre: 'Télécharger en une fois les documents de 4 clients sans rapport entre eux',
+    preparer: accueil,
+    async avant(g) {
+      for (const nom of await quatreClients(g)) {
+        if (!(await g.p.locator('#search-docs').isVisible())) await nav(g, 'documents');
+        await g.p.fill('#search-docs', '');
+        await g.saisir('#search-docs', nom);
+        await g.p.waitForTimeout(400);
+        const d = g.p.waitForEvent('download');
+        await g.clic('#docs-zip');
+        await d;
+      }
+    },
+    async apres(g) {
+      const noms = await quatreClients(g);
+      await nav(g, 'par-client');
+      for (const nom of noms) {
+        await g.p.fill('#pc-recherche', '');
+        await g.saisir('#pc-recherche', nom);
+        await g.clic(g.p.locator('#table-par-client tbody tr', { has: g.p.getByRole('button', { name: nom, exact: true }) }).locator('.pc-check'));
+      }
+      const d = g.p.waitForEvent('download');
+      await g.clic('#pc-zip');
+      await d;
     },
   },
 ];

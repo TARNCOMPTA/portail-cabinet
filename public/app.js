@@ -1701,6 +1701,14 @@ async function chargerParClient() {
 addEventListener('portefeuille', regrouperClients);
 // Une fiche par personne ou société : même nom chez plusieurs organismes, ou fusion décidée à la main.
 const GRAVITE = ['bloque', 'echec', 'corrige', 'succes', 'jamais'];
+const pireDe = (refs) => [...refs].sort((a, b) => GRAVITE.indexOf(etatClient(a.client)) - GRAVITE.indexOf(etatClient(b.client)))[0];
+// Filtre par organisme : l'état affiché et les actions groupées ne portent alors que sur lui.
+$('#pc-filtre-source').insertAdjacentHTML('beforeend', SOURCES.map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join(''));
+const pcRefs = (c) => {
+  const s = $('#pc-filtre-source').value;
+  return s ? c.refs.filter((r) => r.cle === s) : c.refs;
+};
+const pcPire = (c) => ($('#pc-filtre-source').value ? pireDe(pcRefs(c)) : c.pire);
 function regrouperClients() {
   const fusionDe = new Map(); // une fusion manuelle prime sur le regroupement par nom
   for (const f of fusions) for (const m of f.membres) fusionDe.set(`${m.source}:${m.client_id}`, f);
@@ -1716,7 +1724,7 @@ function regrouperClients() {
     }
   pcClients = [...groups.values()].sort((a, b) => a.nom.localeCompare(b.nom));
   // L'état d'une fiche est celui de son organisme le plus en difficulté.
-  for (const g of pcClients) g.pire = [...g.refs].sort((a, b) => GRAVITE.indexOf(etatClient(a.client)) - GRAVITE.indexOf(etatClient(b.client)))[0];
+  for (const g of pcClients) g.pire = pireDe(g.refs);
   $('#nav-parclient-count').textContent = pcClients.length || '';
   for (const k of [...pcSelection]) if (!groups.has(k)) pcSelection.delete(k);
   rendreParClient();
@@ -1724,29 +1732,33 @@ function regrouperClients() {
 }
 function pcAffiches() {
   const q = norm(pcFiltre);
-  const liste = q ? pcClients.filter((c) => norm(c.nom).includes(q) || c.refs.some((r) => String(r.ident || '').includes(pcFiltre))) : pcClients;
+  const candidats = $('#pc-filtre-source').value ? pcClients.filter((c) => pcRefs(c).length) : pcClients;
+  const liste = q ? candidats.filter((c) => norm(c.nom).includes(q) || c.refs.some((r) => String(r.ident || '').includes(pcFiltre))) : candidats;
   const filtre = $('#pc-filtre-etat');
   majSegments(
     filtre,
-    liste.map((c) => c.pire.client),
+    liste.map((c) => pcPire(c).client),
   );
-  return trierFiches(filtre.value ? liste.filter((c) => etatClient(c.pire.client) === filtre.value) : liste);
+  return trierFiches(filtre.value ? liste.filter((c) => etatClient(pcPire(c).client) === filtre.value) : liste);
 }
 const trierFiches = triable($('#table-par-client'), () => {
   pcPage = 1;
   rendreParClient();
 });
-$('#pc-filtre-etat').addEventListener('change', () => {
-  pcPage = 1;
-  rendreParClient();
-});
+for (const id of ['#pc-filtre-etat', '#pc-filtre-source'])
+  $(id).addEventListener('change', () => {
+    pcPage = 1;
+    rendreParClient();
+  });
 function majBoutonFusion() {
   const b = $('#pc-fusionner');
   if (b) {
     const n = pcSelection.size;
     b.disabled = n < 2;
+    b.title = n < 2 ? 'Coche deux fiches du même client pour n’en faire qu’une' : '';
     $('#pc-selection').hidden = !n;
-    $('#pc-selection-nb').textContent = n < 2 ? 'Coche une deuxième fiche du même client' : pluriel(n, 'fiche sélectionnée', 'fiches sélectionnées');
+    const org = SOURCES.find((s) => s.key === $('#pc-filtre-source').value);
+    $('#pc-selection-nb').textContent = pluriel(n, 'client') + (org ? `, ${org.label} seulement` : ''); // ce que feront les boutons
   }
 }
 function rendreParClient() {
@@ -1761,13 +1773,14 @@ function rendreParClient() {
     liste
       .slice((pcPage - 1) * PC_PAR_PAGE, pcPage * PC_PAR_PAGE)
       .map((c) => {
-        const etat = etatClient(c.pire.client);
+        const pire = pcPire(c);
+        const etat = etatClient(pire.client);
         return `<tr${pcSelection.has(c.key) ? ' class="selectionne"' : ''}>
       <td class="col-check"><label class="case"><input type="checkbox" class="pc-check" aria-label="Sélectionner ${esc(c.nom)}" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></label></td>
       <td class="nom"><button type="button" class="lien-ligne" data-pc="${esc(c.key)}">${esc(c.nom)}</button>${c.fusionId ? ' <span class="badge">Fusionné</span>' : ''}</td>
       <td class="refs">${c.refs.map((r) => `<span class="ref">${esc(r.source)} <span class="siret">${esc(r.ident)}</span></span>`).join(' ')}</td>
       <td class="num">${c.nb_docs}<span class="sur-tel">&nbsp;${c.nb_docs > 1 ? 'documents' : 'document'}</span></td>
-      <td><span class="etat-client">${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? `<span class="date">${esc(c.pire.source)}</span>` : ''}</span></td>
+      <td><span class="etat-client">${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? `<span class="date">${esc(pire.source)}</span>` : ''}</span></td>
     </tr>`;
       })
       .join(''),
@@ -1778,6 +1791,9 @@ function rendreParClient() {
     rien: "Aucun client pour l'instant. Ajoute le premier avec « Nouveau client ».",
     table: $('#table-par-client'),
   });
+  const choisis = liste.filter((c) => pcSelection.has(c.key)).length;
+  $('#pc-tout').checked = choisis > 0 && choisis === liste.length;
+  $('#pc-tout').indeterminate = choisis > 0 && choisis < liste.length;
   majBoutonFusion();
   const pag = document.getElementById('pc-pagination');
   if (pag)
@@ -1919,8 +1935,28 @@ $('#table-par-client')?.addEventListener('change', (e) => {
   if (!cb) return;
   if (cb.checked) pcSelection.add(cb.dataset.key);
   else pcSelection.delete(cb.dataset.key);
-  cb.closest('tr').classList.toggle('selectionne', cb.checked);
-  majBoutonFusion();
+  rendreParClient();
+  $(`.pc-check[data-key="${CSS.escape(cb.dataset.key)}"]`)?.focus();
+});
+// La case du haut prend toute la liste filtrée, pas seulement la page affichée : le nombre est dit.
+$('#pc-tout').addEventListener('change', (e) => {
+  for (const c of pcAffiches())
+    if (e.target.checked) pcSelection.add(c.key);
+    else pcSelection.delete(c.key);
+  rendreParClient();
+});
+const pcChoisis = () => pcClients.filter((c) => pcSelection.has(c.key));
+$('#pc-recuperer').addEventListener('click', () => {
+  const siens = pcChoisis().flatMap((c) => ficheRecuperables({ refs: pcRefs(c) }));
+  if (!siens.length) return toast('Mot de passe refusé ou compte manquant : à corriger avant de récupérer.', 'err');
+  recupererEnsemble(siens);
+});
+$('#pc-zip').addEventListener('click', (e) => {
+  const refs = new Set(pcChoisis().flatMap((c) => pcRefs(c).map((r) => `${r.cle}:${r.id}`)));
+  telechargerZip(
+    tousDocs.filter((d) => refs.has(`${d._src}:${d.client_id}`)).map((d) => ({ source: d._src, id: d.id })),
+    e.currentTarget,
+  );
 });
 $('#pc-fusionner')?.addEventListener('click', async () => {
   const groupes = pcClients.filter((c) => pcSelection.has(c.key));
