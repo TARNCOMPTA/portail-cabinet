@@ -1,6 +1,6 @@
 {
-  "version": "1.13.49",
-  "notes": "Sécurité de la connexion : double authentification et clés d'accès (passkeys) dans Paramètres ▸ Mon compte ; sessions et jetons Claude ne sont plus stockés en clair ; autoriser Claude refonctionne depuis Chrome et Edge",
+  "version": "1.13.50",
+  "notes": "Nouvelle interface : tableau de bord « À traiter » avec le motif de chaque échec, mot de passe refusé corrigé et relancé d'un geste, fiche client accessible de partout, recherche globale, messages en deux volets, version téléphone refaite",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "eaee06c4b9a7ff520d81219fe50853a3bace8b0e84ca5d2c9cc245fe3001bf8b"
+  "sha256": "69c09ceb2fbbb2564374460aa87e703d71f351c0770a04354ef6f8b4856f88b9"
 }
