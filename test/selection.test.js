@@ -9,6 +9,9 @@ import express from 'express';
 import { creerSourceDb } from '../src/creer-source-db.js';
 import { creerRouteurSourceLogin } from '../src/routes/source-login.js';
 import { installerUrssaf } from '../src/routes/urssaf.js';
+import { installerImpots } from '../src/routes/impots.js';
+import { createCabinet, deleteCabinet } from '../src/db.js';
+import { enCours as enCoursPortail } from '../src/suivi.js';
 
 const nettoyer = () => ['', '-wal', '-shm'].forEach((s) => rmSync(resolve('data', '_test_selection.db') + s, { force: true }));
 nettoyer();
@@ -47,6 +50,7 @@ before(async () => {
   app.use(express.json());
   app.use('/api/essai', creerRouteurSourceLogin('essai', { db, scraper, ctx }).router);
   installerUrssaf(app);
+  installerImpots(app);
   srv = app.listen(0, '127.0.0.1');
   await new Promise((ok) => srv.once('listening', ok));
   base = `http://127.0.0.1:${srv.address().port}`;
@@ -72,4 +76,18 @@ test('sélection vide ou invalide : refusée, rien ne part', async () => {
   for (const chemin of ['/api/essai/scrape-selection', '/api/urssaf/scrape-selection'])
     for (const corps of [{}, { ids: [] }, { ids: 'tout' }, { ids: ['x'] }]) assert.equal((await lancer(chemin, corps)).status, 400);
   assert.equal(passages.length, 2);
+});
+
+// Aucun client n'a cet identifiant : même si le refus manquait, aucun robot ne partirait.
+test('impôts : pas de lot tant qu’un client est récupéré seul (deux sessions se volent la captcha)', async () => {
+  const cab = createCabinet({ libelle: 'Essai', login: 'selection@cabinet.example' });
+  enCoursPortail.add('impots:987654321');
+  try {
+    const r = await lancer('/api/scrape-selection', { ids: [987654321] });
+    assert.equal(r.status, 409);
+    assert.match((await r.json()).error, /en cours/);
+  } finally {
+    enCoursPortail.delete('impots:987654321');
+    deleteCabinet(cab.id);
+  }
 });

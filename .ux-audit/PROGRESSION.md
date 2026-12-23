@@ -54,3 +54,14 @@ Première ligne : temps d'affichage mesuré, pas estimé. Il varie de 0,7 à 1 s
 
 - Liens pour les clients (Paramètres, Cabinet) : ouvre une page publique.
 - Deuxième essai (Paramètres, Planification) : lance des récupérations sans personne.
+
+## Relecture critique (itération 14)
+
+Une relecture du diff complet a trouvé douze défauts, corrigés. Les plus sérieux :
+
+- CARCDSF, compte tiers : une sélection rouvrait une connexion par client, donc rejouait jusqu'à cinq
+  fois un mot de passe refusé. Une seule connexion par sélection, et un refus n'est jamais rejoué.
+- Impôts : deux sessions pouvaient se voler la captcha. Chacune attend maintenant son tour.
+- Une mise de côté pouvait cacher un second refus après un mot de passe corrigé.
+- Un lien client restait valable après correction de l'accès par le cabinet.
+- CARPIMKO : un lancement groupé ne prenait que les appels, et la tournée de nuit croyait le client à jour.

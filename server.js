@@ -233,8 +233,11 @@ if (
   let ici = { jour: '', heure: -1, jourCle: '' }; // à Paris, au dernier passage
   const tourneeProche = (source) =>
     planif.listPlanifs().some((pl) => {
-      if (!pl.actif || pl.source !== source || JOURS_EN[pl.jour] !== ici.jour) return false;
-      return pl.heure === ici.heure + 1 || (pl.heure === ici.heure && dernier[`${pl.source}:${pl.jour}:${pl.heure}`] !== ici.jourCle);
+      if (!pl.actif || pl.source !== source) return false;
+      const demain = JOURS_EN[(JOURS_EN.indexOf(ici.jour) % 7) + 1];
+      const prochaine = JOURS_EN[pl.jour] === (ici.heure === 23 ? demain : ici.jour) && pl.heure === (ici.heure + 1) % 24;
+      const due = JOURS_EN[pl.jour] === ici.jour && pl.heure === ici.heure && dernier[`${pl.source}:${pl.jour}:${pl.heure}`] !== ici.jourCle;
+      return prochaine || due;
     });
   const relanceAuto = creerRelanceAuto({
     actif: (source) => getSetting('relance_auto', '') === '1' && !tourneeProche(source),

@@ -9,8 +9,9 @@ export const SOURCES_RELANCEES = ['urssaf', 'carpimko', 'carmf', 'carpv'];
 export const ATTENTE_MS = 60 * 60 * 1000;
 
 const JAMAIS = /mot de passe|identifiant|refus|bloqu|habilitation|introuvable|aucun r[ée]sultat|configur|v[ée]rrouill|code de s[ée]curit/i;
+// « Connexion non aboutie » n'y est pas : le site a pu refuser le mot de passe sans le dire.
 const PASSAGER =
-  /indisponible|erreur technique|maintenance|HTTP 5\d\d|timeout|exceeded|d[ée]lai|session.*expir|restée vide|incompl[èe]te|net::|ECONN|ENOTFOUND|fetch failed|has been closed/i;
+  /indisponible|erreur technique|maintenance|HTTP 5\d\d|timeout|exceeded|d[ée]lai|session.*expir|restée vide|incompl[èe]te|non atteinte|net::|\bECONN|ENOTFOUND|fetch failed|has been closed/i;
 export const estPassager = (c) =>
   c.dernier_statut === 'echec' && !c.verrouille && PASSAGER.test(c.dernier_message || '') && !JAMAIS.test(c.dernier_message || '');
 

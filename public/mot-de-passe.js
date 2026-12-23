@@ -1,10 +1,19 @@
 // Page publique : le client saisit son mot de passe grâce au lien envoyé par son cabinet. Le jeton
-// est après le « # » de l'adresse ; il est retiré de la barre et de l'historique dès la lecture.
+// est après le « # » de l'adresse ; il est retiré de la barre et de l'historique dès la lecture, et
+// gardé pour cet onglet seulement : un téléphone recharge la page quand on va chercher ailleurs.
 (async () => {
   const el = (id) => document.getElementById(id);
   const forme = el('forme');
   const champ = forme.elements.password;
-  const jeton = location.hash.slice(1);
+  const memoire = (action, ...valeur) => {
+    try {
+      return sessionStorage[action]('jeton', ...valeur);
+    } catch {
+      return null; // stockage refusé par le navigateur
+    }
+  };
+  const jeton = location.hash.slice(1) || memoire('getItem') || '';
+  memoire('setItem', jeton);
   history.replaceState(null, '', location.pathname);
 
   async function envoyer(url, corps) {
@@ -14,6 +23,7 @@
     return data;
   }
   function finir(titre, texte) {
+    memoire('removeItem');
     forme.hidden = true;
     el('fin').hidden = false;
     el('fin-titre').textContent = titre;
@@ -29,6 +39,10 @@
     forme.hidden = false;
     champ.focus();
   } catch (e) {
+    if (e.statut !== 404) {
+      finir('Page indisponible', e.message);
+      return void memoire('setItem', jeton); // panne passagère : recharger suffira
+    }
     return finir('Lien inutilisable', e.message);
   }
 

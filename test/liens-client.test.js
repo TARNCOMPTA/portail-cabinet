@@ -103,6 +103,19 @@ test('organismes ouverts par le compte du cabinet : aucun lien possible', async 
     assert.equal((await appeler('/api/liens-client', { source, client_id: id })).statut, 404);
 });
 
+test('le cabinet a corrigé l’accès depuis l’envoi : le lien ne sert plus et n’écrase rien', async () => {
+  user = { id: 1, email: 'a@cabinet.example', role: 'admin' };
+  setSetting('lien_client', '1');
+  const jeton = await nouveauLien();
+  assert.equal((await appeler('/api/lien-client/voir', { jeton })).statut, 200);
+  base.exec('UPDATE liens_client SET expire = expire - 10000'); // envoyé il y a 10 s
+  db.updateClient(id, { notes: 'rappelé' });
+  db.updateClient(id, { password: 'donne-au-telephone' });
+  assert.equal((await appeler('/api/lien-client/voir', { jeton })).statut, 404);
+  assert.equal((await appeler('/api/lien-client', { jeton, password: 'ancien' })).statut, 404);
+  assert.equal(db.getClientCredentials(id).password, 'donne-au-telephone');
+});
+
 test('frein : au-delà de 40 essais en un quart d’heure, refus', async () => {
   let dernier;
   for (let i = 0; i < 41; i++) dernier = await appeler('/api/lien-client/voir', { jeton: 'B'.repeat(43) });

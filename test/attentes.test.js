@@ -27,13 +27,24 @@ test('mise de côté : une par cause, la dernière remplace la précédente', ()
 });
 
 test('une échéance passée ne cache plus rien', () => {
-  db.prepare('UPDATE attentes SET jusqu = ? WHERE client_id = ?').run(jour(-1), ID);
-  assert.deepEqual(siennes(), []);
+  for (const n of [-1, 0]) {
+    mettreDeCote({ source: 'carpimko', client_id: ID, cause: 'mdp', jusqu: jour(3) }, 'Camille');
+    db.prepare('UPDATE attentes SET jusqu = ? WHERE client_id = ?').run(jour(n), ID); // le jour dit, il est de retour
+    assert.deepEqual(siennes(), []);
+  }
 });
 
 test('entrées refusées', () => {
   const bon = { source: 'ir', client_id: ID, cause: 'mdp', jusqu: jour(3) };
-  for (const faux of [{ source: 'autre' }, { client_id: 'x' }, { cause: '<b>' }, { jusqu: '2020-01-01' }, { jusqu: 'demain' }, { jusqu: jour(3000) }])
+  for (const faux of [
+    { source: 'autre' },
+    { client_id: 'x' },
+    { cause: '<b>' },
+    { jusqu: '2020-01-01' },
+    { jusqu: jour(0) },
+    { jusqu: 'demain' },
+    { jusqu: jour(3000) },
+  ])
     assert.throws(() => mettreDeCote({ ...bon, ...faux }, 'Camille'));
   assert.deepEqual(siennes(), []);
 });

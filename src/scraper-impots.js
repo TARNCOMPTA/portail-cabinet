@@ -391,9 +391,22 @@ export async function attendreConnexionManuelle(page, cabinet, log, { delaiMs = 
     }
     return null;
   };
-  const bufCaptcha = login && pwd ? await capturerCaptcha() : null;
+  // Bandeau pris (code d'un espace particulier, de la CARCDSF, autre session) : on attend, puis on
+  // photographie la captcha au dernier moment. Toujours pris au bout du délai : noVNC reste ouvert.
+  let bandeau = null;
+  let bufCaptcha = null;
+  if (login && pwd) {
+    if (captchaRelais.etat().actif) log('Une autre saisie est en attente dans le portail : la captcha s’affichera ensuite.');
+    do {
+      if (!(await captchaRelais.attendreLibre(delaiMs, arret))) {
+        bufCaptcha = null;
+        break;
+      }
+      bufCaptcha = await capturerCaptcha();
+    } while (bufCaptcha && captchaRelais.etat().actif);
+  }
   if (bufCaptcha) {
-    captchaRelais.ouvrir({
+    bandeau = captchaRelais.ouvrir({
       image: bufCaptcha,
       attenteMs: delaiMs,
       // Code tape dans le portail : on le recopie dans la page et on se connecte.
@@ -438,7 +451,7 @@ export async function attendreConnexionManuelle(page, cabinet, log, { delaiMs = 
   } finally {
     clearInterval(minuteur);
     page.off('load', surRechargement);
-    captchaRelais.fermer();
+    captchaRelais.fermer(bandeau);
   }
   log('Connexion detectee. Traitement en cours...');
   await page.waitForTimeout(1500);

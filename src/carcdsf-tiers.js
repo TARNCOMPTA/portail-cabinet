@@ -199,13 +199,13 @@ async function obtenirCode2FA(cfg, infos, log) {
 
   return await new Promise((resoudre, rejeter) => {
     let fini = false;
-    let banniere = false;
+    let bandeau = null;
     const debutAttente = Date.now();
     const terminer = (err) => {
       if (fini) return;
       fini = true;
       clearTimeout(minuterie);
-      if (banniere) captchaRelais.fermer();
+      captchaRelais.fermer(bandeau);
       if (err) rejeter(err);
       else resoudre(id);
     };
@@ -218,8 +218,7 @@ async function obtenirCode2FA(cfg, infos, log) {
     (async () => {
       while (!fini && captchaRelais.etat().actif) await pause(2000);
       if (fini) return;
-      banniere = true;
-      captchaRelais.ouvrir({
+      bandeau = captchaRelais.ouvrir({
         attenteMs: Math.max(0, debutAttente + ATTENTE_CODE_MS - Date.now()),
         titre: 'Code CARCDSF à saisir',
         message: `La CARCDSF a envoyé un code à 6 chiffres par e-mail${dest}.${auto ? ' Le portail le cherche aussi dans la boîte des codes.' : ''} Recopie-le ci-dessous : la connexion du compte tiers et la récupération s'enchaînent toutes seules.`,
@@ -369,13 +368,27 @@ export function clientPourAdherent(db, adh, base, log = () => {}) {
 // ---- Tournees ------------------------------------------------------------------
 let sessionOccupee = false; // une seule session tiers a la fois (la selection d'adherent est cote caisse)
 
-async function avecSession(base, log, fn) {
+// `lot` : objet commun à une sélection de clients. La session y est gardée d'un client à l'autre, et
+// une connexion refusée aussi : rejouer le même mot de passe ferait bloquer le compte du cabinet.
+async function avecSession(base, log, fn, lot = {}) {
+  if (lot[base]?.refus) throw lot[base].refus;
   if (sessionOccupee) throw new Error('Une récupération CARCDSF (compte tiers) est déjà en cours — attends sa fin.');
   sessionOccupee = true;
   try {
-    const session = await ouvrirSessionTiers({ base, log });
+    const session =
+      lot[base]?.session ||
+      (await ouvrirSessionTiers({ base, log }).catch((refus) => {
+        lot[base] = { refus };
+        throw refus;
+      }));
+    lot[base] = { session };
     try {
-      return await fn(session);
+      const r = await fn(session);
+      if (r?.ok === false) delete lot[base]; // session peut-être perdue : le client suivant en rouvre une
+      return r;
+    } catch (e) {
+      delete lot[base];
+      throw e;
     } finally {
       await selectionnerAdherent(session, 0).catch(() => {});
     }
@@ -395,12 +408,18 @@ export async function scrapeUnClientTiers(scraper, creds, opts = {}) {
   const log = (m) => opts.onLog?.(`[${creds.nom}] ${m}`);
   const { base, matriculeNature: mn } = lireLoginTiers(creds.login);
   try {
-    return await avecSession(base, log, async (session) => {
-      await selectionnerAdherent(session, mn);
-      return recupererAdherent(scraper, creds, { matriculeNature: mn, matricule: Math.floor(mn / 100) }, session, opts);
-    });
+    return await avecSession(
+      base,
+      log,
+      async (session) => {
+        await selectionnerAdherent(session, mn);
+        return recupererAdherent(scraper, creds, { matriculeNature: mn, matricule: Math.floor(mn / 100) }, session, opts);
+      },
+      opts.lot,
+    );
   } catch (e) {
     log(`ERREUR : ${e.message}`);
+    opts.noterEchec?.(e.message); // le robot n'a pas démarré : sans cela, le client resterait « jamais récupéré »
     return { ok: false, error: e.message, docs: [] };
   }
 }

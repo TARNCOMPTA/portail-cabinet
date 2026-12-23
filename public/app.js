@@ -527,13 +527,13 @@ function phasesImpotsCochees() {
   return p;
 }
 // Ce que la récupération va chercher, écrit sur le bouton du menu et dans les confirmations.
-function phasesChoisies() {
-  const noms = { cfe: 'CFE', tf: 'taxe foncière', messagerie: 'messagerie', tva: 'TVA' };
-  return Object.keys(noms)
-    .filter((k) => $(`#chk-${k}`).checked)
-    .map((k) => noms[k])
+const NOMS_PHASES = { cfe: 'CFE', tf: 'taxe foncière', messagerie: 'messagerie', tva: 'TVA' };
+const nomsPhases = (p) =>
+  Object.keys(NOMS_PHASES)
+    .filter((k) => p[k])
+    .map((k) => NOMS_PHASES[k])
     .join(', ');
-}
+const phasesChoisies = () => nomsPhases(Object.fromEntries(Object.keys(NOMS_PHASES).map((k) => [k, $(`#chk-${k}`).checked])));
 function resumePhases() {
   const t = phasesChoisies();
   return t ? t[0].toUpperCase() + t.slice(1) : 'Rien à récupérer';
@@ -1351,7 +1351,7 @@ for (const id of ['source', 'recus', 'paiement'])
 const AVIS_ANNUELS = [
   { cle: 'cfe', source: 'impots', nom: 'CFE', forme: /^(?:avis )?CFE\s+(20\d\d)/i },
   { cle: 'tf', source: 'impots', nom: 'Taxe foncière', forme: /^(?:avis )?TF\s+(20\d\d)/i },
-  { cle: 'ir', source: 'ir', nom: 'Impôt sur le revenu', forme: /avis/i },
+  { cle: 'ir', source: 'ir', nom: 'Impôt sur le revenu', forme: /^(?!.*(fonci|habitation|logements? vacant)).*avis/i },
   ...['carpimko', 'carmf', 'carcdsf', 'carpv'].map((s) => ({
     cle: s,
     source: s,
@@ -1485,7 +1485,7 @@ $('#table-manquants').addEventListener('click', async (e) => {
   if (!b) return;
   const t = avisAffiche();
   b.disabled = true;
-  await deCote('/api/attentes', { source: t.source, client_id: b.dataset.ecarter, cause: t.cause, jusqu: `${t.annee + 1}-12-31` });
+  await deCote('/api/attentes', { source: t.source, client_id: b.dataset.ecarter, cause: t.cause, jusqu: `${t.annee + 2}-01-01` });
 });
 $('#manquants-ecartes').addEventListener('click', async () => {
   const t = avisAffiche();
@@ -1493,7 +1493,12 @@ $('#manquants-ecartes').addEventListener('click', async () => {
 });
 $('#manquants-lot').addEventListener('click', () => {
   const t = avisAffiche();
-  recupererEnsemble(t.manquants.filter((x) => etatClient(x.c) !== 'bloque'));
+  // Impôts : on ne cherche que l'avis qui manque, quelles que soient les cases de la page Impôts.
+  const phases = t.source === 'impots' ? Object.fromEntries(Object.keys(NOMS_PHASES).map((k) => [k, k === t.cle])) : undefined;
+  recupererEnsemble(
+    t.manquants.filter((x) => etatClient(x.c) !== 'bloque'),
+    { phases },
+  );
 });
 
 // ---- Téléchargement en masse (ZIP) -----------------------------------------
@@ -2345,7 +2350,8 @@ async function chargerAttentes() {
   rendreATraiter();
   calculerManquants();
 }
-// Dossier réglé : sa mise de côté tombe, pour ne pas cacher un prochain incident.
+sonde(chargerAttentes, 5 * 60000); // échéances, et mises de côté des collègues
+// Dossier réglé, ou accès modifié depuis : la mise de côté tombe, pour ne pas cacher un nouvel incident.
 function reglerAttentes(source, id) {
   for (const cause of REPORTABLES) {
     const a = enAttente(source, id, cause);
@@ -2413,7 +2419,7 @@ dialogCote.querySelector('form').addEventListener('submit', async (e) => {
   await deCote('/api/attentes', { source: o.key, client_id: c.id, cause, jusqu, note: e.target.note.value });
 });
 const texteAttente = (a) =>
-  `<span class="aide">Jusqu’au ${a.jusqu.split('-').reverse().slice(0, 2).join('/')}${a.par ? `, par ${esc(a.par)}` : ''}${a.note ? ` : ${esc(a.note)}` : ''}</span>`;
+  `<span class="aide">De retour le ${a.jusqu.split('-').reverse().slice(0, 2).join('/')}${a.par ? `, par ${esc(a.par)}` : ''}${a.note ? ` : ${esc(a.note)}` : ''}</span>`;
 function causeDe(source, c) {
   const etat = etatClient(c);
   if (etat === 'succes') return '';
@@ -2481,9 +2487,12 @@ function rendreATraiter() {
   for (const o of SOURCES)
     for (const c of PORTEFEUILLE[o.key]?.clients || []) {
       const cause = causeDe(o.key, c);
-      if (['succes', 'corrige'].includes(etatClient(c))) reglerAttentes(o.key, c.id);
+      let attente = enAttente(o.key, c.id, cause);
+      if (['succes', 'corrige'].includes(etatClient(c)) || (attente && c.acces_modifie_le > attente.cree_le)) {
+        reglerAttentes(o.key, c.id);
+        attente = undefined;
+      }
       if (!cause) continue;
-      const attente = enAttente(o.key, c.id, cause);
       (parCause[attente ? 'cote' : cause] ??= []).push({ o, c, cause, attente });
     }
   const presentes = CAUSES.filter((k) => parCause[k.cle]);
@@ -2575,18 +2584,19 @@ $('#dash-traiter-plus').addEventListener('click', () => {
 
 // Lance la récupération d'une liste [{ o: organisme, c: client }], tous organismes mêlés. Chaque
 // organisme reçoit SA sélection et la traite client après client, sur une seule session.
-async function recupererEnsemble(liste, { demander = true } = {}) {
+async function recupererEnsemble(liste, { demander = true, phases = null } = {}) {
   const lots = SOURCES.map((o) => ({ o, ids: liste.filter((x) => x.o === o).map((x) => x.c.id) })).filter((l) => l.ids.length);
-  const phases = lots.some((l) => l.o.key === 'impots') ? phasesImpotsCochees() : {};
+  phases ??= lots.some((l) => l.o.key === 'impots') ? phasesImpotsCochees() : {};
   if (!phases) return;
   const detail = lots.map((l) => `${l.o.label} ${l.ids.length}`).join(', ');
-  const saisie = lots.some((l) => l.o.key === 'impots') ? '\nImpôts : un captcha sera à saisir pour chaque compte du cabinet.' : '';
+  const saisie = lots.some((l) => l.o.key === 'impots') ? `\nImpôts (${nomsPhases(phases)}) : un captcha sera à saisir pour chaque compte du cabinet.` : '';
   if (demander && !(await confirmer(`Lancer ${pluriel(liste.length, 'récupération')} ?\n${detail}.${saisie}`, 'Lancer'))) return;
   const bilan = await Promise.allSettled(
     lots.map((l) =>
       api(l.o.key === 'impots' ? '/api/scrape-selection' : `/api/${l.o.key}/scrape-selection`, {
         method: 'POST',
-        body: JSON.stringify({ ids: l.ids, ...(l.o.key === 'impots' ? phases : {}) }),
+        // CARPIMKO : tous ses documents, comme la tournée de nuit, qui sinon croirait le client à jour.
+        body: JSON.stringify({ ids: l.ids, ...(l.o.key === 'impots' ? phases : l.o.key === 'carpimko' ? { tousDocuments: true } : {}) }),
       }),
     ),
   );

@@ -52,9 +52,13 @@ test('jamais un compte à risque', () => {
     'Habilitation manquante',
     'Dossier introuvable',
     'Message inconnu',
+    'Connexion CARMF non aboutie (aucun message d’erreur affiché)', // le site a pu refuser sans le dire
+    'Messagerie identique a celle du client precedent (session URSSAF collante) — reconnexion necessaire.',
     '',
   ])
     assert.equal(estPassager(echec(1, m)), false, m);
+  assert.equal(estPassager(echec(1, 'Messagerie URSSAF non atteinte (page vide)')), true);
+  assert.equal(estPassager(echec(1, 'read ECONNRESET')), true);
   assert.equal(estPassager(echec(1, 'Site indisponible', { verrouille: true })), false);
   assert.equal(estPassager({ ...echec(1, 'Site indisponible'), dernier_statut: 'echec_mdp' }), false);
 });

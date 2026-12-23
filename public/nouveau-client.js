@@ -2,7 +2,7 @@
 // une fois ; le SIREN coche les Impôts, le SIRET coche aussi l'URSSAF, une caisse demande ses
 // identifiants quand on la coche. Aussi ouverte depuis une fiche, pour y ajouter un organisme.
 // Chargé après app.js et les pages des organismes ; passe par les mêmes routes qu'elles.
-/* global $, api, toast, esc, norm, SOURCES, PORTEFEUILLE, pcClients, ficheOuverte, ouvrirFiche, recupererEnsemble */
+/* global $, api, toast, esc, norm, SOURCES, PORTEFEUILLE, pcClients, ficheOuverte, ouvrirFiche, recupererEnsemble, chargerParClient */
 (function () {
   const fenetre = $('#nouveau-client');
   const form = fenetre.querySelector('form');
@@ -19,6 +19,7 @@
   const touches = new Set(); // organismes cochés ou décochés à la main : le SIREN n'y touche plus
   let comptes = {};
   let siretAuto = '';
+  let fusion = null; // { nom, membres } de la fiche fusionnée d'où l'on vient
 
   const ligne = (cle) => zone.querySelector(`[data-org="${cle}"]`);
   const champ = (cle, nom) => ligne(cle).querySelector(`[name="${cle}-${nom}"]`);
@@ -99,7 +100,8 @@
     if (mieux) select.value = mieux;
   }
 
-  async function ouvrir({ nom = '', siren = '', depuisFiche = false } = {}) {
+  async function ouvrir({ nom = '', siren = '', depuisFiche = false, fusionnee = null } = {}) {
+    fusion = fusionnee;
     form.reset();
     touches.clear();
     siretAuto = '';
@@ -165,6 +167,12 @@
         refus.push(`${o.label} : ${err.message}`);
       }
     }
+    // Ajouté depuis une fiche fusionnée : il rejoint cette fiche, au lieu d'en ouvrir une seconde.
+    if (fusion && crees.length) {
+      fusion.membres.push(...crees.map(({ o, c }) => ({ source: o.label, id: c.id })));
+      await api('/api/fusions', { method: 'POST', body: JSON.stringify(fusion) }).catch((err) => refus.push(`Fiche fusionnée : ${err.message}`));
+      await chargerParClient();
+    }
     await Promise.all(crees.map(({ o }) => PORTEFEUILLE[o.key].recharger()));
     if (refus.length) {
       toast(refus.join('\n'), 'err');
@@ -182,6 +190,7 @@
     const c = pcClients.find((x) => x.key === ficheOuverte);
     const siret = c.refs.map((r) => chiffres(r.client.siret)).sort((a, b) => b.length - a.length)[0] || '';
     $('#fiche-client').close();
-    ouvrir({ nom: c.nom, siren: siret, depuisFiche: true });
+    const fusionnee = c.fusionId && { nom: c.nom, membres: c.refs.map((r) => ({ source: r.source, id: r.id })) };
+    ouvrir({ nom: c.nom, siren: siret, depuisFiche: true, fusionnee });
   });
 })();

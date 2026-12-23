@@ -85,7 +85,7 @@ export function getCabinetFullByClient(clientId) {
 
 // ---- Clients --------------------------------------------------------------
 export function listClients() {
-  return db
+  const lignes = db
     .prepare(
       `
     SELECT c.id, c.nom, c.siret, c.dossier, c.cabinet_id, c.nom_verrouille, c.created_at, c.updated_at,
@@ -93,11 +93,18 @@ export function listClients() {
            (SELECT COUNT(*) FROM documents d WHERE d.client_id = c.id) AS nb_docs,
            (SELECT lance_le FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_run,
            (SELECT statut   FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_statut,
-           (SELECT message  FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_message
+           (SELECT message  FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_message,
+           (SELECT acces_modifie_le FROM cabinets cab WHERE cab.id = c.cabinet_id) AS acces_cabinet
     FROM clients c ORDER BY c.nom COLLATE NOCASE
   `,
     )
     .all();
+  // Mot de passe du COMPTE refusé : le verrou tombe pour tous ses clients dès que le compte est corrigé.
+  for (const c of lignes) {
+    if (c.dernier_statut === 'echec_mdp') c.verrouille = !(c.acces_cabinet > c.dernier_run);
+    delete c.acces_cabinet;
+  }
+  return lignes;
 }
 export function getClient(id) {
   return db.prepare('SELECT * FROM clients WHERE id = ?').get(id);

@@ -40,7 +40,7 @@ test('soumettre transmet le code au handler (trim)', async () => {
 
 test('majImage + rafraichir + fermer', async () => {
   let rafraichi = false;
-  relais.ouvrir({
+  const bandeau = relais.ouvrir({
     image: Buffer.from('a'),
     soumettre: async () => ({ ok: false }),
     rafraichir: async () => {
@@ -52,12 +52,12 @@ test('majImage + rafraichir + fermer', async () => {
   const r = await relais.rafraichir();
   assert.equal(rafraichi, true);
   assert.notEqual(r.image, avant, 'image mise à jour');
-  relais.fermer();
+  relais.fermer(bandeau);
   assert.deepEqual(relais.etat(), { actif: false });
 });
 
 test('handler qui lève -> erreur propre', async () => {
-  relais.ouvrir({
+  const bandeau = relais.ouvrir({
     image: Buffer.from('x'),
     soumettre: async () => {
       throw new Error('page fermée');
@@ -66,5 +66,20 @@ test('handler qui lève -> erreur propre', async () => {
   const r = await relais.soumettre('AB');
   assert.equal(r.ok, false);
   assert.equal(r.error, 'page fermée');
-  relais.fermer();
+  relais.fermer(bandeau);
+});
+
+test('deux robots : chacun attend son tour et ne ferme que sa propre saisie', async () => {
+  const a = relais.ouvrir({ titre: 'A', soumettre: async () => ({ ok: true }) });
+  relais.fermer(null); // un robot qui n'a rien ouvert
+  assert.equal(relais.etat().titre, 'A');
+  assert.equal(await relais.attendreLibre(0), false, 'délai écoulé');
+  assert.equal(await relais.attendreLibre(60000, () => true), false, 'arrêt demandé');
+  setTimeout(() => relais.fermer(a), 50);
+  assert.equal(await relais.attendreLibre(10000), true);
+  const b = relais.ouvrir({ titre: 'B', soumettre: async () => ({ ok: true }) });
+  relais.fermer(a);
+  assert.equal(relais.etat().titre, 'B');
+  relais.fermer(b);
+  assert.equal(relais.etat().actif, false);
 });

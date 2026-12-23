@@ -25,8 +25,10 @@ export function installerClients(app) {
   });
 
   app.put('/api/clients/:id', (req, res) => {
-    const c = updateClient(Number(req.params.id), req.body || {});
-    if (!c) return res.status(404).json({ error: 'Client introuvable.' });
+    const avant = getClient(Number(req.params.id));
+    if (!avant) return res.status(404).json({ error: 'Client introuvable.' });
+    const c = updateClient(avant.id, req.body || {});
+    if (c.siret !== avant.siret) attentes.reprendre({ source: 'impots', client_id: c.id, cause: 'introuvable' });
     res.json(c);
   });
 

@@ -7,6 +7,7 @@ import { requireAdmin } from '../auth.js';
 import { filtrerReprise, REPRISE_HEURES, creerDisjoncteur, ECHECS_CONSECUTIFS_MAX } from '../reprise.js';
 import { depuisRequete, RUNS_PERIODE_MAX, clientIdRequete, idsRequete } from './source-login.js';
 import * as urssafDb from '../urssaf-db.js';
+import * as attentes from '../attentes-db.js';
 import { scrapeAll as scrapeAllUrssaf, listerClients as listerClientsUrssaf, scrapeClient as scrapeClientUrssaf } from '../scraper-urssaf.js';
 import { enCours, reserverClients, demarrerSuivi, journalUrssaf, arretDemande, suiviUrssaf, libererClients, terminerSuivi, estReserve } from '../suivi.js';
 
@@ -168,6 +169,7 @@ export function installerUrssaf(app) {
     else if (typeof maj.nom === 'string' && maj.nom.trim() && maj.nom.trim() !== avant.nom) maj.nom_verrouille = 1;
     delete maj.suivre_urssaf;
     const c = urssafDb.updateClient(Number(req.params.id), maj);
+    if (c.siret !== avant.siret) attentes.reprendre({ source: 'urssaf', client_id: c.id, cause: 'introuvable' });
     res.json(c);
   });
   // Suppression = mise en liste noire (la synchro ne recreera pas ce client).

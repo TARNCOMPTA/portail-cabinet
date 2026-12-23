@@ -41,10 +41,11 @@ export function creerLien(source, clientId, par) {
   );
   return jeton;
 }
-// { source, client_id }, ou null : lien faux, expiré, déjà utilisé, remplacé, ou réglage coupé.
+// { source, client_id, cree (ms) }, ou null : lien faux, expiré, déjà utilisé, remplacé, ou réglage coupé.
 export function lireLien(jeton) {
   if (!lienClientActif() || typeof jeton !== 'string' || jeton.length !== 43) return null;
-  return db.prepare('SELECT source, client_id FROM liens_client WHERE jeton = ? AND expire > ?').get(hacherJeton(jeton), Date.now()) || null;
+  const l = db.prepare('SELECT source, client_id, expire FROM liens_client WHERE jeton = ? AND expire > ?').get(hacherJeton(jeton), Date.now());
+  return l ? { source: l.source, client_id: l.client_id, cree: l.expire - DUREE_MS } : null;
 }
 // À usage unique : vrai pour le premier appel seulement.
 export const consommerLien = (jeton) => db.prepare('DELETE FROM liens_client WHERE jeton = ?').run(hacherJeton(jeton)).changes === 1;
