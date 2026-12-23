@@ -43,7 +43,7 @@ const ETATS = {
   jamais: { nom: 'Jamais récupéré', classe: 'neutre', icone: 'ph ph-minus' },
 };
 function etatClient(c) {
-  // Fiche modifiée depuis le refus : le serveur lève le verrou, il reste à relancer.
+  // Identifiant ou mot de passe changé depuis le refus : le serveur lève le verrou, reste à relancer.
   if (c.dernier_statut === 'echec_mdp') return c.verrouille === false ? 'corrige' : 'bloque';
   if (!c.dernier_statut) return 'jamais';
   return c.dernier_statut === 'echec' ? 'echec' : 'succes';

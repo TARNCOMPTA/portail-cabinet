@@ -4,6 +4,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { creerSourceDb } from '../src/creer-source-db.js';
 
 const FICH = '_test_source.db';
@@ -100,4 +101,65 @@ test('listRuns(limite, depuis, clientId) : historique d’un seul client', () =>
     db.listRuns(300, '2026-10-01', a.id).map((r) => r.message),
     ['A recent'],
   );
+});
+
+// Client dont le dernier passage a été refusé il y a une minute, accès saisis il y a une heure.
+function clientRefuse(login) {
+  const { id } = db.createClient({ nom: `Client ${login}`, profession: 'sf', login, password: 'refuse' });
+  db.addRun(id, { statut: 'echec_mdp', message: 'Mot de passe refusé' });
+  const brute = new DatabaseSync(resolve('data', FICH));
+  brute.prepare("UPDATE clients SET acces_modifie_le = datetime('now', '-1 hour') WHERE id = ?").run(id);
+  brute.prepare("UPDATE runs SET lance_le = datetime('now', '-1 minute') WHERE client_id = ?").run(id);
+  brute.close();
+  return id;
+}
+const verrou = (id) => {
+  const seul = db.clientVerrouille(id).verrouille;
+  assert.equal(db.listClients().find((c) => c.id === id).verrouille, seul, 'liste et fiche donnent le même état');
+  return seul;
+};
+
+test('mot de passe refusé : seul un changement d’identifiant ou de mot de passe lève le verrou', () => {
+  const id = clientRefuse('VERROU1');
+  assert.equal(verrou(id), true);
+  db.updateClient(id, { notes: 'à rappeler' });
+  db.updateClient(id, { nom: 'Client renommé', login: 'VERROU1', notes: '', dossier: 'D1' });
+  assert.equal(verrou(id), true, 'nom, notes et dossier');
+  db.updateClient(id, { password: 'refuse' });
+  assert.equal(verrou(id), true, 'même mot de passe ressaisi');
+  db.importClients([{ nom: 'Client importé', profession: 'sf', login: 'VERROU1', password: 'refuse' }]);
+  assert.equal(verrou(id), true, 'import des mêmes accès');
+  db.updateClient(id, { password: 'nouveau' });
+  assert.equal(verrou(id), false, 'nouveau mot de passe');
+
+  const autre = clientRefuse('VERROU2');
+  db.updateClient(autre, { login: 'VERROU2-BIS' });
+  assert.equal(verrou(autre), false, 'nouvel identifiant');
+
+  const tiers = clientRefuse('VERROU3');
+  db.remplacerIdentifiants(tiers, 'TIERS', '');
+  assert.equal(verrou(tiers), false, 'accès remplacés');
+});
+
+test('migration : une base existante garde l’état de chaque client', () => {
+  const fichier = '_test_source_ancienne.db';
+  const effacer = () => ['', '-wal', '-shm'].forEach((s) => rmSync(resolve('data', fichier) + s, { force: true }));
+  effacer();
+  const ancienne = new DatabaseSync(resolve('data', fichier));
+  ancienne.exec(`
+    CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT NOT NULL, login TEXT NOT NULL, password_enc TEXT NOT NULL,
+      notes TEXT, dossier TEXT, created_at TEXT, updated_at TEXT);
+    CREATE TABLE runs (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER, statut TEXT NOT NULL, message TEXT, nb_docs INTEGER, lance_le TEXT);
+    INSERT INTO clients (nom, login, password_enc, updated_at) VALUES ('Refusé', 'A', 'x', '2026-01-01 08:00:00'), ('Corrigé', 'B', 'x', '2026-01-03 08:00:00');
+    INSERT INTO runs (client_id, statut, lance_le) VALUES (1, 'echec_mdp', '2026-01-02 08:00:00'), (2, 'echec_mdp', '2026-01-02 08:00:00');
+  `);
+  ancienne.close();
+  try {
+    const migree = creerSourceDb(fichier);
+    assert.equal(migree.clientVerrouille(1).verrouille, true);
+    assert.equal(migree.clientVerrouille(2).verrouille, false);
+    assert.equal(creerSourceDb(fichier).clientVerrouille(1).verrouille, true, 'deuxième démarrage');
+  } finally {
+    effacer();
+  }
 });

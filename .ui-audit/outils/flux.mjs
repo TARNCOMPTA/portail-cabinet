@@ -273,9 +273,18 @@ await etape('Tableau de bord : liste à traiter, corriger, réessayer', async ()
   await p.locator('dialog[open] .reveler').click();
   assert.equal(await p.getAttribute('dialog[open] [name=password]', 'type'), 'text');
   assert.equal(lances.length, avant); // jamais avec le mot de passe déjà refusé
-  // Enregistrer sans nouveau mot de passe lève la protection : on demande avant.
+  // Enregistrer une note ne lève pas la protection : le client reste à corriger.
+  const refuses = await segment('bloque').innerText();
+  await p.fill('dialog[open] [name=notes]', 'à rappeler');
   await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await question().getByRole('button', { name: 'Annuler' }).click();
+  await bulle(/reste à corriger/);
+  assert.equal(await segment('bloque').innerText(), refuses);
+  assert.equal(await segment('corrige').count(), 0);
+  await p
+    .locator('#dash-traiter-table')
+    .getByRole('button', { name: /^Corriger/ })
+    .first()
+    .click();
   await p.fill('dialog[open] [name=password]', 'nouveau-mdp');
   await p.locator('dialog[open]').getByRole('button', { name: 'Enregistrer et récupérer' }).click();
   await segment('corrige').waitFor();

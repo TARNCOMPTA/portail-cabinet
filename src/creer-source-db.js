@@ -61,13 +61,31 @@ export function creerSourceDb(fichier, { profession = false } = {}) {
     CREATE INDEX IF NOT EXISTS idx_documents_recent ON documents(recupere_le DESC, id DESC);
   `);
 
+  // Migration : date du dernier changement d'identifiant ou de mot de passe, distincte de
+  // updated_at (nom, notes…). Reprise de updated_at : l'etat de chaque client ne bouge pas.
+  // NULL = acces inchanges depuis la creation du client.
+  const cols = db
+    .prepare('PRAGMA table_info(clients)')
+    .all()
+    .map((c) => c.name);
+  if (!cols.includes('acces_modifie_le')) {
+    enLot(db, () => {
+      db.exec('ALTER TABLE clients ADD COLUMN acces_modifie_le TEXT');
+      db.exec('UPDATE clients SET acces_modifie_le = updated_at');
+    });
+  }
+  // Verrou « mot de passe » : le dernier passage a ete refuse et ni l'identifiant ni le mot de
+  // passe n'ont change depuis. Modifier une note ne le leve pas : le portail rejouerait le mot
+  // de passe refuse, et la caisse finirait par bloquer le compte.
+  const estVerrouille = (statut, lanceLe, accesModifieLe) => statut === 'echec_mdp' && (!lanceLe || !accesModifieLe || accesModifieLe <= lanceLe);
+
   const colProf = profession ? 'c.profession,' : '';
 
   function listClients() {
     const rows = db
       .prepare(
         `
-      SELECT c.id, c.nom, ${colProf} c.login, c.notes, c.dossier, c.created_at, c.updated_at,
+      SELECT c.id, c.nom, ${colProf} c.login, c.notes, c.dossier, c.created_at, c.updated_at, c.acces_modifie_le,
              (SELECT COUNT(*) FROM documents d WHERE d.client_id = c.id) AS nb_docs,
              (SELECT lance_le FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_run,
              (SELECT statut   FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_statut,
@@ -78,21 +96,18 @@ export function creerSourceDb(fichier, { profession = false } = {}) {
       .all();
     for (const r of rows) {
       if (profession) r.profession_libelle = PROFESSIONS[r.profession] || r.profession;
-      r.verrouille = r.dernier_statut === 'echec_mdp' && (!r.dernier_run || r.updated_at <= r.dernier_run);
+      r.verrouille = estVerrouille(r.dernier_statut, r.dernier_run, r.acces_modifie_le);
     }
     return rows;
   }
   // Verrou « mot de passe » d'UN client. Avant : listClients() en entier (donc les
   // 3 sous-requetes correlees pour tous les clients) puis un .find() en JS pour n'en
   // garder qu'un. Ici on ne lit que le dernier run du client concerne.
-  // Meme regle que listClients() ci-dessus : verrouille si le dernier run a echoue
-  // sur le mot de passe ET que la fiche n'a pas ete modifiee depuis (correction du mdp).
   function clientVerrouille(id) {
-    const c = db.prepare('SELECT id, updated_at FROM clients WHERE id = ?').get(Number(id));
+    const c = db.prepare('SELECT id, acces_modifie_le FROM clients WHERE id = ?').get(Number(id));
     if (!c) return { verrouille: false };
     const r = db.prepare('SELECT statut, message, lance_le FROM runs WHERE client_id = ? ORDER BY lance_le DESC, id DESC LIMIT 1').get(c.id);
-    const verrouille = r?.statut === 'echec_mdp' && (!r.lance_le || c.updated_at <= r.lance_le);
-    return { verrouille: !!verrouille, message: r?.message };
+    return { verrouille: estVerrouille(r?.statut, r?.lance_le, c.acces_modifie_le), message: r?.message };
   }
   function getClient(id) {
     return db.prepare('SELECT * FROM clients WHERE id = ?').get(id);
@@ -120,13 +135,25 @@ export function creerSourceDb(fichier, { profession = false } = {}) {
           .run(nom, login, encrypt(password), notes ?? null, dossier ?? null);
     return clientPublic(info.lastInsertRowid);
   }
+  // Date a enregistrer avec ces acces (mot de passe vide = garde l'ancien). Ressaisir le mot de
+  // passe refuse n'est pas le corriger : la date ne change pas.
+  function dateAcces(c, login, password) {
+    let meme = login === c.login;
+    try {
+      if (meme && password) meme = decrypt(c.password_enc) === password;
+    } catch {
+      meme = false; // ancien mot de passe illisible (cle changee)
+    }
+    return meme ? c.acces_modifie_le : db.prepare("SELECT datetime('now') AS d").get().d;
+  }
   function updateClient(id, { nom, profession: prof, login, password, notes, dossier }) {
     const c = getClient(id);
     if (!c) return null;
     const password_enc = password ? encrypt(password) : c.password_enc;
+    const acces = dateAcces(c, login ?? c.login, password);
     if (profession) {
       db.prepare(
-        `UPDATE clients SET nom = ?, profession = ?, login = ?, password_enc = ?, notes = ?, dossier = ?, updated_at = datetime('now') WHERE id = ?`,
+        `UPDATE clients SET nom = ?, profession = ?, login = ?, password_enc = ?, notes = ?, dossier = ?, acces_modifie_le = ?, updated_at = datetime('now') WHERE id = ?`,
       ).run(
         nom ?? c.nom,
         prof ? normPro(prof) : c.profession,
@@ -134,17 +161,13 @@ export function creerSourceDb(fichier, { profession = false } = {}) {
         password_enc,
         notes ?? c.notes,
         dossier !== undefined ? dossier : c.dossier,
+        acces,
         id,
       );
     } else {
-      db.prepare(`UPDATE clients SET nom = ?, login = ?, password_enc = ?, notes = ?, dossier = ?, updated_at = datetime('now') WHERE id = ?`).run(
-        nom ?? c.nom,
-        login ?? c.login,
-        password_enc,
-        notes ?? c.notes,
-        dossier !== undefined ? dossier : c.dossier,
-        id,
-      );
+      db.prepare(
+        `UPDATE clients SET nom = ?, login = ?, password_enc = ?, notes = ?, dossier = ?, acces_modifie_le = ?, updated_at = datetime('now') WHERE id = ?`,
+      ).run(nom ?? c.nom, login ?? c.login, password_enc, notes ?? c.notes, dossier !== undefined ? dossier : c.dossier, acces, id);
     }
     return clientPublic(id);
   }
@@ -158,7 +181,7 @@ export function creerSourceDb(fichier, { profession = false } = {}) {
   // updateClient qui garde l'ancien) : sert a basculer un client individuel sur le compte
   // tiers CARCDSF (src/carcdsf-tiers.js) sans perdre son historique de documents.
   function remplacerIdentifiants(id, login, password) {
-    db.prepare(`UPDATE clients SET login = ?, password_enc = ?, updated_at = datetime('now') WHERE id = ?`).run(
+    db.prepare(`UPDATE clients SET login = ?, password_enc = ?, acces_modifie_le = datetime('now'), updated_at = datetime('now') WHERE id = ?`).run(
       String(login).trim(),
       encrypt(password ?? ''),
       Number(id),
