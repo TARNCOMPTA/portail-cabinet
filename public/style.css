@@ -2248,6 +2248,11 @@ dialog::backdrop {
   line-height: 1.5;
   resize: vertical;
 }
+#dash-debut {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .de-cote-delai input {
   accent-color: var(--accent);
 }

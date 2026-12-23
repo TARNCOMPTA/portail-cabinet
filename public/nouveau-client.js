@@ -56,7 +56,7 @@
         memeSiren || (memeNom && form.nom.readOnly)
           ? 'déjà suivi'
           : sansCompte
-            ? 'aucun compte du cabinet (Paramètres)'
+            ? 'ajoute d’abord le compte du cabinet (Paramètres)'
             : memeNom
               ? 'ce nom y est déjà suivi'
               : '';

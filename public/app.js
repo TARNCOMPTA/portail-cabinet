@@ -2010,8 +2010,11 @@ function activerOnglet(nom) {
   if (change) scrollTo(0, 0);
   titrer();
   // Le panneau « Récupération en cours » n'est visible que sur le tableau de bord.
-  if (nom === 'dashboard') suivreProgression();
-  else {
+  if (nom === 'dashboard') {
+    suivreProgression();
+    debutLu = false; // de retour des Paramètres : un compte a pu être ajouté
+    rendreATraiter();
+  } else {
     $('#panel-progress').hidden = true;
     if (recupEnCours) suivreProgression();
   }
@@ -2420,6 +2423,45 @@ function causeDe(source, c) {
   if (attendAction(c)) return 'relancer';
   return ficheAVerifier(c) ? 'introuvable' : 'voir';
 }
+// Portail neuf : les étapes dans l'ordre, chacune mène à l'endroit où elle se fait.
+let debutLu = false;
+async function rendreDebut() {
+  if (debutLu) return;
+  debutLu = true;
+  const [impots, urssaf] = await Promise.all(['/api/cabinets', '/api/urssaf/cabinets'].map((u) => api(u).catch(() => [])));
+  const etapes = [
+    {
+      fait: impots.length || urssaf.length,
+      nom: 'Connecter les comptes du cabinet',
+      aide: 'Impôts et URSSAF : un compte ouvre tous les dossiers qui te sont délégués.',
+      action: `<button type="button" class="btn small" data-goto="parametres/comptes">Ajouter un compte</button>`,
+    },
+    {
+      nom: 'Faire venir les clients',
+      aide: 'La liste se lit sur le site de l’organisme : rien à saisir, une fois le compte ajouté.',
+      action: `${impots.length ? '<button type="button" class="btn small" data-goto="impots">Depuis les Impôts</button>' : ''} ${urssaf.length ? '<button type="button" class="btn small" data-goto="urssaf">Depuis l’URSSAF</button>' : ''}`,
+    },
+    {
+      nom: 'Ajouter les clients des caisses',
+      aide: 'CARPIMKO, CARMF, CARCDSF, CARPV, impôt sur le revenu : avec l’identifiant de chacun.',
+      action: `<button type="button" class="btn small" data-nouveau-client>Nouveau client</button>`,
+    },
+    {
+      nom: 'Choisir les horaires',
+      aide: 'Ensuite, le portail travaille seul et ne montre ici que ce qui attend quelqu’un.',
+      action: `<button type="button" class="btn small" data-goto="parametres/planif">Planifier</button>`,
+    },
+  ];
+  $('#dash-debut').innerHTML = etapes
+    .map(
+      (e) => `<li class="cause">
+        <span class="cause-nom">${e.fait ? '<i class="ph ph-check" aria-label="Fait"></i> ' : ''}${e.nom}</span>
+        <span class="aide">${e.aide}</span>
+        <span class="row-actions">${e.action}</span>
+      </li>`,
+    )
+    .join('');
+}
 const A_TRAITER = 6;
 let enQuarantaine = null; // inconnu tant que la quarantaine n'a pas répondu
 let toutATraiter = false;
@@ -2483,7 +2525,11 @@ function rendreATraiter() {
   const lignes = (parCause[causeOuverte] || []).sort((a, b) => String(b.c.dernier_run || '').localeCompare(String(a.c.dernier_run || '')));
   const n = lignes.length;
   table.hidden = !n;
-  $('#dash-traiter-vide').hidden = !!html;
+  const vide = SOURCES.every((o) => PORTEFEUILLE[o.key] && !PORTEFEUILLE[o.key].clients.length);
+  $('#dash-traiter-titre').textContent = vide ? 'Pour commencer' : 'À traiter';
+  $('#dash-traiter-vide').hidden = !!html || vide;
+  $('#dash-debut').hidden = !vide;
+  if (vide) rendreDebut();
   rendreSiChange(
     table.querySelector('tbody'),
     (toutATraiter ? lignes : lignes.slice(0, A_TRAITER))
