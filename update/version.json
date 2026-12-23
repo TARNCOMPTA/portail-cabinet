@@ -1,6 +1,6 @@
 {
-  "version": "1.13.50",
-  "notes": "Nouvelle interface : tableau de bord « À traiter » avec le motif de chaque échec, mot de passe refusé corrigé et relancé d'un geste, fiche client accessible de partout, recherche globale, messages en deux volets, version téléphone refaite",
+  "version": "1.13.51",
+  "notes": "Caisses et impôt sur le revenu : un mot de passe refusé n'est plus réessayé tant que l'identifiant ou le mot de passe n'a pas vraiment changé",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "69c09ceb2fbbb2564374460aa87e703d71f351c0770a04354ef6f8b4856f88b9"
+  "sha256": "c00bb4ec6b02cc46c6fa113317fd94412c56bb2634beb1ee72e5049525f4c662"
 }
