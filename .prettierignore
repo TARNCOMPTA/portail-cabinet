@@ -10,6 +10,9 @@ update/
 install.sh
 .env.exemple
 vendor-src/
+.ux-audit/mesures/
+.ux-audit/PROGRESSION.md
+.ux-audit/etat.json
 .ui-audit/captures/
 .ui-audit/mesures/
 .ui-audit/PROGRESSION.md

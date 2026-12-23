@@ -28,7 +28,7 @@ export default [
 
   // Outils de la boucle d'audit visuel : Node + code exécuté dans la page (page.evaluate).
   {
-    files: ['.ui-audit/**/*.mjs'],
+    files: ['.ui-audit/**/*.mjs', '.ux-audit/**/*.{js,mjs}'],
     languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
   },
 

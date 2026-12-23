@@ -1,0 +1,129 @@
+{
+ "nom": "avant",
+ "version": "avant",
+ "le": "2026-12-23T13:34:34.982Z",
+ "notes": {
+  "simplicite": 40,
+  "rapidite": 40,
+  "intuitivite": 54,
+  "efficacite": 53,
+  "accessibilite": 100,
+  "total": 57
+ },
+ "axe": {},
+ "parcours": {
+  "anomalies": {
+   "possible": true,
+   "clics": 0,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 0,
+   "erreurs": 0,
+   "humain": 0,
+   "machine": 0.73,
+   "affichage": 730
+  },
+  "relancer": {
+   "possible": true,
+   "clics": 34,
+   "frappes": 14,
+   "saisies": 2,
+   "ecrans": 12,
+   "erreurs": 0,
+   "humain": 65.1,
+   "machine": 6.64
+  },
+  "corriger": {
+   "possible": true,
+   "clics": 10,
+   "frappes": 60,
+   "saisies": 5,
+   "ecrans": 5,
+   "erreurs": 0,
+   "humain": 38.6,
+   "machine": 2.19
+  },
+  "nouveau": {
+   "possible": true,
+   "clics": 26,
+   "frappes": 111,
+   "saisies": 11,
+   "ecrans": 6,
+   "erreurs": 0,
+   "humain": 77.4,
+   "machine": 3.99
+  },
+  "nouveautes": {
+   "possible": true,
+   "clics": 3,
+   "frappes": 10,
+   "saisies": 1,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 8.5,
+   "machine": 0.45
+  },
+  "dossier": {
+   "possible": true,
+   "clics": 3,
+   "frappes": 13,
+   "saisies": 1,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 9.3,
+   "machine": 0.45
+  },
+  "manquants": {
+   "possible": false
+  },
+  "toutclient": {
+   "possible": true,
+   "clics": 3,
+   "frappes": 21,
+   "saisies": 2,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 11.9,
+   "machine": 2.26
+  },
+  "absents": {
+   "possible": true,
+   "clics": 62,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 21,
+   "erreurs": 0,
+   "humain": 109,
+   "machine": 8.21
+  },
+  "horaires": {
+   "possible": true,
+   "clics": 16,
+   "frappes": 0,
+   "saisies": 0,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 22.2,
+   "machine": 0.84
+  },
+  "attente": {
+   "possible": false
+  },
+  "captcha": {
+   "possible": false
+  },
+  "client": {
+   "possible": false
+  },
+  "retrouver": {
+   "possible": true,
+   "clics": 1,
+   "frappes": 17,
+   "saisies": 1,
+   "ecrans": 1,
+   "erreurs": 0,
+   "humain": 7.8,
+   "machine": 0.68
+  }
+ }
+}

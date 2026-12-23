@@ -12,3 +12,4 @@ installation
 .env.exemple
 vendor-src
 .ui-audit
+.ux-audit
