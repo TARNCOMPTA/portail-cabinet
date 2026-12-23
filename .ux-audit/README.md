@@ -30,13 +30,13 @@ des échecs de chaque sorte.
 
 Chaque parcours vérifie son résultat par l'API : plus court mais faux, il est compté en échec.
 
-| Critère       | Mesure                                                                       |
-| ------------- | ---------------------------------------------------------------------------- |
-| Simplicité    | clics, par rapport à la cible du parcours                                    |
-| Rapidité      | temps humain estimé, et affichage des anomalies en 1 s                       |
-| Intuitivité   | écrans traversés ; un parcours impossible compte 0                           |
-| Efficacité    | caractères saisis                                                            |
-| Accessibilité | 100 moins 10 par type de défaut axe-core (WCAG 2.1 AA) et par page           |
+| Critère       | Mesure                                                             |
+| ------------- | ------------------------------------------------------------------ |
+| Simplicité    | clics, par rapport à la cible du parcours                          |
+| Rapidité      | temps humain estimé, et affichage des anomalies en 1 s             |
+| Intuitivité   | écrans traversés ; un parcours impossible compte 0                 |
+| Efficacité    | caractères saisis                                                  |
+| Accessibilité | 100 moins 10 par type de défaut axe-core (WCAG 2.1 AA) et par page |
 
 Les cibles (`ideal`, dans `outils/scenarios.mjs`) ont été fixées avant la première itération.
 

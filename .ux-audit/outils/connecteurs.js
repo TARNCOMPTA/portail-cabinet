@@ -53,11 +53,11 @@ function connexionImpots(arret) {
   return new Promise((ok) => {
     const fin = (r) => {
       clearInterval(veille);
-      captcha.fermer();
+      captcha.fermer(bandeau);
       ok(r);
     };
     const veille = setInterval(() => arret?.() && fin(false), 100);
-    captcha.ouvrir({
+    const bandeau = captcha.ouvrir({
       image: IMAGE,
       attenteMs: 300000,
       soumettre: async (code) => {

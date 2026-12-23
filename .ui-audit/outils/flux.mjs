@@ -322,6 +322,8 @@ await etape('Dossier introuvable : même action partout', async () => {
   await aller('impots');
   const ligne = p.locator('#table-clients tbody tr', { hasText: 'Dossier introuvable' }).first();
   await ligne.getByRole('button', { name: /^Modifier/ }).waitFor();
+  await ligne.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(150); // un défilement referme les menus : le laisser finir avant de cliquer
   await ligne.locator('.btn.icone').click();
   await p.locator('.menu-actions:popover-open').getByText('Réessayer quand même').waitFor();
   await p.keyboard.press('Escape');
