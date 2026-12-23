@@ -20,3 +20,6 @@ scripts/publier-maj.mjs export-ignore
 # Polices Phosphor COMPLETES : servent uniquement a regenerer les sous-ensembles
 # (npm run icons, poste de dev). Ni servies, ni embarquees dans la maj en ligne.
 vendor-src export-ignore
+
+# Boucle d'audit visuel (captures, mesures, outils de développement) : jamais livrée aux instances.
+.ui-audit export-ignore

@@ -3,6 +3,7 @@
 // Fichier SEPARE (urssaf.db). Reutilise le chiffrement du portail (data/secret.key).
 
 import { enLot } from './lot-sql.js';
+import { etatClients } from './etat-clients.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -224,6 +225,7 @@ export function stats() {
     clients: db.prepare('SELECT COUNT(*) AS n FROM clients').get().n,
     documents: db.prepare('SELECT COUNT(*) AS n FROM documents').get().n,
     runs: db.prepare('SELECT COUNT(*) AS n FROM runs').get().n,
+    ...etatClients(db),
   };
 }
 

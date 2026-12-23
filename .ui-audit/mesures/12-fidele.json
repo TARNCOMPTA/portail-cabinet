@@ -1,0 +1,159 @@
+{
+  "passe": "12-fidele",
+  "date": "2026-12-22T23:24:24.270Z",
+  "axe": {
+    "regles": 0,
+    "noeuds": 0,
+    "detail": {}
+  },
+  "erreursJs": [],
+  "debordements": [],
+  "horsEcran": [],
+  "chevauchements": [],
+  "tronques": [
+    "bureau/dashboard : span.hors-ecran « Actions »",
+    "bureau/par-client : span.hors-ecran « Sélection »",
+    "bureau/quarantaine : span.hors-ecran « Actions »",
+    "bureau/impots : span.hors-ecran « Actions »",
+    "bureau/urssaf : span.hors-ecran « Actions »",
+    "bureau/carpimko : span.hors-ecran « Actions »",
+    "bureau/carmf : span.hors-ecran « Actions »",
+    "bureau/carcdsf : span.hors-ecran « Actions »",
+    "bureau/carpv : span.hors-ecran « Actions »",
+    "bureau/ir : span.hors-ecran « Actions »",
+    "bureau/parametres-comptes : span.hors-ecran « Actions »",
+    "bureau/parametres-planif : span.hors-ecran « Actions »",
+    "bureau/parametres-users : span.hors-ecran « Actions »",
+    "bureau/parametres-acces : span.hors-ecran « Actions »",
+    "tel/impots : span.sauf-tel « À récupérer : CFE, taxe foncière, messag » | span.sauf-tel « Ajouter un client »",
+    "tel/urssaf : span.sauf-tel « Ajouter un client »",
+    "tel/carpimko : span.sauf-tel « À récupérer : tous les documents » | span.sauf-tel « Ajouter un client »",
+    "tel/carmf : span.sauf-tel « Ajouter un client »",
+    "tel/carcdsf : span.sauf-tel « Ajouter un client »",
+    "tel/carpv : span.sauf-tel « Ajouter un client »",
+    "tel/ir : span.sauf-tel « Ajouter un client »",
+    "sombre/dashboard : span.hors-ecran « Actions »",
+    "sombre/impots : span.hors-ecran « Actions »",
+    "sombre/carpimko : span.hors-ecran « Actions »",
+    "sombre/quarantaine : span.hors-ecran « Actions »",
+    "sombre/parametres-acces : span.hors-ecran « Actions »",
+    "portable/dashboard : span.hors-ecran « Actions »",
+    "portable/par-client : span.hors-ecran « Sélection »",
+    "portable/quarantaine : span.hors-ecran « Actions »",
+    "portable/impots : span.hors-ecran « Actions » | span.motif « Dossier introuvable sur le site »",
+    "portable/urssaf : span.hors-ecran « Actions » | span.motif « Dossier introuvable sur le site »",
+    "portable/carpimko : span.hors-ecran « Actions » | span.motif « Dossier introuvable sur le site »",
+    "portable/carmf : span.hors-ecran « Actions »",
+    "portable/carcdsf : span.hors-ecran « Actions »",
+    "portable/carpv : span.hors-ecran « Actions »",
+    "portable/ir : span.hors-ecran « Actions »",
+    "portable/parametres-comptes : span.hors-ecran « Actions »",
+    "portable/parametres-planif : span.hors-ecran « Actions »",
+    "portable/parametres-users : span.hors-ecran « Actions »",
+    "portable/parametres-acces : span.hors-ecran « Actions »"
+  ],
+  "champsTronques": [],
+  "ciblesPetites": [],
+  "idsDoubles": [],
+  "systeme": {
+    "tailles": [
+      "14px",
+      "60px",
+      "16px",
+      "22px",
+      "13px",
+      "12px"
+    ],
+    "graisses": [
+      "400",
+      "600",
+      "700"
+    ],
+    "rayons": [
+      "4px",
+      "9px",
+      "3px"
+    ],
+    "hauteursControles": [
+      "42",
+      "27",
+      "28",
+      "32",
+      "34",
+      "24",
+      "36"
+    ],
+    "couleursTexteMax": 9
+  },
+  "densite": {
+    "premiereLigneY": 275.7,
+    "lignesVisibles": 15.7,
+    "hauteurLigne": 39,
+    "boutonsParLigne": 4,
+    "hauteurPageTelImpots": 6807
+  },
+  "lighthouse": {
+    "connexion (mobile)": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 96,
+      "fcp": 1064,
+      "lcp": 1514,
+      "tbt": 0,
+      "cls": 0,
+      "poidsKo": 72,
+      "echecs": [
+        "errors-in-console",
+        "uses-long-cache-ttl",
+        "render-blocking-resources",
+        "unminified-css",
+        "unused-css-rules",
+        "network-dependency-tree-insight",
+        "render-blocking-insight"
+      ]
+    },
+    "portail (bureau)": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "fcp": 406,
+      "lcp": 790,
+      "tbt": 0,
+      "cls": 0.001,
+      "poidsKo": 207,
+      "echecs": [
+        "uses-long-cache-ttl",
+        "render-blocking-resources",
+        "unminified-css",
+        "unminified-javascript",
+        "unused-css-rules",
+        "unused-javascript",
+        "dom-size",
+        "network-dependency-tree-insight",
+        "render-blocking-insight"
+      ]
+    },
+    "portail (mobile)": {
+      "performance": 93,
+      "accessibility": 100,
+      "best-practices": 100,
+      "fcp": 1616,
+      "lcp": 3083,
+      "tbt": 77,
+      "cls": 0,
+      "poidsKo": 207,
+      "echecs": [
+        "largest-contentful-paint",
+        "largest-contentful-paint-element",
+        "uses-long-cache-ttl",
+        "render-blocking-resources",
+        "unminified-css",
+        "unminified-javascript",
+        "unused-javascript",
+        "dom-size",
+        "network-dependency-tree-insight",
+        "render-blocking-insight"
+      ]
+    }
+  }
+}

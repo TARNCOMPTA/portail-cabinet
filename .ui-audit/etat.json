@@ -1,0 +1,249 @@
+{
+  "objectif": 95,
+  "iterations": [
+    {
+      "passe": "00-depart",
+      "date": "2026-12-22",
+      "sujet": "Point de départ (refonte 1.13.50)",
+      "notes": {
+        "esthetique": 72,
+        "ergonomie": 59,
+        "coherence": 63,
+        "accessibilite": 35,
+        "performance": 96
+      },
+      "total": 65,
+      "juge": "relecteur",
+      "decision": "départ",
+      "defauts": "cases et listes sans nom accessible ; en-tête de table décalé à 1100 px (Collaborateurs) ; aucun état sur les lignes Impôts ; échecs dispersés sans motif ; quatre actions par ligne ; premier client à 690 px au téléphone ; trois formats de date ; doublons avant la quarantaine"
+    },
+    {
+      "passe": "01-systeme",
+      "date": "2026-12-22",
+      "sujet": "Système de design : échelles de texte, de hauteurs, de rayons ; pages resserrées",
+      "notes": {
+        "esthetique": 74,
+        "ergonomie": 62,
+        "coherence": 76,
+        "accessibilite": 43,
+        "performance": 96
+      },
+      "total": 70.2,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "premier client encore à 346 px ; quatre actions par ligne ; noms accessibles absents"
+    },
+    {
+      "passe": "02-structure",
+      "date": "2026-12-22",
+      "sujet": "Pages organismes : onglets, fenêtres, menus de ligne, états et motifs, adresses",
+      "notes": {
+        "esthetique": 79,
+        "ergonomie": 78,
+        "coherence": 82,
+        "accessibilite": 90,
+        "performance": 95
+      },
+      "total": 84.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "03-pilotage",
+      "date": "2026-12-22",
+      "sujet": "Tableau de bord « À traiter », fiche client, recherche globale, fenêtres accessibles de partout",
+      "notes": {
+        "esthetique": 82,
+        "ergonomie": 85,
+        "coherence": 85,
+        "accessibilite": 90,
+        "performance": 90
+      },
+      "total": 86.4,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "04-reglages",
+      "date": "2026-12-22",
+      "sujet": "Messages en deux volets, quarantaine en onglets, réglages rangés par sujet",
+      "notes": {
+        "esthetique": 85,
+        "ergonomie": 88,
+        "coherence": 85,
+        "accessibilite": 89,
+        "performance": 85
+      },
+      "total": 86.4,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "05-performance",
+      "date": "2026-12-22",
+      "sujet": "Démarrage : 202 Ko au lieu de 737, 53 requêtes au lieu de 68, plus aucun décalage",
+      "notes": {
+        "esthetique": 85,
+        "ergonomie": 89,
+        "coherence": 85,
+        "accessibilite": 77,
+        "performance": 97
+      },
+      "total": 86.6,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "06-suivi-partout",
+      "date": "2026-12-22",
+      "sujet": "Téléphone, suivi d'une récupération depuis toutes les pages, critique indépendante (points 1 à 4)",
+      "notes": {
+        "esthetique": 86,
+        "ergonomie": 88,
+        "coherence": 83,
+        "accessibilite": 89,
+        "performance": 98
+      },
+      "total": 88.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "07-outils-communs",
+      "date": "2026-12-22",
+      "sujet": "Mêmes outils sur toutes les pages d'organismes : tri, choix des documents, ajout et import, notifications",
+      "notes": {
+        "esthetique": 87,
+        "ergonomie": 90,
+        "coherence": 85,
+        "accessibilite": 89,
+        "performance": 98
+      },
+      "total": 89.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "08-telephone",
+      "date": "2026-12-22",
+      "sujet": "Listes, planification et collaborateurs sur téléphone ; icônes inutilisées retirées",
+      "notes": {
+        "esthetique": 88,
+        "ergonomie": 91,
+        "coherence": 85,
+        "accessibilite": 89,
+        "performance": 98
+      },
+      "total": 90.2,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "09-calme",
+      "date": "2026-12-22",
+      "sujet": "Seconde critique : identifiants pour distinguer les lignes, motifs d'échec courts, listes à traiter et clients filtrables, fiche unique, couleur réservée aux anomalies, filtres repliés au téléphone",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 93,
+        "coherence": 86,
+        "accessibilite": 90,
+        "performance": 97
+      },
+      "total": 91,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "10-cibles",
+      "date": "2026-12-22",
+      "sujet": "Cibles : toute la cellule coche la case, liens d'au moins 24 px ; rayons et tailles ramenés à l'échelle",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 94,
+        "coherence": 91,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 94.4,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": ""
+    },
+    {
+      "passe": "11-regler",
+      "date": "2026-12-22",
+      "sujet": "Troisième critique (84/76/85) : corriger puis relancer d'un geste, état « à relancer », échecs et mots de passe comptés à part, heure des passages, confirmations qui nomment le client, cases redessinées",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 91,
+        "coherence": 90,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 93.6,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "Relecteur indépendant sévère sur l'ergonomie : la note que je m'étais donnée (94) était trop haute, elle est ramenée à 91 après corrections."
+    },
+    {
+      "passe": "12-fidele",
+      "date": "2026-12-22",
+      "sujet": "Quatrième critique (88/82/86) : sélection fidèle à l'écran, dossier introuvable à modifier, mot de passe relisible, chiffres identiques partout, arrêt depuis le tableau de bord",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 91,
+        "coherence": 90,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 93.6,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "Bug trouvé : après « Désélectionner », les cases restaient cochées à l'écran (rendu jugé identique). Corrigé et couvert par un parcours."
+    },
+    {
+      "passe": "13-partout",
+      "date": "2026-12-22",
+      "sujet": "Cinquième critique (88/85/86) et relecture des régressions : même action partout, client cliquable partout, listes relues en fin de récupération, captcha jamais masqué",
+      "notes": {
+        "esthetique": 89,
+        "ergonomie": 92,
+        "coherence": 90,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 93.8,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "Deux régressions trouvées à la lecture du code et corrigées : états périmés en fin de récupération, captcha impossible à saisir derrière une fiche ouverte."
+    },
+    {
+      "passe": "14-reglages",
+      "date": "2026-12-22",
+      "sujet": "Connexion dans la colonne du menu, réglages simples en deux colonnes",
+      "notes": {
+        "esthetique": 90,
+        "ergonomie": 92,
+        "coherence": 90,
+        "accessibilite": 100,
+        "performance": 98
+      },
+      "total": 94,
+      "juge": "auteur",
+      "decision": "gardée",
+      "defauts": "Arrêt : quatre tours (11 à 14) entre 93,6 et 94, sans dépasser le tour 10."
+    }
+  ],
+  "reste": [
+    "Relance groupée des échecs (demande une route serveur)",
+    "Verrou « mot de passe refusé » levé par toute modification de la fiche (règle serveur)"
+  ]
+}

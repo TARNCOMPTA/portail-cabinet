@@ -12,8 +12,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   const ep = (s) => `/api/${source}${s}`;
   const el = (s) => $(`#${P}-${s}`);
 
-  // fmtDate() et statutBadge() : globales partagées (public/shared-ui.js).
-  const proBadge = (p) => `<span class="badge">${p === 'sf' ? 'Sage-femme' : 'Chir.-dentiste'}</span>`;
+  if (tousDocuments)
+    el('tous-docs').addEventListener('change', (e) => (el('types-resume').textContent = e.target.checked ? 'tous les documents' : 'appels de cotisations'));
   const tousDocsCoche = () => (tousDocuments ? !!el('tous-docs')?.checked : false);
 
   async function charger() {
@@ -26,40 +26,60 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (el('compte')) el('compte').textContent = n ? `${n}` : '';
     const navc = document.getElementById(`nav-${source}-count`);
     if (navc) navc.textContent = n || '';
+    publierClients(source, clients, { recuperer, editer });
     rendre();
     chargerRuns();
   }
+  const trier = triable($(`#table-${source}-clients`), () => {
+    page = 1;
+    rendre();
+  });
   function rendre() {
     const q = filtre.toLowerCase();
     let liste = q
       ? clients.filter((c) => norm(`${c.nom} ${c.login} ${profession ? PRO[c.profession] || '' : ''} ${c.notes || ''}`).includes(norm(q))) // sans accents (norm : app.js)
       : clients;
-    if (filtreEtat) liste = liste.filter((c) => filtreEtatClient(c, filtreEtat));
+    majSegments(el('filtre-etat'), liste);
+    if (filtreEtat) liste = liste.filter((c) => etatClient(c) === filtreEtat);
+    liste = trier(liste);
+    majVerrous();
     const totalPages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
     if (page > totalPages) page = totalPages;
     if (page < 1) page = 1;
     const tb = $(`#table-${source}-clients tbody`);
-    tb.innerHTML = liste
-      .slice((page - 1) * PAR_PAGE, page * PAR_PAGE)
-      .map(
-        (c) => `
-      <tr${c.verrouille ? ' style="background:var(--err-bg);"' : ''}>
-        <td>${c.verrouille ? '🔒 ' : ''}${esc(c.nom)}</td>
-        ${profession ? `<td>${proBadge(c.profession)}</td>` : ''}
+    rendreSiChange(
+      tb,
+      liste
+        .slice((page - 1) * PAR_PAGE, page * PAR_PAGE)
+        .map(
+          (c) => `<tr>
+        <td class="nom">${lienClient(source, c)}</td>
+        ${profession ? `<td>${PRO[c.profession] || PRO.cd}</td>` : ''}
         <td class="siret">${esc(c.login)}</td>
         <td>${esc(c.notes || '')}</td>
-        <td>${c.nb_docs ? `<a href="#" data-${P}-docs="${c.id}" style="color:var(--accent);font-weight:600;text-decoration:none;">${c.nb_docs}</a>` : '0'}</td>
-        <td>${statutBadge(c.dernier_statut)} <span class="aide" style="margin:0;">${fmtDate(c.dernier_run)}</span></td>
-        <td><span class="row-actions">
-          <button class="btn small primary" data-${P}-scrape="${c.id}">Récupérer</button>
-          <button class="btn small" data-${P}-docs="${c.id}">Documents</button>
-          <button class="btn small" data-${P}-edit="${c.id}">Modifier</button>
-          <button class="btn small danger" data-${P}-del="${c.id}">✕</button>
-        </span></td>
+        <td class="num">${lienDocs(c, `data-${P}-docs="${c.id}"`)}</td>
+        <td>${celluleEtat(c)}</td>
+        <td><div class="row-actions">
+          ${boutonRecuperer(source, c, `data-${P}-scrape="${c.id}"`)}
+          ${menuLigne(
+            `${P}-${c.id}`,
+            c.nom,
+            `${relancerQuandMeme(c, `data-${P}-scrape="${c.id}"`)}
+            <button type="button" data-${P}-docs="${c.id}">Voir les documents</button>
+            <button type="button" data-${P}-edit="${c.id}">Modifier</button>
+            <button type="button" class="danger" data-${P}-del="${c.id}">Supprimer</button>`,
+          )}
+        </div></td>
       </tr>`,
-      )
-      .join('');
-    if (el('vide')) el('vide').hidden = liste.length !== 0;
+        )
+        .join(''),
+    );
+    majVide(el('vide'), {
+      total: clients.length,
+      affiches: liste.length,
+      rien: `Aucun client ${label} pour l'instant. Ajoute le premier, ou colle une liste, avec « Ajouter un client ».`,
+      table: $(`#table-${source}-clients`),
+    });
     const pag = document.getElementById(`${P}-pagination`);
     if (pag && typeof renderPagination === 'function')
       renderPagination(
@@ -73,26 +93,54 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
         liste.length,
       );
   }
-  async function chargerRuns() {
-    try {
-      const runs = await api(ep('/runs'));
-      // Rendu partagé « façon récupération en cours » (helper global de app.js).
-      renderHistorique(document.getElementById(`hist-${source}`), runs);
-    } catch {
-      /* ignore */
-    }
+  // Comptes au mot de passe refusé : le dire en tête de liste, avec le moyen de les voir.
+  function majVerrous() {
+    const n = clients.filter((c) => etatClient(c) === 'bloque').length;
+    el('verrous').hidden = !n || filtreEtat === 'bloque';
+    rendreSiChange(
+      el('verrous'),
+      `<span>${n > 1 ? `${n} mots de passe refusés` : '1 mot de passe refusé'} par le site. « Tout récupérer » ignore ${n > 1 ? 'ces clients' : 'ce client'} ${n > 1 ? "tant qu'ils ne sont pas corrigés" : "tant qu'il n'est pas corrigé"}.</span>
+      <button type="button" class="btn small">Afficher</button>`,
+    );
   }
+  el('verrous').addEventListener('click', (e) => {
+    if (!e.target.closest('button')) return;
+    el('filtre-etat').value = 'bloque';
+    el('filtre-etat').dispatchEvent(new Event('change'));
+  });
+  const chargerRuns = historique(P, async () => renderHistorique(document.getElementById(`hist-${source}`), await api(ep('/runs')).catch(() => [])));
 
   const form = $(`#form-${source}`);
   function resetForm() {
     form.reset();
     form.id.value = '';
     if (el('form-titre')) el('form-titre').textContent = `Ajouter un client ${label}`;
-    if (el('submit')) el('submit').textContent = 'Enregistrer';
-    if (el('cancel')) el('cancel').hidden = true;
     form.password.required = true;
+    proposerRelance(false);
   }
-  el('cancel')?.addEventListener('click', resetForm);
+  // Mot de passe refusé : une fois corrigé, la suite logique est de relancer ce client.
+  const relancer = document.createElement('button');
+  relancer.type = 'submit';
+  relancer.className = 'btn primary';
+  relancer.textContent = 'Enregistrer et récupérer';
+  el('submit').after(relancer);
+  const refusEcrit = document.createElement('p');
+  refusEcrit.className = 'note';
+  form.querySelector('.form-grid').before(refusEcrit);
+  form.password.addEventListener('input', () => form.password.setCustomValidity(''));
+  form.login.addEventListener('input', () => form.password.setCustomValidity(''));
+  revelable(form.password);
+  function proposerRelance(oui, c) {
+    refusEcrit.hidden = !oui;
+    if (oui) refusEcrit.textContent = `Mot de passe refusé par le site le ${fmtDate(c.dernier_run)}. Saisis le nouveau.`;
+    form.password.setCustomValidity('');
+    relancer.hidden = !oui;
+    el('submit').classList.toggle('primary', !oui);
+  }
+  el('submit').addEventListener('click', () => form.password.setCustomValidity(''));
+  proposerRelance(false);
+  const fenetre = el('ajout');
+  fenetre.addEventListener('close', resetForm);
   form.password.required = true;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -109,22 +157,40 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (profession) payload.profession = form.profession.value;
     if (!payload.nom || !payload.login) return toast('Nom et identifiant requis.', 'err');
     if (!id && !payload.password) return toast('Mot de passe requis pour un nouveau client.', 'err');
-    btn.disabled = true;
+    const relance = e.submitter === relancer && !relancer.hidden;
+    // Relancer avec le mot de passe déjà refusé peut faire bloquer le compte par la caisse.
+    const inchange = !relancer.hidden && !payload.password && payload.login === clients.find((c) => c.id === Number(id))?.login;
+    if (relance && inchange) {
+      form.password.setCustomValidity("Saisis le nouveau mot de passe, ou corrige l'identifiant.");
+      return form.password.reportValidity();
+    }
+    // Toute modification de la fiche lève la protection du serveur : le dire avant.
+    if (
+      inchange &&
+      !(await confirmer(
+        'Enregistrer sans changer le mot de passe ?\nLa prochaine récupération réessaiera celui que le site a refusé, ce qui peut faire bloquer le compte.',
+        'Enregistrer',
+        { danger: true },
+      ))
+    )
+      return;
+    btn.disabled = relancer.disabled = true;
     try {
       if (id) {
         if (!payload.password) delete payload.password;
         await api(ep(`/clients/${id}`), { method: 'PUT', body: JSON.stringify(payload) });
-        toast('Client mis à jour.', 'ok');
+        if (relance) await recuperer(Number(id));
+        else toast('Client mis à jour.', 'ok');
       } else {
         await api(ep('/clients'), { method: 'POST', body: JSON.stringify(payload) });
         toast('Client ajouté.', 'ok');
       }
-      resetForm();
+      fenetre.close();
       charger();
     } catch (err) {
       toast(err.message, 'err');
     } finally {
-      btn.disabled = false;
+      btn.disabled = relancer.disabled = false;
     }
   });
 
@@ -132,7 +198,7 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     const a = e.target.closest(`[data-${P}-docs]`);
     if (a) {
       e.preventDefault();
-      return voirDocs(Number(a.dataset[`${P}Docs`]));
+      return ouvrirFicheDe(source, Number(a.dataset[`${P}Docs`]));
     }
     const btn = e.target.closest(`button[data-${P}-scrape], button[data-${P}-edit], button[data-${P}-del]`);
     if (!btn) return;
@@ -151,14 +217,20 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     form.notes.value = c.notes || '';
     form.password.value = '';
     form.password.required = false;
-    if (el('form-titre')) el('form-titre').textContent = `Modifier — ${c.nom}`;
-    if (el('submit')) el('submit').textContent = 'Mettre à jour';
-    if (el('cancel')) el('cancel').hidden = false;
-    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (el('form-titre')) el('form-titre').textContent = `Modifier ${c.nom}`;
+    fenetre.showModal();
+    const refuse = etatClient(c) === 'bloque';
+    proposerRelance(refuse, c);
+    if (refuse) form.password.focus();
   }
   async function supprimer(id) {
     const c = clients.find((x) => x.id === id);
-    if (!confirm(`Supprimer le client ${label} « ${c?.nom || id} » ?\n(Les PDF déjà téléchargés ne sont pas supprimés.)`)) return;
+    if (
+      !(await confirmer(`Supprimer ${c?.nom || 'ce client'} de ${label} ?\nLes documents déjà téléchargés restent sur le serveur.`, 'Supprimer', {
+        danger: true,
+      }))
+    )
+      return;
     try {
       await api(ep(`/clients/${id}`), { method: 'DELETE' });
       toast('Client supprimé.', 'ok');
@@ -172,10 +244,16 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       const body = { force };
       if (tousDocuments) body.tousDocuments = tousDocsCoche();
       await api(ep(`/clients/${id}/scrape`), { method: 'POST', body: JSON.stringify(body) });
-      toast('Récupération lancée — suis la progression en haut.', 'ok');
+      toast('Récupération lancée.', 'ok');
+      suivreEtat();
     } catch (err) {
       if (err.message === 'verrou_mdp') {
-        if (confirm('Compte verrouillé (dernier échec = mot de passe).\nForcer quand même la tentative ?')) return recuperer(id, true);
+        if (
+          await confirmer('Réessayer malgré le mot de passe refusé ?\nUne nouvelle erreur peut faire bloquer le compte par le site.', 'Réessayer', {
+            danger: true,
+          })
+        )
+          return recuperer(id, true);
         return;
       }
       toast(err.message, 'err');
@@ -183,12 +261,18 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   }
   el('scrape-all')?.addEventListener('click', async () => {
     if (!clients.length) return toast(`Aucun client ${label}.`, 'err');
-    if (!confirm(`Lancer la récupération ${label} pour TOUS les clients (en série) ?\nLes comptes verrouillés sont ignorés.`)) return;
+    if (
+      !(await confirmer(
+        `Récupérer les documents ${label} de tous les clients ?\n${pluriel(clients.length, 'client')}, l'un après l'autre. Sont ignorés : les mots de passe refusés, et les clients récupérés depuis moins de 12 h.`,
+        'Tout récupérer',
+      ))
+    )
+      return;
     try {
       const r = await api(ep('/scrape-all'), { method: 'POST', body: JSON.stringify(tousDocuments ? { tousDocuments: tousDocsCoche() } : {}) });
-      let msg = `Récupération lancée : ${r.total} client(s).`;
-      if (r.ignores?.length) msg += ` ${r.ignores.length} verrouillé(s) ignoré(s).`;
-      if (r.deja) msg += ` Reprise : ${r.deja} déjà récupéré(s), ignoré(s).`;
+      let msg = `Récupération lancée pour ${pluriel(r.total, 'client')}.`;
+      if (r.ignores?.length) msg += ` ${pluriel(r.ignores.length, 'compte verrouillé ignoré', 'comptes verrouillés ignorés')}.`;
+      if (r.deja) msg += ` ${r.deja} déjà à jour, ${r.deja > 1 ? 'ignorés' : 'ignoré'}.`;
       toast(msg, 'ok');
       if (el('stop')) el('stop').hidden = false;
       el('scrape-all').disabled = true;
@@ -200,30 +284,11 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     try {
       // Arrêt de CETTE caisse seulement : les autres organismes continuent.
       await api('/api/scrape-all/stop', { method: 'POST', body: JSON.stringify({ source }) });
-      toast('Arrêt demandé — fin après le client en cours.', 'ok');
+      toast("Arrêt demandé. Le client en cours est terminé d'abord.", 'ok');
     } catch (err) {
       toast(err.message, 'err');
     }
   });
-
-  async function voirDocs(id) {
-    const c = clients.find((x) => x.id === id);
-    try {
-      const docs = await api(ep(`/clients/${id}/documents`));
-      $('#docs-titre').textContent = `Documents ${label} — ${c?.nom || ''}`;
-      $('#docs-liste').innerHTML = docs.length
-        ? docs
-            .map(
-              (d) => `<li><span class="lib">${esc(d.libelle || d.fichier.split(/[\\/]/).pop())}</span>
-            <a class="btn small" href="${ep(`/documents/${d.id}/file`)}" target="_blank" rel="noopener">Ouvrir</a></li>`,
-            )
-            .join('')
-        : '<li class="aide" style="margin:0;">Aucun document récupéré.</li>';
-      $('#dialog-docs').showModal();
-    } catch (err) {
-      toast(err.message, 'err');
-    }
-  }
 
   function parseImport(texte) {
     const lignes = texte
@@ -264,8 +329,8 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
     if (!rows.length) return toast('Rien à importer.', 'err');
     try {
       const b = await api(ep('/clients/import'), { method: 'POST', body: JSON.stringify({ clients: rows }) });
-      let msg = `${b.crees} créé(s), ${b.maj} mis à jour`;
-      if (b.erreurs?.length) msg += `, ${b.erreurs.length} erreur(s)`;
+      let msg = `${pluriel(b.crees, 'client créé', 'clients créés')}, ${b.maj} mis à jour`;
+      if (b.erreurs?.length) msg += `, ${pluriel(b.erreurs.length, 'erreur')}`;
       if (el('import-bilan')) el('import-bilan').textContent = msg;
       toast(msg, b.erreurs?.length ? 'err' : 'ok');
       el('import-texte').value = '';
@@ -292,8 +357,11 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
   // /api/status de app.js, qui nous previent a chaque changement. Avant, chacune des
   // QUATRE instances de cette fonction (CARPIMKO, CARMF, CARCDSF, CARPV) avait sa
   // propre sonde /api/status toutes les 6 s pour la meme reponse.
+  let enCours = false;
   const majBoutons = () => {
     const actif = sourcesEnCours.some((k) => String(k).startsWith(source));
+    if (enCours && !actif) charger(); // fini : états définitifs, quelle que soit la page
+    enCours = actif;
     if (el('scrape-all')) el('scrape-all').disabled = actif;
     if (el('stop')) el('stop').hidden = !actif;
   };

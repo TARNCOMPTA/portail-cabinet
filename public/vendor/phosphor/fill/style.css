@@ -1,5 +1,5 @@
 /* Sous-ensemble Phosphor — GÉNÉRÉ par scripts/subset-phosphor.mjs, ne pas éditer à la main.
- * 6 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
+ * 1 icône(s) sur les ~1500 de la police complète. Pour en ajouter une :
  * l'utiliser dans public/ (class="ph-fill ph-...") puis relancer `npm run icons`.
  * font-display: swap (et non block) : une icône en retard n'empêche plus l'affichage. */
 @font-face {
@@ -23,21 +23,6 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-.ph-fill.ph-bank:before {
-  content: "\e0b4";
-}
-.ph-fill.ph-buildings:before {
-  content: "\e102";
-}
 .ph-fill.ph-check-circle:before {
   content: "\e184";
-}
-.ph-fill.ph-heartbeat:before {
-  content: "\e2ac";
-}
-.ph-fill.ph-squares-four:before {
-  content: "\e464";
-}
-.ph-fill.ph-stethoscope:before {
-  content: "\e7ea";
 }

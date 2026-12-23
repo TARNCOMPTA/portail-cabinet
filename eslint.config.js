@@ -26,6 +26,12 @@ export default [
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node } },
   },
 
+  // Outils de la boucle d'audit visuel : Node + code exécuté dans la page (page.evaluate).
+  {
+    files: ['.ui-audit/**/*.mjs'],
+    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
+  },
+
   // Scrapers Playwright : contiennent du code navigateur (page.evaluate) -> globals navigateur.
   // backToHome = fonction exposée par le site URSSAF, appelée dans un evaluate.
   {

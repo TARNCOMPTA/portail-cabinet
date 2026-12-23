@@ -1,0 +1,241 @@
+{
+  "passe": "01-systeme",
+  "date": "2026-12-22T21:51:21.895Z",
+  "axe": {
+    "regles": 5,
+    "noeuds": 494,
+    "detail": {
+      "empty-table-header": {
+        "impact": "minor",
+        "noeuds": 12,
+        "pages": 10,
+        "ex": [
+          "#dash-docs > thead > tr > th:nth-child(5)"
+        ]
+      },
+      "label-title-only": {
+        "impact": "serious",
+        "noeuds": 43,
+        "pages": 31,
+        "ex": [
+          "#docs-filtre-annee",
+          "#docs-filtre-paiement",
+          "#docs-cocher-tout"
+        ]
+      },
+      "label": {
+        "impact": "critical",
+        "noeuds": 355,
+        "pages": 14,
+        "ex": [
+          "input[data-doc-coche=\"impots:202\"]",
+          "input[data-doc-coche=\"impots:35\"]",
+          "input[data-doc-coche=\"impots:57\"]"
+        ]
+      },
+      "select-name": {
+        "impact": "critical",
+        "noeuds": 70,
+        "pages": 18,
+        "ex": [
+          "#q-doublons-source",
+          "#q-filtre-source"
+        ]
+      },
+      "landmark-unique": {
+        "impact": "moderate",
+        "noeuds": 14,
+        "pages": 14,
+        "ex": [
+          ".nav"
+        ]
+      }
+    }
+  },
+  "erreursJs": [],
+  "debordements": [],
+  "horsEcran": [],
+  "chevauchements": [
+    "tel/parametres-planif : select.planif-jour / button.btn.small.danger.planif-suppr"
+  ],
+  "tronques": [],
+  "champsTronques": [
+    "tel/dashboard : input#global-search « Rechercher un client, un document… »",
+    "tel/documents : input#global-search « Rechercher un client, un document… »",
+    "tel/messages : input#global-search « Rechercher un client, un document… »",
+    "tel/par-client : input#global-search « Rechercher un client, un document… » | input#pc-recherche.quick-search « Rechercher un client (nom, SIREN, n° dossier)… »",
+    "tel/quarantaine : input#global-search « Rechercher un client, un document… »",
+    "tel/impots : input#global-search « Rechercher un client, un document… »",
+    "tel/urssaf : input#global-search « Rechercher un client, un document… »",
+    "tel/carpimko : input#global-search « Rechercher un client, un document… »",
+    "tel/carmf : input#global-search « Rechercher un client, un document… »",
+    "tel/carcdsf : input#global-search « Rechercher un client, un document… » | input#cc-recherche « Rechercher (nom, profession, identifiant, notes)… »",
+    "tel/carpv : input#global-search « Rechercher un client, un document… »",
+    "tel/ir : input#global-search « Rechercher un client, un document… »",
+    "tel/parametres-impots : input#global-search « Rechercher un client, un document… »",
+    "tel/parametres-urssaf : input#global-search « Rechercher un client, un document… »",
+    "tel/parametres-users : input#global-search « Rechercher un client, un document… » | input#bc-boite-ir « otp@cabinet.example (sinon : l'adresse de la boîte ci-dessus) »",
+    "tel/parametres-acces : input#global-search « Rechercher un client, un document… »",
+    "tel/parametres-planif : input#global-search « Rechercher un client, un document… »",
+    "tel/parametres-moncompte : input#global-search « Rechercher un client, un document… »",
+    "portable/documents : input#search-docs.quick-search « Rechercher (client, document, date)… »",
+    "portable/quarantaine : input#q-recherche.quick-search « Rechercher (client, fichier, organisme)… »",
+    "portable/carcdsf : input « identifiant de connexion CARCDSF »",
+    "portable/parametres-impots : input « prérempli — il ne restera que la captcha »",
+    "portable/parametres-urssaf : input « mot de passe du compte tiers déclarant »",
+    "portable/parametres-users : input#bc-tenant « 0000aaaa-11bb-22cc-33dd-444444eeeeee » | input#bc-client « 0000aaaa-11bb-22cc-33dd-444444eeeeee »"
+  ],
+  "ciblesPetites": [
+    "bureau/dashboard : button.org-nom",
+    "bureau/documents : input#docs-cocher-tout | input",
+    "bureau/par-client : input.pc-check",
+    "bureau/impots : input#check-all | input.row-check | summary",
+    "bureau/urssaf : button.btn-sync-un | a.lien | summary",
+    "bureau/carpimko : a.lien | summary",
+    "bureau/carmf : a.lien | summary",
+    "bureau/carcdsf : a.lien | summary",
+    "bureau/carpv : a.lien | summary",
+    "bureau/ir : a.lien | summary",
+    "bureau/parametres-planif : input.planif-actif",
+    "tel/dashboard : button.org-nom",
+    "tel/documents : input#docs-cocher-tout | input",
+    "tel/par-client : input.pc-check",
+    "tel/impots : input#check-all | input.row-check | summary",
+    "tel/urssaf : summary",
+    "tel/carpimko : summary",
+    "tel/carmf : summary",
+    "tel/carcdsf : summary",
+    "tel/carpv : summary",
+    "tel/ir : summary",
+    "tel/parametres-planif : input.planif-actif",
+    "sombre/dashboard : button.org-nom",
+    "sombre/documents : input#docs-cocher-tout | input",
+    "sombre/impots : input#check-all | input.row-check | summary",
+    "sombre/carpimko : a.lien | summary",
+    "portable/dashboard : button.org-nom",
+    "portable/documents : input#docs-cocher-tout | input",
+    "portable/par-client : input.pc-check",
+    "portable/impots : input#check-all | input.row-check | summary",
+    "portable/urssaf : button.btn-sync-un | a.lien | summary",
+    "portable/carpimko : a.lien | summary",
+    "portable/carmf : a.lien | summary",
+    "portable/carcdsf : a.lien | summary",
+    "portable/carpv : a.lien | summary",
+    "portable/ir : a.lien | summary",
+    "portable/parametres-planif : input.planif-actif"
+  ],
+  "idsDoubles": [],
+  "systeme": {
+    "tailles": [
+      "14px",
+      "60px",
+      "16px",
+      "22px",
+      "13px",
+      "12px",
+      "32px",
+      "13.02px"
+    ],
+    "graisses": [
+      "400",
+      "600",
+      "700"
+    ],
+    "rayons": [
+      "4px",
+      "3px",
+      "2px"
+    ],
+    "hauteursControles": [
+      "42",
+      "19",
+      "28",
+      "32",
+      "34",
+      "43"
+    ],
+    "couleursTexteMax": 10
+  },
+  "densite": {
+    "premiereLigneY": 346,
+    "lignesVisibles": 13.7,
+    "hauteurLigne": 39,
+    "boutonsParLigne": 5,
+    "hauteurPageTelImpots": 11801
+  },
+  "lighthouse": {
+    "connexion (mobile)": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 96,
+      "fcp": 1506,
+      "lcp": 1656,
+      "tbt": 0,
+      "cls": 0,
+      "poidsKo": 105,
+      "echecs": [
+        "uses-long-cache-ttl",
+        "render-blocking-resources",
+        "unminified-css",
+        "unused-css-rules",
+        "uses-text-compression",
+        "document-latency-insight",
+        "network-dependency-tree-insight",
+        "render-blocking-insight"
+      ]
+    },
+    "portail (bureau)": {
+      "performance": 96,
+      "accessibility": 100,
+      "best-practices": 100,
+      "fcp": 768,
+      "lcp": 1368,
+      "tbt": 0,
+      "cls": 0.016,
+      "poidsKo": 691,
+      "echecs": [
+        "largest-contentful-paint",
+        "largest-contentful-paint-element",
+        "uses-long-cache-ttl",
+        "render-blocking-resources",
+        "unminified-css",
+        "unminified-javascript",
+        "unused-css-rules",
+        "unused-javascript",
+        "uses-text-compression",
+        "dom-size",
+        "document-latency-insight",
+        "network-dependency-tree-insight",
+        "render-blocking-insight"
+      ]
+    },
+    "portail (mobile)": {
+      "performance": 92,
+      "accessibility": 100,
+      "best-practices": 100,
+      "fcp": 2691,
+      "lcp": 2691,
+      "tbt": 48,
+      "cls": 0.019,
+      "poidsKo": 691,
+      "echecs": [
+        "first-contentful-paint",
+        "largest-contentful-paint",
+        "interactive",
+        "largest-contentful-paint-element",
+        "td-has-header",
+        "uses-long-cache-ttl",
+        "render-blocking-resources",
+        "unminified-css",
+        "unminified-javascript",
+        "unused-css-rules",
+        "unused-javascript",
+        "uses-text-compression",
+        "dom-size",
+        "document-latency-insight",
+        "network-dependency-tree-insight",
+        "render-blocking-insight"
+      ]
+    }
+  }
+}

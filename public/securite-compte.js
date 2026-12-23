@@ -24,11 +24,11 @@
     });
 
   function afficher(s) {
-    if (moi?.role === 'admin') chargerUsers().catch(() => {}); // colonne « Protection » des collaborateurs
+    if (moi?.role === 'admin' && ongletActif === 'parametres') chargerUsers().catch(() => {}); // colonne « Protection » des collaborateurs
     $('#da-etat').textContent = s.totp ? 'active' : 'inactive';
     $('#da-info').hidden = !s.totp;
     $('#da-info').textContent = s.totp
-      ? `Active depuis le ${date(s.totp_depuis)}. Codes de secours restants : ${s.codes_restants}${s.codes_restants < 3 ? ' — pense à en créer de nouveaux' : ''}.`
+      ? `Active depuis le ${date(s.totp_depuis)}. Codes de secours restants : ${s.codes_restants}${s.codes_restants < 3 ? ' (pense à en créer de nouveaux)' : ''}.`
       : '';
     montrer(s.totp ? '#form-da-gerer' : '#form-da-preparer');
 
@@ -38,20 +38,32 @@
     $('#pk-sans-da').hidden = !n || s.totp;
     $('#pk-code').hidden = !s.totp;
     $('#pk-code input').required = s.totp;
-    $('#form-passkey').hidden = !passkey.disponible();
+    $('#pk-ajouter').hidden = !passkey.disponible();
     $('#pk-indisponible').hidden = passkey.disponible();
     $('#mdp-passkeys').hidden = !n;
     $('#table-passkeys').hidden = !n;
+    $('#pk-vide').hidden = !!n;
     $('#table-passkeys tbody').innerHTML = s.passkeys
       .map(
         (k) => `<tr><td>${esc(k.nom)}</td><td>${date(k.cree_le)}</td><td>${date(k.derniere_utilisation)}</td>
-          <td><div class="row-actions"><button type="button" class="btn small danger" data-pk="${k.id}" data-nom="${esc(k.nom)}">Suppr.</button></div></td></tr>`,
+          <td><div class="row-actions"><button type="button" class="btn small danger" data-pk="${k.id}" data-nom="${esc(k.nom)}">Supprimer</button></div></td></tr>`,
       )
       .join('');
   }
   const charger = async () => afficher(await api('/api/me/securite'));
 
-  function dessinerQr(texte) {
+  // Bibliothèque demandée à la première activation seulement : 57 Ko inutiles à tous les autres.
+  const chargerQr = () =>
+    new Promise((pret, echec) => {
+      if (window.qrcode) return pret();
+      const s = document.createElement('script');
+      s.src = 'vendor/qrcode/qrcode.js';
+      s.onload = pret;
+      s.onerror = () => echec(new Error('QR code indisponible, recharge la page.'));
+      document.head.append(s);
+    });
+  async function dessinerQr(texte) {
+    await chargerQr();
     const qr = qrcode(0, 'M');
     qr.addData(texte);
     qr.make();
@@ -75,7 +87,7 @@
     const r = await envoyer('totp/preparer', { actuel: f.actuel.value });
     f.reset();
     ticket = r.ticket;
-    dessinerQr(r.uri);
+    await dessinerQr(r.uri);
     $('#da-cle').textContent = r.secret.match(/.{1,4}/g).join(' ');
     montrer('#form-da-activer');
     $('#form-da-activer').code.focus();
@@ -95,7 +107,11 @@
   });
   surEnvoi('#form-da-gerer', async (f, bouton) => {
     const action = bouton?.value || 'codes-secours';
-    if (action === 'totp/desactiver' && !confirm('Désactiver la double authentification ? Le mot de passe seul suffira à entrer.')) return;
+    if (
+      action === 'totp/desactiver' &&
+      !(await confirmer('Désactiver la double authentification ?\nLe mot de passe seul suffira pour entrer.', 'Désactiver', { danger: true }))
+    )
+      return;
     const r = await envoyer(action, { actuel: f.actuel.value, code: f.code.value });
     f.reset();
     await charger();
@@ -121,13 +137,16 @@
     f.code.value = ''; // un code ne sert qu'une fois
     const cle = await passkey.creer(options);
     const etat = await envoyer('passkeys', { ...cle, nom: f.nom.value.trim() });
-    f.reset();
+    $('#pk-ajout').close();
     afficher(etat);
     toast("Clé d'accès ajoutée : elle est proposée sur la page de connexion.", 'ok');
   });
+  $('#pk-ajout').addEventListener('close', () => $('#form-passkey').reset());
+  $('#mdp-changer').addEventListener('close', () => $('#form-moncompte').reset());
   $('#table-passkeys').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-pk]');
-    if (!b || !confirm(`Supprimer la clé d'accès « ${b.dataset.nom} » ? Pense à la retirer aussi de l'appareil.`)) return;
+    if (!b || !(await confirmer(`Supprimer la clé d'accès « ${b.dataset.nom} » ?\nPense à la retirer aussi de l'appareil.`, 'Supprimer', { danger: true })))
+      return;
     try {
       afficher(await envoyer(`passkeys/${b.dataset.pk}`, null, 'DELETE'));
     } catch (err) {
