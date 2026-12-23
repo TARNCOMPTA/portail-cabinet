@@ -164,23 +164,13 @@ function initSourceUI({ prefix: P, source, label, profession = false, tousDocume
       form.password.setCustomValidity("Saisis le nouveau mot de passe, ou corrige l'identifiant.");
       return form.password.reportValidity();
     }
-    // Toute modification de la fiche lève la protection du serveur : le dire avant.
-    if (
-      inchange &&
-      !(await confirmer(
-        'Enregistrer sans changer le mot de passe ?\nLa prochaine récupération réessaiera celui que le site a refusé, ce qui peut faire bloquer le compte.',
-        'Enregistrer',
-        { danger: true },
-      ))
-    )
-      return;
     btn.disabled = relancer.disabled = true;
     try {
       if (id) {
         if (!payload.password) delete payload.password;
         await api(ep(`/clients/${id}`), { method: 'PUT', body: JSON.stringify(payload) });
         if (relance) await recuperer(Number(id));
-        else toast('Client mis à jour.', 'ok');
+        else toast(inchange ? 'Client mis à jour. Le mot de passe refusé reste à corriger.' : 'Client mis à jour.', 'ok');
       } else {
         await api(ep('/clients'), { method: 'POST', body: JSON.stringify(payload) });
         toast('Client ajouté.', 'ok');
