@@ -210,6 +210,24 @@ test('plafond de 30 pages atteint avec des messages restants : liste déclarée 
   assert.match(run.message, /Liste des messages incomplete \(plafond de 30 pages atteint/);
 });
 
+test('dernière page répétée par le site : fin de liste, aucun avertissement, pas 30 pages lues pour rien', async (t) => {
+  if (!navigateurOk) return t.skip('Chromium indisponible');
+  // Le site renvoie la 3e et dernière page pour tout numéro au-delà.
+  const { r, journal, visites, run } = await recupererPagine((n) => [String(9500 + Math.min(Math.max(n, 1), 3))]);
+  assert.equal(r.ok, true, journal.join('\n'));
+  assert.equal(detectes(journal), 3);
+  assert.deepEqual(visites.pagesDemandees, [1, 2, 3, 4, 5], 'deux pages sans message nouveau, puis arrêt');
+  assert.ok(!/incomplete/i.test(run.message), run.message);
+});
+
+test('une seule page répétée au milieu de la liste : la suite est quand même lue', async (t) => {
+  if (!navigateurOk) return t.skip('Chromium indisponible');
+  const { r, journal, run } = await recupererPagine((n) => (n > 5 ? [] : [String(9600 + (n === 3 ? 2 : n))]));
+  assert.equal(r.ok, true, journal.join('\n'));
+  assert.equal(detectes(journal), 5, 'pages 0, 1, 2, 4 et 5');
+  assert.ok(!/incomplete/i.test(run.message), run.message);
+});
+
 test('fin de liste normale (page vide) : aucun avertissement', async (t) => {
   if (!navigateurOk) return t.skip('Chromium indisponible');
   const { r, journal, run } = await recupererPagine((n) => (n <= 2 ? [String(9400 + n)] : []));

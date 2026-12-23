@@ -18,7 +18,8 @@ import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addDocument, addRun, getDocumentByEventid, listDocuments } from './db.js';
+import { addDocument, addRun, dernierRun, getDocumentByEventid, listDocuments } from './db.js';
+import { cumulerPassage } from './passage-impots.js';
 import { launchArgs } from './navigateur.js';
 import { sanitize, dansPeriode, anneeMinimale } from './scraper-commun.js';
 import { verifierEtClasser, extraireTextePdf, detecterPaiementCfe } from './validation-pdf.js';
@@ -293,9 +294,9 @@ async function ouvrirAvisParRedirection(page, siren) {
   return { ok: true, cible };
 }
 
-function addRunSafe(clientId, run) {
+function addRunSafe(clientId, run, phases) {
   try {
-    addRun(clientId, run);
+    addRun(clientId, phases ? cumulerPassage(dernierRun(clientId), phases, run) : run);
   } catch (e) {
     console.warn(`(historique: ${e.message})`);
   }
@@ -545,7 +546,9 @@ export async function recupererMessagerie(page, context, client, clientDir, navT
           ? 'Messagerie : pas d’habilitation pour ce dossier — passage au suivant.'
           : 'Messagerie : dossier introuvable dans l’espace professionnel — passage au suivant.',
       );
-      return { docs, existants, info: sel.sansHabilitation ? 'sans habilitation messagerie' : 'dossier introuvable (messagerie)' };
+      return sel.sansHabilitation
+        ? { docs, existants, info: 'sans habilitation messagerie' }
+        : { docs, existants, info: 'dossier introuvable (messagerie)', introuvable: true };
     }
     const gaia = sel.cible;
     const popup = gaia !== page ? gaia : null; // fenetre ouverte a part (repli ancien comportement)
@@ -1096,16 +1099,26 @@ async function recupererClient(page, client, { baseFolder, navTimeout, log, cont
     if (quarantaines.length > 0) message = `⚠️ ${quarantaines.length} PDF mis en quarantaine — ${quarantaines.join(' ; ').slice(0, 300)}. ${message}`;
     // « Echec » = a regarder : quarantaine, ou SIREN introuvable alors que rien d'autre n'a abouti.
     // Une simple absence d'habilitation est un etat normal (comme « non assujetti » en TVA).
-    const echec = quarantaines.length > 0 || (avisIntrouvable && nouveaux + existants === 0);
-    addRunSafe(client.id, { statut: echec ? 'echec' : 'succes', message, nb_docs: nouveaux });
+    // Passage « messagerie seule » : c'est elle qui dit si le dossier existe encore.
+    const messagerieSeule = phases.messagerie && !phases.cfe && !phases.tf;
+    const introuvable = messagerieSeule ? !!msg.introuvable : avisIntrouvable;
+    const echec = quarantaines.length > 0 || (introuvable && nouveaux + existants === 0);
+    addRunSafe(client.id, { statut: echec ? 'echec' : 'succes', message, nb_docs: nouveaux }, phases);
     log(`Termine : ${nouveaux} nouveau(x), ${existants} deja present(s).`);
     // ok:true meme si le dossier est introuvable : ce n'est pas une panne du site (le
     // disjoncteur de lot ne doit pas s'enclencher pour des clients hors portefeuille).
-    return { ok: true, docs: [...cfe.docs, ...tf.docs, ...msg.docs, ...tva.docs], info: infoAvis ? message : undefined };
+    // En « messagerie seule », un dossier introuvable compte dans la serie qui fait verifier la
+    // session (traiterLot) ; un dossier sans habilitation n'y compte pas et ne sert pas de temoin.
+    return {
+      ok: true,
+      docs: [...cfe.docs, ...tf.docs, ...msg.docs, ...tva.docs],
+      info: infoAvis || (messagerieSeule && introuvable) ? message : undefined,
+      neutre: messagerieSeule && !!msg.info && !introuvable,
+    };
   } catch (err) {
     const shot = resolve(clientDir, `_debug_${Date.now()}.png`);
     await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
-    addRunSafe(client.id, { statut: 'echec', message: err.message, nb_docs: 0 });
+    addRunSafe(client.id, { statut: 'echec', message: err.message, nb_docs: 0 }, phases);
     log(`ERREUR : ${err.message}`);
     return { ok: false, error: err.message, docs: [] };
   }
@@ -1148,7 +1161,7 @@ export async function scrapeClient(client, opts = {}) {
     await minimiserFenetre(context, page, log);
     return await recupererClient(page, client, { baseFolder: opts.baseFolder, navTimeout, log, context, phases: phasesDe(opts) });
   } catch (err) {
-    addRunSafe(client.id, { statut: 'echec', message: err.message, nb_docs: 0 });
+    addRunSafe(client.id, { statut: 'echec', message: err.message, nb_docs: 0 }, phasesDe(opts));
     return { ok: false, error: err.message, docs: [] };
   } finally {
     await browser.close().catch(() => {});
@@ -1204,7 +1217,9 @@ export async function traiterLot(clients, deps) {
     deps.onClient?.(client.nom);
     let r = await deps.lancer(client, clog);
     let arreter = false;
-    if (r.ok && !r.info) {
+    if (r.ok && r.neutre) {
+      // ni temoin, ni dossier suspect (sans habilitation messagerie)
+    } else if (r.ok && !r.info) {
       serie = [];
       temoin = client;
       succesDepuisReprise = true;
@@ -1293,6 +1308,7 @@ export async function scrapeAll(clients, opts = {}) {
     opts.onLog?.(line);
   };
   let resume = { total: clients.length, traites: 0, avecDocs: 0, docs: 0, echecs: 0 };
+  const phases = phasesDe(opts);
   const { browser, context, page, navTimeout } = await ouvrirSession();
   try {
     await attendreConnexionManuelle(page, opts.cabinet, log);
@@ -1309,16 +1325,19 @@ export async function scrapeAll(clients, opts = {}) {
       onClient: opts.onClient,
       onResult: opts.onResult,
       shouldStop: opts.shouldStop,
+      marquerEchec: (c, raison) => addRunSafe(c.id, { statut: 'echec', message: raison, nb_docs: 0 }, phases),
       // Client rate a une vitesse acceleree (erreur technique) : refait une fois, plus lentement.
       lancer: async (client, clog) => {
-        const faire = () => recupererClient(page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, context, phases: phasesDe(opts) });
+        const faire = () => recupererClient(page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, context, phases });
         const r = await faire();
         if (!rythme.aRefairePlusLent('impots') || r.ok) return r;
         clog('Nouvel essai à vitesse réduite (erreur technique à vitesse accélérée).');
         return faire();
       },
       verifierSession: async (temoin) => {
-        const sel = await ouvrirDossierAvis(page, sirenDe(temoin), log).catch(() => ({ ok: false }));
+        // « Messagerie seule » : le temoin n'a peut-etre pas acces aux avis, on rouvre sa messagerie.
+        const ouvrir = phases.cfe || phases.tf ? ouvrirDossierAvis(page, sirenDe(temoin), log) : selectionnerDossier(page, sirenDe(temoin), HAB_MESSAGERIE);
+        const sel = await ouvrir.catch(() => ({ ok: false }));
         if (!sel.ok) return 'hs';
         return 'reinitialise' in sel ? 'repare' : 'ok';
       },

@@ -531,7 +531,7 @@ export const ligneDeCompte = (texte) => /\d{9,}|\b\d{3} \d{3} \d{3}\b|\b[A-Z]{2}
 // plus un courrier generique isole : messagerie suspecte (session collante probable).
 const ISOLES_MAX = 3;
 
-export async function recupererAppelsClient(context, page, client, { baseFolder, navTimeout, log, suiviMessagerie }) {
+export async function recupererAppelsClient(context, page, client, { baseFolder, navTimeout, log, suiviMessagerie, suiviRecherche, attenteRecherche = 8000 }) {
   const docs = [];
   const siret = String(client.siret || '').replace(/\s+/g, '');
   const clientDir = dossierClient(client, baseFolder);
@@ -548,7 +548,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // Lignes « Acceder » vues a chaque recherche infructueuse : versees dans le message
     // d'echec (le journal du robot n'est pas consultable apres coup).
     const vues = [];
-    async function rechercher(terme) {
+    async function rechercher(terme, cible = { siret, nom: client.nom }) {
       // ⚠️ DEUX champs de recherche coexistent sur la page : #search (recherche
       // EDITORIALE du site public urssaf.fr — y valider ejecte du tableau de
       // bord) et #recherche (la vraie recherche du portefeuille, appli tdbec).
@@ -560,9 +560,9 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       await champ.press('Enter').catch(() => {});
       // Identifiants avec lettres (praticiens PAMC : « GQ8387317...Z01 ») : la
       // comparaison se fait sur les chiffres seuls, comme la ligne affichee.
-      const chiffres = siret.replace(/\D/g, '');
+      const chiffres = String(cible.siret || '').replace(/\D/g, '');
       const siren = chiffres.length >= 9 ? chiffres.slice(0, 9) : '';
-      const finAttente = Date.now() + 8000;
+      const finAttente = Date.now() + attenteRecherche;
       let dernieresLignes = [];
       while (Date.now() < finAttente) {
         // Marque chaque « Acceder » visible (data-pc-acceder=index) et remonte le
@@ -586,10 +586,11 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
         for (let i = 0; i < lignes.length; i++) {
           const digits = lignes[i].replace(/\D/g, '');
           const parNumero = (chiffres.length >= 8 && digits.includes(chiffres)) || (siren && digits.includes(siren));
-          if (parNumero || (client.nom && correspondanceNom(lignes[i], client.nom))) return page.locator(`[data-pc-acceder="${i}"]`);
+          if (parNumero || (cible.nom && correspondanceNom(lignes[i], cible.nom))) return page.locator(`[data-pc-acceder="${i}"]`);
         }
         await page.waitForTimeout(400);
       }
+      if (cible.temoin) return null;
       // Echec : trace de ce que la page affichait REELLEMENT (valeur du champ +
       // lignes des boutons « Acceder »), pour diagnostiquer sans acces a l'ecran.
       try {
@@ -623,6 +624,23 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       const affiches = [...new Set(vues.flatMap((v) => v.lignes))];
       const comptes = affiches.filter(ligneDeCompte);
       const encarts = affiches.length - comptes.length;
+      // Session URSSAF morte (~1 h apres la connexion, parfois des la premiere) : le champ de
+      // recherche reste affiche mais ne renvoie plus RIEN. Des clients presents la veille
+      // passaient alors pour « sortis du portefeuille », par series de trois (nuits du 21 et du
+      // 22/12/2026). On cherche donc un TEMOIN, le dernier client trouve dans ce lot : s'il a
+      // disparu aussi, l'appelant se reconnecte et refait ce client. Sans temoin, une page
+      // entierement vide (pas meme les encarts) vaut une reconnexion, une seule fois.
+      let sessionVerifiee = false;
+      if (suiviRecherche) {
+        const { temoin } = suiviRecherche;
+        if (temoin) sessionVerifiee = !!(await rechercher(temoin.siret, { ...temoin, temoin: true }));
+        const morte = temoin ? !sessionVerifiee : !affiches.length && !suiviRecherche.reconnecteSansTemoin;
+        if (morte) {
+          if (!temoin) suiviRecherche.reconnecteSansTemoin = true;
+          log('La recherche URSSAF ne renvoie plus aucun compte : session probablement expiree — reconnexion puis reprise du client.');
+          return { ok: false, bloque: true, motif: 'recherche', error: 'Session URSSAF expiree : la recherche ne renvoie plus aucun compte', docs };
+        }
+      }
       const detail = comptes.length
         ? `${comptes.length} compte(s) affiche(s), aucun ne correspond : ${comptes
             .slice(0, 3)
@@ -630,8 +648,11 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
             .join(' | ')}`
         : `la recherche ne renvoie AUCUN compte, ni par identifiant ni par nom${encarts ? ` (${encarts} encart(s) « Acceder » du tableau de bord ignore(s))` : ''} : ` +
           'compte probablement sorti du portefeuille tiers declarant (mandat termine, compte radie, etablissement ferme ou SIRET modifie) — a verifier sur tdbec.urssaf.fr';
-      throw new Error(`Aucun resultat correspondant a ${siret} / ${client.nom} — acces refuse pour ne pas melanger les dossiers. (${detail})`);
+      const absent = new Error(`Aucun resultat correspondant a ${siret} / ${client.nom} — acces refuse pour ne pas melanger les dossiers. (${detail})`);
+      absent.compteAbsent = sessionVerifiee;
+      throw absent;
     }
+    if (suiviRecherche) suiviRecherche.temoin = { siret, nom: client.nom };
 
     // 2. Acceder au dossier client (webti). PAS de networkidle (requetes continues
     // sur ces pages -> il expirait systematiquement en timeout) : on attend
@@ -746,7 +767,13 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       // est retentee une fois ; si elle reste illisible, ou si le plafond de pages est
       // atteint alors qu'il en reste, la liste est declaree INCOMPLETE (jamais un faux
       // « fin de liste » silencieux).
+      // Au-dela de la derniere page, le site ne renvoie pas une page vide mais (d'apres les
+      // passages reels du 21/12/2026 : plafond atteint chez presque tous les clients, meme avec
+      // deux pieces jointes) une page deja lue. Deux pages de suite sans message nouveau = fin
+      // de la liste ; deux et non une, la pagination ayant deja rendu des pages incoherentes.
       const PAGES_MAX = 30;
+      const messagesVus = new Set();
+      let sansNouveau = 0;
       let incomplet = null;
       for (let p = 1; p <= PAGES_MAX; p++) {
         let html = null;
@@ -769,6 +796,10 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
         const doc = new DOMParser().parseFromString(html, 'text/html');
         items = items.concat(extraire(doc));
         if (!/apercuMsg/i.test(html)) break;
+        const avant = messagesVus.size;
+        for (const el of doc.querySelectorAll('[onclick*="apercuMsg"]')) messagesVus.add(el.getAttribute('onclick'));
+        sansNouveau = messagesVus.size > avant ? 0 : sansNouveau + 1;
+        if (sansNouveau >= 2) break;
         if (p === PAGES_MAX) incomplet = `plafond de ${PAGES_MAX} pages atteint (des messages plus anciens peuvent manquer)`;
       }
 
@@ -943,7 +974,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
     addRunSafe(client.id, { statut: err.kind === 'mdp' ? 'echec_mdp' : 'echec', message: err.message, nb_docs: docs.length });
     log(`ERREUR : ${err.message}`);
-    return { ok: false, error: err.message, docs };
+    return { ok: false, error: err.message, docs, absent: !!err.compteAbsent };
   }
 }
 
@@ -979,6 +1010,8 @@ const REPRISES_MAX = 2;
 // encore, le client est en echec et sera retente au prochain passage ; trois echecs de
 // suite declenchent la reconnexion du compte cabinet (scrapeAll).
 const REPRISES_MESSAGERIE = 1;
+// Recherche muette : UNE reprise, apres reconnexion du compte cabinet.
+const REPRISES_RECHERCHE = 1;
 
 // Recupere UN client ; si l'URSSAF « deconnecte » le navigateur en cours de route (page
 // d'authentification) ou si la messagerie n'est pas atteinte, ferme les onglets
@@ -996,21 +1029,28 @@ export async function recupererAvecReprise(context, page, client, opts, reconnec
     if (!r.bloque) return recus.length ? { ...r, docs: [...recus, ...(r.docs || [])] } : r;
     recus.push(...(r.docs || []));
     if (suiviMessagerie) suiviMessagerie.empreinte = empreinteAvant;
-    const max = r.motif === 'messagerie' ? REPRISES_MESSAGERIE : REPRISES_MAX;
+    const max = r.motif === 'messagerie' ? REPRISES_MESSAGERIE : r.motif === 'recherche' ? REPRISES_RECHERCHE : REPRISES_MAX;
     if (reprise >= max) {
       const message =
         r.motif === 'messagerie'
           ? `${r.error} a chaque tentative (${reprise + 1} essais) — documents NON verifies, nouvel essai au prochain passage.`
-          : `Deconnexion URSSAF a chaque tentative (${reprise + 1} essais) — client incomplet, a relancer plus tard.`;
+          : r.motif === 'recherche'
+            ? `${r.error}, meme apres reconnexion — client NON verifie, nouvel essai au prochain passage.`
+            : `Deconnexion URSSAF a chaque tentative (${reprise + 1} essais) — client incomplet, a relancer plus tard.`;
       addRunSafe(client.id, { statut: 'echec', message, nb_docs: recus.length });
       log(`ERREUR : ${message}`);
       return { ok: false, error: message, docs: recus };
     }
     log(`Retour sur ${TDBEC_ACCUEIL} puis reprise du client (${reprise + 1}/${max})...`);
     for (const p of context.pages()) if (p !== page) await p.close().catch(() => {});
-    await revenirAccueilTdbec(page, log);
-    if (!(await attendreTableauBord(page, log))) {
-      log('Tableau de bord toujours inaccessible — reconnexion du compte cabinet...');
+    // Recherche muette : le tableau de bord s'affiche encore, seule une vraie reconnexion aide.
+    let pret = false;
+    if (r.motif !== 'recherche') {
+      await revenirAccueilTdbec(page, log);
+      pret = await attendreTableauBord(page, log);
+      if (!pret) log('Tableau de bord toujours inaccessible — reconnexion du compte cabinet...');
+    }
+    if (!pret) {
       await context.clearCookies().catch(() => {});
       try {
         await reconnecter();
@@ -1070,7 +1110,7 @@ export async function scrapeClient(client, opts = {}) {
   try {
     await connecterCabinet(page, cabinet, navTimeout, log);
     await page.waitForTimeout(200);
-    return await recupererAvecReprise(context, page, client, { baseFolder: opts.baseFolder, navTimeout, log }, () =>
+    return await recupererAvecReprise(context, page, client, { baseFolder: opts.baseFolder, navTimeout, log, suiviRecherche: {} }, () =>
       connecterCabinet(page, cabinet, navTimeout, log),
     );
   } catch (err) {
@@ -1118,6 +1158,7 @@ export async function scrapeAll(clients, opts = {}) {
     // survit a une reconnexion complete — constate en reel) : si deux clients l'ont
     // subi malgre leur nouvelle tentative, insister ne sert a rien -> arret du lot.
     const suiviMessagerie = { empreinte: null };
+    const suiviRecherche = {}; // dernier client trouve : temoin d'une session vivante
     const clientsRetentes = new Set();
     let collagesDefinitifs = 0;
     for (let i = 0; i < clients.length; i++) {
@@ -1162,7 +1203,7 @@ export async function scrapeAll(clients, opts = {}) {
 
       clog(`(${i + 1}/${clients.length})`);
       opts.onClient?.(client.nom);
-      const r = await recupererAvecReprise(context, page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, suiviMessagerie }, () =>
+      const r = await recupererAvecReprise(context, page, client, { baseFolder: opts.baseFolder, navTimeout, log: clog, suiviMessagerie, suiviRecherche }, () =>
         connecterCabinet(page, cabinet, navTimeout, log),
       );
       let arretCollage = false;
@@ -1186,7 +1227,7 @@ export async function scrapeAll(clients, opts = {}) {
         collagesDefinitifs++;
         arretCollage = collagesDefinitifs >= 2;
       } else if (r.ok) collagesDefinitifs = 0;
-      echecsConsecutifs = r.ok ? 0 : echecsConsecutifs + 1;
+      echecsConsecutifs = r.ok || r.absent ? 0 : echecsConsecutifs + 1; // absent : session verifiee
       resume.traites++;
       if (r.ok) {
         if (r.docs && r.docs.length) {
@@ -1197,6 +1238,7 @@ export async function scrapeAll(clients, opts = {}) {
       opts.onResult?.({
         nom: client.nom,
         ok: !!r.ok,
+        absent: !!r.absent,
         message: r.ok ? `${r.docs?.length ?? 0} document(s)` : r.error || 'erreur',
         nb_docs: r.docs?.length ?? 0,
       });

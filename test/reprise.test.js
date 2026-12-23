@@ -1,6 +1,7 @@
 // Tests de la reprise des récupérations interrompues (src/reprise.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { phasesCouvertes } from '../src/passage-impots.js';
 import { filtrerReprise, REPRISE_HEURES, creerDisjoncteur, ECHECS_CONSECUTIFS_MAX } from '../src/reprise.js';
 
 // dernier_run au format SQLite (UTC) : « AAAA-MM-JJ HH:MM:SS ».
@@ -29,6 +30,36 @@ test('filtrerReprise : jamais récupérés en premier, puis du plus ancien au pl
     aFaire.map((c) => c.id),
     [2, 3, 1],
   );
+});
+
+test('filtrerReprise : les clients coupés par une session expirée passent en premier, pas les dossiers introuvables', () => {
+  const clients = [
+    { id: 1, dernier_statut: 'succes', dernier_run: ilYa(REPRISE_HEURES + 10) },
+    { id: 2, dernier_statut: 'echec', dernier_run: ilYa(1), dernier_message: 'avis : dossier introuvable dans l’espace professionnel' },
+    { id: 3, dernier_statut: 'echec', dernier_run: ilYa(1), dernier_message: 'Session impôts expirée (pas de nouvelle connexion) : à refaire' },
+    { id: 4 },
+    { id: 5, dernier_statut: 'echec', dernier_run: ilYa(3), dernier_message: 'page.waitForTimeout: Target page, context or browser has been closed' },
+    { id: 6, dernier_statut: 'echec', dernier_run: ilYa(1), dernier_message: 'Série de 10+ dossiers sans accès aux avis (session suspecte) : à refaire' },
+  ];
+  const { aFaire } = filtrerReprise(clients);
+  assert.deepEqual(
+    aFaire.map((c) => c.id),
+    [5, 3, 4, 1, 2, 6],
+  );
+});
+
+test('filtrerReprise : un succès récent qui ne couvre pas la demande n’est pas sauté', () => {
+  const clients = [
+    { id: 1, dernier_statut: 'succes', dernier_run: ilYa(1), dernier_phases: 'messagerie' },
+    { id: 2, dernier_statut: 'succes', dernier_run: ilYa(1), dernier_phases: 'cfe,tf,messagerie' },
+    { id: 3, dernier_statut: 'succes', dernier_run: ilYa(1), dernier_phases: null }, // d'avant la migration
+  ];
+  const demande = (phases) => filtrerReprise(clients, (c) => phasesCouvertes(c.dernier_phases, phases));
+  assert.deepEqual(
+    demande({ cfe: true, tf: true, messagerie: true }).aFaire.map((c) => c.id),
+    [1],
+  );
+  assert.equal(demande({ messagerie: true }).ignores, 0, 'tout est couvert : relance volontaire, on refait tout');
 });
 
 test('filtrerReprise : si tout a été récupéré récemment, on refait tout', () => {

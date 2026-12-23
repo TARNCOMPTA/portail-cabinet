@@ -75,6 +75,15 @@ try {
   /* colonne deja presente */
 }
 
+// Migration : phases (CFE, TF, messagerie) couvertes par un passage, voir src/passage-impots.js.
+{
+  const cols = db
+    .prepare('PRAGMA table_info(runs)')
+    .all()
+    .map((c) => c.name);
+  if (!cols.includes('phases')) db.exec('ALTER TABLE runs ADD COLUMN phases TEXT');
+}
+
 // Plusieurs ecritures en une transaction (voir src/lot-sql.js).
 export const enTransaction = (fn) => enLot(db, fn);
 
@@ -138,7 +147,8 @@ export function listClients() {
               ORDER BY d.recupere_le DESC, d.id DESC LIMIT 1) AS paiement_cfe,
            (SELECT lance_le FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_run,
            (SELECT statut   FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_statut,
-           (SELECT message  FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_message
+           (SELECT message  FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_message,
+           (SELECT phases   FROM runs r WHERE r.client_id = c.id ORDER BY r.lance_le DESC, r.id DESC LIMIT 1) AS dernier_phases
     FROM clients c
     ORDER BY c.nom COLLATE NOCASE
   `,
@@ -282,8 +292,17 @@ export function documentsPourDoublons() {
 export function deleteDocument(id) {
   db.prepare('DELETE FROM documents WHERE id = ?').run(Number(id));
 }
-export function addRun(client_id, { statut, message, nb_docs }) {
-  db.prepare('INSERT INTO runs (client_id, statut, message, nb_docs) VALUES (?, ?, ?, ?)').run(client_id, statut, message ?? null, nb_docs ?? 0);
+export function addRun(client_id, { statut, message, nb_docs, phases }) {
+  db.prepare('INSERT INTO runs (client_id, statut, message, nb_docs, phases) VALUES (?, ?, ?, ?, ?)').run(
+    client_id,
+    statut,
+    message ?? null,
+    nb_docs ?? 0,
+    phases || null,
+  );
+}
+export function dernierRun(client_id) {
+  return db.prepare('SELECT * FROM runs WHERE client_id = ? ORDER BY lance_le DESC, id DESC LIMIT 1').get(client_id);
 }
 // Migration ponctuelle (v1.13.4) : la v1.13.3 notait « succes » des clients dont les avis
 // n'avaient en realite jamais ete lus (ouverture du dossier non verifiee). La reprise (12 h)

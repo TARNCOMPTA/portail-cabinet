@@ -2,6 +2,7 @@
 // un client, tout le portefeuille ou une sélection, arrêt.
 import { getClient, getCabinetFull, getSetting, cabinetsConfigure, listClients } from '../db.js';
 import { scrapeClient, scrapeAll } from '../scraper-impots.js';
+import { phasesCouvertes } from '../passage-impots.js';
 import { creerDisjoncteur, ECHECS_CONSECUTIFS_MAX, filtrerReprise, REPRISE_HEURES } from '../reprise.js';
 import * as captchaRelais from '../captcha-relais.js';
 import {
@@ -134,7 +135,8 @@ export function installerImpots(app) {
   app.post('/api/scrape-all', async (req, res) => {
     if (!cabinetsConfigure()) return res.status(400).json({ error: "Configure d'abord au moins un compte cabinet." });
     if (enCours.has('all')) return res.status(409).json({ error: 'Une récupération globale est déjà en cours.' });
-    const { aFaire, ignores } = filtrerReprise(listClients());
+    const phases = phasesImpots(req.body);
+    const { aFaire, ignores } = filtrerReprise(listClients(), (c) => phasesCouvertes(c.dernier_phases, phases));
     const total = aFaire.filter((c) => c.cabinet_id).length;
     enCours.add('all');
     demarrerSuivi('impots', total);
@@ -142,7 +144,7 @@ export function installerImpots(app) {
     const cabinets = new Set(aFaire.filter((c) => c.cabinet_id).map((c) => c.cabinet_id)).size;
     res.json({ started: true, total, cabinets, ignores });
     try {
-      await lancerLot(aFaire, phasesImpots(req.body), { habilitations: req.body?.habilitations !== false });
+      await lancerLot(aFaire, phases, { habilitations: req.body?.habilitations !== false });
     } finally {
       enCours.delete('all');
       terminerSuivi('impots');

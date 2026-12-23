@@ -47,7 +47,7 @@ export function lancerUrssafTous() {
           onResult: (r) => {
             suiviUrssaf.resultats.push(r);
             suiviUrssaf.fait++;
-            disj.noter(!!r.ok);
+            disj.noter(!!r.ok || !!r.absent); // compte absent, session verifiee : le site repond
             if (disj.declenche() && !arretAuto) {
               arretAuto = true;
               journalUrssaf(
