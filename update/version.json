@@ -1,6 +1,6 @@
 {
-  "version": "1.13.52",
-  "notes": "Récupération : l'URSSAF ne rate plus des clients par séries de trois quand sa session expire, fin de la fausse alerte « Liste des messages incomplète », un passage « messagerie seule » n'efface plus l'échec des avis impôts, les dossiers interrompus repassent en premier",
+  "version": "1.13.53",
+  "notes": "Tableau de bord rangé par cause, avec une action groupée par cause ; un seul formulaire pour un nouveau client ; avis de l'année manquants ; dossiers mis de côté ; récupérations groupées plus sûres (CARCDSF, captcha des Impôts, CARPIMKO). En option, coupés par défaut : lien personnel pour les clients et deuxième essai automatique",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "c6665b2bb87cc4e6470bbf9ec7736572e4aa2cd0f1ef0b4f5f1f1b58e62c8f84"
+  "sha256": "b1117e622a13e8a28b279a212c7916e14e469ade8d289b280445a6a1225ba986"
 }
