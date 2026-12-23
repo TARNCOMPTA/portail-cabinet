@@ -118,6 +118,17 @@ test('sans dossier témoin (session cassée dès le départ) : garde-fou histori
   assert.equal(resume.echecs, 3, 'échecs comptés pour le disjoncteur à partir du 10e');
 });
 
+test('messagerie seule : un dossier sans habilitation ne sert pas de témoin et ne rend pas la session suspecte', async () => {
+  const m = monde({ clients: clients(15) });
+  const lancer = m.deps.lancer;
+  m.deps.lancer = async (c, log) => (c.id <= 12 ? { ok: true, neutre: true, docs: [] } : lancer(c, log));
+  const resume = await traiterLot(m.clients, m.deps);
+  assert.equal(m.appels.verifier + m.appels.reinitialiser + m.appels.reconnecter, 0);
+  assert.equal(m.appels.marques.length, 0);
+  assert.equal(resume.traites, 15);
+  assert.equal(resume.docs, 3);
+});
+
 test('arrêt demandé : la boucle s’interrompt', async () => {
   const m = monde({ clients: clients(5) });
   let n = 0;
