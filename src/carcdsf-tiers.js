@@ -200,6 +200,7 @@ async function obtenirCode2FA(cfg, infos, log) {
   return await new Promise((resoudre, rejeter) => {
     let fini = false;
     let banniere = false;
+    const debutAttente = Date.now();
     const terminer = (err) => {
       if (fini) return;
       fini = true;
@@ -219,7 +220,8 @@ async function obtenirCode2FA(cfg, infos, log) {
       if (fini) return;
       banniere = true;
       captchaRelais.ouvrir({
-        titre: '🔐 Code CARCDSF — à toi de jouer',
+        attenteMs: Math.max(0, debutAttente + ATTENTE_CODE_MS - Date.now()),
+        titre: 'Code CARCDSF à saisir',
         message: `La CARCDSF a envoyé un code à 6 chiffres par e-mail${dest}.${auto ? ' Le portail le cherche aussi dans la boîte des codes.' : ''} Recopie-le ci-dessous : la connexion du compte tiers et la récupération s'enchaînent toutes seules.`,
         soumettre: async (code) => {
           if (fini) return { ok: true, connecte: true };

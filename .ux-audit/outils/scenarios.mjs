@@ -359,7 +359,46 @@ export const PARCOURS = [
     profil: 'cabinet',
     titre: 'Être prévenu d’une captcha alors qu’on travaille dans un autre onglet',
     ideal: { clics: 0, ecrans: 0, frappes: 7, humain: 3 },
-    preparer: accueil,
+    async preparer(g, c) {
+      // Le navigateur sans écran ne cache jamais une page : on simule l'onglet en arrière-plan.
+      await g.p.addInitScript(() => {
+        window.cachee = false;
+        Object.defineProperty(document, 'hidden', { get: () => window.cachee });
+        window.avis = [];
+        window.Notification = class {
+          static permission = 'granted';
+          constructor(titre) {
+            window.avis.push(titre);
+          }
+          close() {}
+        };
+      });
+      await accueil(g, c);
+      const [client] = await g.api('/api/clients');
+      await g.p.evaluate(
+        (id) => fetch(`/api/clients/${id}/scrape`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"cfe":true}' }),
+        client.id,
+      );
+      await g.p.evaluate(async () => {
+        await window.suivreEtat();
+        window.cachee = true;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    },
+    async apres(g) {
+      await g.jusqua(async () => /^Code à saisir/.test(await g.p.title()), 25000);
+      assert.deepEqual(await g.p.evaluate(() => window.avis), ['Un code est à saisir']);
+      await g.p.evaluate(() => {
+        window.cachee = false;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await g.saisir('#captcha-code', '123456', { clic: false });
+      await g.touche('Enter');
+      await g.repos();
+    },
+    async verifier(g) {
+      await g.jusqua(async () => !/^Code/.test(await g.p.title()), 10000);
+    },
   },
   {
     id: 'client',

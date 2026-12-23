@@ -261,7 +261,8 @@ async function attendreCode(page, client, opts, choisiCabinet, log) {
       ATTENTE_CODE_MS,
     );
     captchaRelais.ouvrir({
-      titre: `🔐 Code impots.gouv — ${client.nom}`,
+      attenteMs: ATTENTE_CODE_MS,
+      titre: `Code impots.gouv : ${client.nom}`,
       message: `impots.gouv a envoyé un code de sécurité à 6 chiffres${auto ? ' au cabinet : le portail le cherche automatiquement.' : ` à l'adresse e-mail personnelle de ${client.nom}. Demande-le au client et recopie-le ci-dessous.`} L'appareil sera ensuite mémorisé.`,
       soumettre: async (code) => {
         if (fini) return { ok: true, connecte: true };

@@ -8,10 +8,12 @@
 // Sert aussi au code de double authentification CARCDSF (src/carcdsf-tiers.js) : pas
 // d'image, seulement un titre et un message affichés dans le même bandeau.
 
-let session = null; // { image?: Buffer, titre?, message?, soumettre(code), rafraichir(), depuis }
+let session = null; // { image?: Buffer, titre?, message?, soumettre(code), rafraichir(), depuis, expire }
 
-export function ouvrir({ image, titre, message, soumettre, rafraichir }) {
-  session = { image, titre, message, soumettre, rafraichir, depuis: new Date().toISOString() };
+export function ouvrir({ image, titre, message, soumettre, rafraichir, attenteMs }) {
+  // `attenteMs` : temps que le robot laisse à la saisie ; l'interface affiche ce qu'il en reste.
+  const expire = attenteMs ? new Date(Date.now() + attenteMs).toISOString() : null;
+  session = { image, titre, message, soumettre, rafraichir, depuis: new Date().toISOString(), expire };
 }
 export function majImage(image) {
   if (session && image) session.image = image;
@@ -27,6 +29,7 @@ export function etat() {
     titre: session.titre || null,
     message: session.message || null,
     depuis: session.depuis,
+    expire: session.expire,
   };
 }
 export async function soumettre(code) {

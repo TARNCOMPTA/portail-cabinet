@@ -395,6 +395,7 @@ export async function attendreConnexionManuelle(page, cabinet, log, { delaiMs = 
   if (bufCaptcha) {
     captchaRelais.ouvrir({
       image: bufCaptcha,
+      attenteMs: delaiMs,
       // Code tape dans le portail : on le recopie dans la page et on se connecte.
       soumettre: async (code) => {
         await preRemplir().catch(() => {}); // formulaire vide apres un premier refus

@@ -16,6 +16,14 @@ test('ouvrir -> etat expose l’image en data-url', () => {
   assert.match(e.image, /^data:image\/png;base64,/);
 });
 
+test('etat annonce l’heure limite de la saisie, si elle est connue', () => {
+  relais.ouvrir({ image: Buffer.from('x'), soumettre: async () => ({ ok: true }), attenteMs: 60000 });
+  const reste = Date.parse(relais.etat().expire) - Date.now();
+  assert.ok(reste > 58000 && reste <= 60000);
+  relais.ouvrir({ image: Buffer.from('x'), soumettre: async () => ({ ok: true }) });
+  assert.equal(relais.etat().expire, null);
+});
+
 test('soumettre transmet le code au handler (trim)', async () => {
   let recu = null;
   relais.ouvrir({

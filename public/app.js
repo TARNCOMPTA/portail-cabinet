@@ -819,6 +819,7 @@ async function suivreProgression() {
     rafraichir();
   } // fin de recup -> rafraichit les tableaux
   const nomsActifs = (p.actives || []).map((s) => SOURCES.find((o) => o.key === s)?.label || s);
+  majPrevenir();
   $('#avancement').hidden = !p.actif || ongletActif === 'dashboard';
   $('#avancement-nom').textContent = nomsActifs.length > 1 ? `${nomsActifs.length} organismes` : nomsActifs[0] || 'Récupération';
   $('#avancement-fill').style.width = `${p.total > 0 ? Math.round((p.fait / p.total) * 100) : 0}%`;
@@ -907,13 +908,25 @@ $('#progress-masquer').addEventListener('click', () => {
 // L'image est capturée par le robot ; le code tapé ici est recopié dans la vraie
 // page de connexion. Le bandeau s'affiche sur TOUS les onglets (action requise).
 let captchaVisible = false;
+let codeAttendu = false; // porté par le titre de l'onglet
+let codeAnnonce = ''; // captcha déjà signalée
 const aideCaptchaDefaut = $('#captcha-aide')?.textContent || '';
 async function suivreCaptcha() {
   try {
     const c = await api('/api/captcha');
     const p = $('#panel-captcha');
     if (!p) return;
+    if (codeAttendu !== !!c.actif) {
+      codeAttendu = !!c.actif;
+      titrer();
+    }
+    if (c.actif && c.depuis !== codeAnnonce) {
+      codeAnnonce = c.depuis;
+      prevenir('Un code est à saisir', 'La récupération en cours l’attend pour continuer.');
+    }
     if (c.actif) {
+      const reste = c.expire ? Math.max(1, Math.ceil((Date.parse(c.expire) - Date.now()) / 60000)) : 0;
+      $('#captcha-reste').textContent = reste ? `Encore ${reste} min pour le saisir` : '';
       // Image = captcha impots ; sans image = code recu par e-mail (CARCDSF).
       const img = $('#captcha-img');
       img.hidden = !c.image;
@@ -981,6 +994,40 @@ $('#captcha-rafraichir')?.addEventListener('click', async () => {
 // `captchaVisible` maintient la sonde active tant que le panneau est affiche, meme si
 // la tournee se termine (l'utilisateur doit pouvoir voir le panneau se refermer).
 sonde(suivreCaptcha, 3000, { actifSi: () => quelqueChoseTourne || captchaVisible });
+
+// ---- Prévenir quelqu'un qui travaille ailleurs ------------------------------
+// Pendant une récupération, l'onglet caché garde un relevé lent : le titre change, et une
+// notification du navigateur part si la personne l'a demandé. Rien hors récupération, ni aucun nom
+// de client dans la notification (elle s'affiche aussi écran verrouillé).
+const notifiable = 'Notification' in window && isSecureContext;
+function prevenir(titre, corps) {
+  if (!document.hidden || !notifiable || Notification.permission !== 'granted') return;
+  const n = new Notification(titre, { body: corps, tag: 'portail' });
+  n.onclick = () => {
+    window.focus();
+    n.close();
+  };
+}
+const majPrevenir = () => ($('#btn-prevenir').hidden = !notifiable || Notification.permission !== 'default' || !quelqueChoseTourne);
+$('#btn-prevenir').addEventListener('click', async () => {
+  const r = await Notification.requestPermission();
+  majPrevenir();
+  toast(
+    r === 'granted'
+      ? 'Tu seras prévenu si un code est à saisir, et à la fin.'
+      : 'Le navigateur refuse les notifications. Le titre de l’onglet changera quand même.',
+    r === 'granted' ? 'ok' : '',
+  );
+});
+setInterval(async () => {
+  if (!document.hidden || !quelqueChoseTourne) return;
+  await suivreCaptcha();
+  await suivreEtat();
+  if (quelqueChoseTourne) return;
+  const p = await api('/api/progress').catch(() => null);
+  const ko = p?.resultats.filter((r) => !r.ok).length;
+  if (p) prevenir('Récupération terminée', `${p.resultats.length - ko} à jour${ko ? `, ${ko} en échec` : ''}`);
+}, 10000);
 
 // ---- Documents (onglet global) --------------------------------------------
 let tousDocs = [];
@@ -1886,7 +1933,7 @@ let ongletActif = '';
 let nomCabinet = 'Portail Cabinet';
 function titrer() {
   const h1 = document.querySelector(`#tab-${ongletActif} h1`)?.textContent.trim();
-  document.title = h1 ? `${h1} | ${nomCabinet}` : nomCabinet;
+  document.title = `${codeAttendu ? 'Code à saisir | ' : ''}${h1 ? `${h1} | ` : ''}${nomCabinet}`;
 }
 function activerOnglet(nom) {
   const change = nom !== ongletActif;

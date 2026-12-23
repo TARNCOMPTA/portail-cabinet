@@ -138,6 +138,7 @@
         <section class="panel flush progress-panel" id="panel-captcha" hidden>
           <div class="panel-head">
             <h2 id="captcha-titre">Captcha impôts&nbsp;: recopie le code</h2>
+            <span class="aide" id="captcha-reste"></span>
           </div>
           <p class="aide" id="captcha-aide">
             Le robot attend le code&nbsp;: recopie l'image ci-dessous puis valide — la connexion et la récupération s'enchaînent toutes seules. (La fenêtre
@@ -176,6 +177,7 @@
                 <a id="btn-voir-navigateur" class="btn small primary" href="/vnc/vnc_lite.html?path=vnc/websockify" target="_blank" rel="noopener" hidden
                   ><i class="ph ph-monitor"></i> Voir le navigateur (captcha)</a
                 >
+                <button type="button" class="btn small" id="btn-prevenir" hidden>Me prévenir</button>
                 <span class="row-actions" id="progress-arrets"></span>
                 <button type="button" class="btn small" id="progress-masquer" hidden>Masquer</button>
               </span>

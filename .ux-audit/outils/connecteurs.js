@@ -59,6 +59,7 @@ function connexionImpots(arret) {
     const veille = setInterval(() => arret?.() && fin(false), 100);
     captcha.ouvrir({
       image: IMAGE,
+      attenteMs: 300000,
       soumettre: async (code) => {
         if (code !== '123456') return { ok: false, refuse: true, error: 'Code refusé. Une nouvelle image est affichée.' };
         setTimeout(() => fin(true), 50);
