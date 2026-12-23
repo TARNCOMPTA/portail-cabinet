@@ -23,3 +23,4 @@ vendor-src export-ignore
 
 # Boucle d'audit visuel (captures, mesures, outils de développement) : jamais livrée aux instances.
 .ui-audit export-ignore
+.ux-audit export-ignore

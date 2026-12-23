@@ -6,3 +6,6 @@ downloads/
 app_update/
 restart.flag
 .claude/
+
+# Audit UX : captures des parcours en échec
+.ux-audit/mesures/ko-*.png

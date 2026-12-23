@@ -21,7 +21,10 @@ export async function scrapeClient(client, opts = {}) {
   if (!opts.session && String(client.login || '').startsWith('tiers:')) {
     // Import dynamique : carcdsf-tiers.js importe deja ce module (scrapeClientDirect).
     const { scrapeUnClientTiers } = await import('./carcdsf-tiers.js');
-    return scrapeUnClientTiers(scrapeClientDirect, client, opts);
+    return scrapeUnClientTiers(scrapeClientDirect, client, {
+      ...opts,
+      noterEchec: (message) => addRun(client.id, { statut: 'echec', message, nb_docs: 0 }),
+    });
   }
   return scrapeClientDirect(client, opts);
 }

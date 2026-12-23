@@ -355,7 +355,7 @@ async function chargerClients() {
   sel.innerHTML =
     '<option value="">Tous les comptes</option>' + cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
   sel.value = courant;
-  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir, corriger: corrigerCompte });
+  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir, corriger: corrigerCompte, recharger: chargerClients });
   renderClients();
 }
 
@@ -527,13 +527,13 @@ function phasesImpotsCochees() {
   return p;
 }
 // Ce que la récupération va chercher, écrit sur le bouton du menu et dans les confirmations.
-function phasesChoisies() {
-  const noms = { cfe: 'CFE', tf: 'taxe foncière', messagerie: 'messagerie', tva: 'TVA' };
-  return Object.keys(noms)
-    .filter((k) => $(`#chk-${k}`).checked)
-    .map((k) => noms[k])
+const NOMS_PHASES = { cfe: 'CFE', tf: 'taxe foncière', messagerie: 'messagerie', tva: 'TVA' };
+const nomsPhases = (p) =>
+  Object.keys(NOMS_PHASES)
+    .filter((k) => p[k])
+    .map((k) => NOMS_PHASES[k])
     .join(', ');
-}
+const phasesChoisies = () => nomsPhases(Object.fromEntries(Object.keys(NOMS_PHASES).map((k) => [k, $(`#chk-${k}`).checked])));
 function resumePhases() {
   const t = phasesChoisies();
   return t ? t[0].toUpperCase() + t.slice(1) : 'Rien à récupérer';
@@ -819,6 +819,7 @@ async function suivreProgression() {
     rafraichir();
   } // fin de recup -> rafraichit les tableaux
   const nomsActifs = (p.actives || []).map((s) => SOURCES.find((o) => o.key === s)?.label || s);
+  majPrevenir();
   $('#avancement').hidden = !p.actif || ongletActif === 'dashboard';
   $('#avancement-nom').textContent = nomsActifs.length > 1 ? `${nomsActifs.length} organismes` : nomsActifs[0] || 'Récupération';
   $('#avancement-fill').style.width = `${p.total > 0 ? Math.round((p.fait / p.total) * 100) : 0}%`;
@@ -907,13 +908,25 @@ $('#progress-masquer').addEventListener('click', () => {
 // L'image est capturée par le robot ; le code tapé ici est recopié dans la vraie
 // page de connexion. Le bandeau s'affiche sur TOUS les onglets (action requise).
 let captchaVisible = false;
+let codeAttendu = false; // porté par le titre de l'onglet
+let codeAnnonce = ''; // captcha déjà signalée
 const aideCaptchaDefaut = $('#captcha-aide')?.textContent || '';
 async function suivreCaptcha() {
   try {
     const c = await api('/api/captcha');
     const p = $('#panel-captcha');
     if (!p) return;
+    if (codeAttendu !== !!c.actif) {
+      codeAttendu = !!c.actif;
+      titrer();
+    }
+    if (c.actif && c.depuis !== codeAnnonce) {
+      codeAnnonce = c.depuis;
+      prevenir('Un code est à saisir', 'La récupération en cours l’attend pour continuer.');
+    }
     if (c.actif) {
+      const reste = c.expire ? Math.max(1, Math.ceil((Date.parse(c.expire) - Date.now()) / 60000)) : 0;
+      $('#captcha-reste').textContent = reste ? `Encore ${reste} min pour le saisir` : '';
       // Image = captcha impots ; sans image = code recu par e-mail (CARCDSF).
       const img = $('#captcha-img');
       img.hidden = !c.image;
@@ -981,6 +994,40 @@ $('#captcha-rafraichir')?.addEventListener('click', async () => {
 // `captchaVisible` maintient la sonde active tant que le panneau est affiche, meme si
 // la tournee se termine (l'utilisateur doit pouvoir voir le panneau se refermer).
 sonde(suivreCaptcha, 3000, { actifSi: () => quelqueChoseTourne || captchaVisible });
+
+// ---- Prévenir quelqu'un qui travaille ailleurs ------------------------------
+// Pendant une récupération, l'onglet caché garde un relevé lent : le titre change, et une
+// notification du navigateur part si la personne l'a demandé. Rien hors récupération, ni aucun nom
+// de client dans la notification (elle s'affiche aussi écran verrouillé).
+const notifiable = 'Notification' in window && isSecureContext;
+function prevenir(titre, corps) {
+  if (!document.hidden || !notifiable || Notification.permission !== 'granted') return;
+  const n = new Notification(titre, { body: corps, tag: 'portail' });
+  n.onclick = () => {
+    window.focus();
+    n.close();
+  };
+}
+const majPrevenir = () => ($('#btn-prevenir').hidden = !notifiable || Notification.permission !== 'default' || !quelqueChoseTourne);
+$('#btn-prevenir').addEventListener('click', async () => {
+  const r = await Notification.requestPermission();
+  majPrevenir();
+  toast(
+    r === 'granted'
+      ? 'Tu seras prévenu si un code est à saisir, et à la fin.'
+      : 'Le navigateur refuse les notifications. Le titre de l’onglet changera quand même.',
+    r === 'granted' ? 'ok' : '',
+  );
+});
+setInterval(async () => {
+  if (!document.hidden || !quelqueChoseTourne) return;
+  await suivreCaptcha();
+  await suivreEtat();
+  if (quelqueChoseTourne) return;
+  const p = await api('/api/progress').catch(() => null);
+  const ko = p?.resultats.filter((r) => !r.ok).length;
+  if (p) prevenir('Récupération terminée', `${p.resultats.length - ko} à jour${ko ? `, ${ko} en échec` : ''}`);
+}, 10000);
 
 // ---- Documents (onglet global) --------------------------------------------
 let tousDocs = [];
@@ -1098,7 +1145,6 @@ const SOURCES = [
 
 $('#docs-filtre-source').insertAdjacentHTML('beforeend', SOURCES.map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join(''));
 
-let docsCharges = false;
 async function chargerDocuments() {
   try {
     const listesDocs = await Promise.all(SOURCES.map((s) => api(s.docs).catch(() => [])));
@@ -1113,16 +1159,25 @@ async function chargerDocuments() {
   } catch {
     tousDocs = [];
   }
-  docsCharges = true;
   rendreDerniersDocuments();
-  if ($('#tab-dashboard').classList.contains('attente')) rendreATraiter();
   afficherPageDocs();
+  calculerManquants();
+}
+// Récupérés depuis N jours, à compter du matin : 0 = aujourd'hui, 1 = depuis hier matin (la nuit comprise).
+function recusDepuis(jours) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - jours);
+  const seuil = d.toISOString().slice(0, 19).replace('T', ' '); // recupere_le est en UTC
+  return (doc) => String(doc.recupere_le || '') >= seuil;
 }
 function docsAffiches() {
   let liste = tousDocs;
   if (filtreAnnee) liste = liste.filter((d) => d._annee === filtreAnnee);
   const src = $('#docs-filtre-source').value;
   if (src) liste = liste.filter((d) => d._src === src);
+  const recus = $('#docs-filtre-recus').value;
+  if (recus) liste = liste.filter(recusDepuis(Number(recus)));
   const fPaiement = $('#docs-filtre-paiement').value;
   if (fPaiement) liste = liste.filter((d) => d.paiement === fPaiement);
   if (filtreDocs) {
@@ -1279,7 +1334,7 @@ $('#docs-filtre-annee')?.addEventListener('change', (e) => {
   pageDocs = 1;
   afficherPageDocs();
 });
-for (const id of ['source', 'paiement'])
+for (const id of ['source', 'recus', 'paiement'])
   $(`#docs-filtre-${id}`).addEventListener('change', () => {
     pageDocs = 1;
     // Le mode de paiement n'est lu que sur les avis d'impôts : ailleurs, le filtre n'a pas de sens.
@@ -1289,6 +1344,162 @@ for (const id of ['source', 'paiement'])
     $('#docs-filtre-paiement').hidden = sansPaiement;
     afficherPageDocs();
   });
+
+// ---- Avis manquants ---------------------------------------------------------
+// Un avis annuel « attendu » : le client a reçu celui de l'an dernier. L'année en cours est la plus
+// récente déjà reçue par quelqu'un (la campagne est ouverte) : aucun calendrier à tenir à jour.
+const AVIS_ANNUELS = [
+  { cle: 'cfe', source: 'impots', nom: 'CFE', forme: /^(?:avis )?CFE\s+(20\d\d)/i },
+  { cle: 'tf', source: 'impots', nom: 'Taxe foncière', forme: /^(?:avis )?TF\s+(20\d\d)/i },
+  { cle: 'ir', source: 'ir', nom: 'Impôt sur le revenu', forme: /^(?!.*(fonci|habitation|logements? vacant)).*avis/i },
+  ...['carpimko', 'carmf', 'carcdsf', 'carpv'].map((s) => ({
+    cle: s,
+    source: s,
+    nom: `Appel ${s.toUpperCase()}`,
+    forme: /appels? de cotisations?/i,
+  })),
+];
+let avisAttendus = []; // [{ ...type, annee, recus, manquants: [{ o, c }] }]
+let avisChoisi = '';
+let manquantsPage = 1;
+function calculerManquants() {
+  avisAttendus = AVIS_ANNUELS.flatMap((t) => {
+    const o = SOURCES.find((s) => s.key === t.source);
+    const annees = new Map(); // client -> années reçues
+    let annee = 0;
+    for (const d of tousDocs) {
+      if (d._src !== t.source) continue;
+      const m = String(d.libelle || '').match(t.forme);
+      if (!m) continue;
+      const a = Number(m[1] || d._annee) || 0;
+      if (!annees.has(d.client_id)) annees.set(d.client_id, new Set());
+      annees.get(d.client_id).add(a);
+      annee = Math.max(annee, a);
+    }
+    if (!annee) return [];
+    const suivis = (PORTEFEUILLE[t.source]?.clients || []).filter((c) => annees.has(c.id));
+    const cause = t.cle + annee;
+    const attendus = suivis.filter((c) => annees.get(c.id).has(annee - 1) && !annees.get(c.id).has(annee)).map((c) => ({ o, c }));
+    const manquants = attendus.filter((x) => !enAttente(t.source, x.c.id, cause));
+    return [
+      {
+        ...t,
+        annee,
+        cause,
+        recus: suivis.filter((c) => annees.get(c.id).has(annee)).length,
+        manquants,
+        ecartes: attendus.filter((x) => !manquants.includes(x)),
+      },
+    ];
+  });
+  rendreAttendus();
+  rendreManquants();
+}
+function rendreAttendus() {
+  $('#dash-attendus').hidden = !avisAttendus.length;
+  const part = (nb, classe) => (nb ? `<span class="${classe}" style="flex:${nb}"></span>` : '');
+  rendreSiChange(
+    $('#dash-attendus tbody'),
+    avisAttendus
+      .map(
+        (t) => `<tr>
+        <td><b>${esc(t.nom)} ${t.annee}</b></td>
+        <td><div class="etat"><div class="etat-barre" aria-hidden="true">${part(t.recus, '')}${part(t.manquants.length, 'jamais')}</div>
+          <span class="etat-texte">${pluriel(t.recus, 'reçu')}${t.manquants.length ? `, ${pluriel(t.manquants.length, 'manquant')}` : ''}</span></div></td>
+        <td><div class="row-actions">${t.manquants.length ? `<button type="button" class="btn small" data-manquants="${t.cle}">Voir ${t.manquants.length > 1 ? `les ${t.manquants.length} manquants` : 'le manquant'}</button>` : ''}</div></td>
+      </tr>`,
+      )
+      .join(''),
+  );
+}
+$('#dash-attendus').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-manquants]');
+  if (!b) return;
+  avisChoisi = b.dataset.manquants;
+  manquantsPage = 1;
+  aller('documents/manquants');
+  rendreManquants();
+});
+function rendreManquants() {
+  const types = avisAttendus.filter((t) => t.manquants.length || t.ecartes.length);
+  const total = types.reduce((n, t) => n + t.manquants.length, 0);
+  $('#docs-manquants-compte').textContent = total || '';
+  const t = types.find((x) => x.cle === avisChoisi) || types[0];
+  $('#manquants-vide').hidden = !!t;
+  for (const id of ['#manquants-types', '#manquants-aide', '#manquants-lot', '#table-manquants']) $(id).hidden = !t;
+  if (!t) return void ($('#pagination-manquants').hidden = true);
+  rendreSiChange(
+    $('#manquants-types'),
+    types
+      .map(
+        (x) =>
+          `<button type="button" data-valeur="${x.cle}" aria-pressed="${x === t}">${esc(x.nom)} ${x.annee} <span class="compteur">${x.manquants.length}</span></button>`,
+      )
+      .join(''),
+  );
+  $('#manquants-aide').textContent = `Ces clients ont reçu celui de ${t.annee - 1}, pas encore celui de ${t.annee}.`;
+  $('#manquants-lot').hidden = !t.manquants.length;
+  $('#manquants-ecartes').hidden = !t.ecartes.length;
+  $('#manquants-ecartes').textContent = `Reprendre ${t.ecartes.length > 1 ? `les ${t.ecartes.length} écartés` : 'l’écarté'}`;
+  $('#manquants-lot').textContent = t.manquants.length > 1 ? `Récupérer les ${t.manquants.length}` : 'Récupérer';
+  const par = 20;
+  const pages = Math.max(1, Math.ceil(t.manquants.length / par));
+  manquantsPage = Math.min(manquantsPage, pages);
+  rendreSiChange(
+    $('#table-manquants tbody'),
+    [...t.manquants]
+      .sort((a, b) => a.c.nom.localeCompare(b.c.nom))
+      .slice((manquantsPage - 1) * par, manquantsPage * par)
+      .map(
+        ({ o, c }) => `<tr>
+        <td class="nom">${lienClient(o.key, c)}</td>
+        <td class="siret">${esc(c[o.cleId] || '')}</td>
+        <td>${celluleEtat(c)}</td>
+        <td><div class="row-actions"><button type="button" class="btn small" data-ecarter="${c.id}" title="Ce client ne recevra pas d’avis cette année">Ne plus attendre</button>${boutonClient(o.key, c)}</div></td>
+      </tr>`,
+      )
+      .join(''),
+  );
+  renderPagination(
+    $('#pagination-manquants'),
+    manquantsPage,
+    pages,
+    (p) => {
+      manquantsPage = p;
+      rendreManquants();
+    },
+    t.manquants.length,
+  );
+}
+$('#manquants-types').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-valeur]');
+  if (!b) return;
+  avisChoisi = b.dataset.valeur;
+  manquantsPage = 1;
+  rendreManquants();
+  $(`#manquants-types [data-valeur="${avisChoisi}"]`).focus();
+});
+const avisAffiche = () => avisAttendus.find((x) => x.cle === $('#manquants-types [aria-pressed=true]').dataset.valeur);
+$('#table-manquants').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ecarter]');
+  if (!b) return;
+  const t = avisAffiche();
+  b.disabled = true;
+  await deCote('/api/attentes', { source: t.source, client_id: b.dataset.ecarter, cause: t.cause, jusqu: `${t.annee + 2}-01-01` });
+});
+$('#manquants-ecartes').addEventListener('click', async () => {
+  const t = avisAffiche();
+  for (const x of t.ecartes) await deCote('/api/attentes/reprendre', { source: t.source, client_id: x.c.id, cause: t.cause });
+});
+$('#manquants-lot').addEventListener('click', () => {
+  const t = avisAffiche();
+  // Impôts : on ne cherche que l'avis qui manque, quelles que soient les cases de la page Impôts.
+  const phases = t.source === 'impots' ? Object.fromEntries(Object.keys(NOMS_PHASES).map((k) => [k, k === t.cle])) : undefined;
+  recupererEnsemble(
+    t.manquants.filter((x) => etatClient(x.c) !== 'bloque'),
+    { phases },
+  );
+});
 
 // ---- Téléchargement en masse (ZIP) -----------------------------------------
 // Cases à cocher (persistantes entre pages/filtres) ; le bouton prend la
@@ -1333,8 +1544,12 @@ $('#docs-zip')?.addEventListener('click', async () => {
   const items = docsSelection.size
     ? [...docsSelection].map((c) => ({ source: c.split(':')[0], id: Number(c.split(':')[1]) }))
     : docsAffiches().map((d) => ({ source: d._src, id: d.id }));
+  await telechargerZip(items, $('#docs-zip'));
+  majBoutonZip();
+});
+// Le même téléchargement partout : items [{ source, id }], bouton désactivé pendant la préparation.
+async function telechargerZip(items, btn) {
   if (!items.length) return toast('Aucun document à télécharger.', 'err');
-  const btn = $('#docs-zip');
   btn.disabled = true;
   toast(`Préparation du ZIP (${pluriel(items.length, 'document')})…`, 'ok');
   try {
@@ -1363,9 +1578,8 @@ $('#docs-zip')?.addEventListener('click', async () => {
     toast(err.message, 'err');
   } finally {
     btn.disabled = false;
-    majBoutonZip();
   }
-});
+}
 
 // ---- Messages (messagerie impôts sécurisée) -------------------------------
 let tousMessages = [];
@@ -1492,6 +1706,14 @@ async function chargerParClient() {
 addEventListener('portefeuille', regrouperClients);
 // Une fiche par personne ou société : même nom chez plusieurs organismes, ou fusion décidée à la main.
 const GRAVITE = ['bloque', 'echec', 'corrige', 'succes', 'jamais'];
+const pireDe = (refs) => [...refs].sort((a, b) => GRAVITE.indexOf(etatClient(a.client)) - GRAVITE.indexOf(etatClient(b.client)))[0];
+// Filtre par organisme : l'état affiché et les actions groupées ne portent alors que sur lui.
+$('#pc-filtre-source').insertAdjacentHTML('beforeend', SOURCES.map((s) => `<option value="${s.key}">${esc(s.label)}</option>`).join(''));
+const pcRefs = (c) => {
+  const s = $('#pc-filtre-source').value;
+  return s ? c.refs.filter((r) => r.cle === s) : c.refs;
+};
+const pcPire = (c) => ($('#pc-filtre-source').value ? pireDe(pcRefs(c)) : c.pire);
 function regrouperClients() {
   const fusionDe = new Map(); // une fusion manuelle prime sur le regroupement par nom
   for (const f of fusions) for (const m of f.membres) fusionDe.set(`${m.source}:${m.client_id}`, f);
@@ -1507,7 +1729,7 @@ function regrouperClients() {
     }
   pcClients = [...groups.values()].sort((a, b) => a.nom.localeCompare(b.nom));
   // L'état d'une fiche est celui de son organisme le plus en difficulté.
-  for (const g of pcClients) g.pire = [...g.refs].sort((a, b) => GRAVITE.indexOf(etatClient(a.client)) - GRAVITE.indexOf(etatClient(b.client)))[0];
+  for (const g of pcClients) g.pire = pireDe(g.refs);
   $('#nav-parclient-count').textContent = pcClients.length || '';
   for (const k of [...pcSelection]) if (!groups.has(k)) pcSelection.delete(k);
   rendreParClient();
@@ -1515,29 +1737,33 @@ function regrouperClients() {
 }
 function pcAffiches() {
   const q = norm(pcFiltre);
-  const liste = q ? pcClients.filter((c) => norm(c.nom).includes(q) || c.refs.some((r) => String(r.ident || '').includes(pcFiltre))) : pcClients;
+  const candidats = $('#pc-filtre-source').value ? pcClients.filter((c) => pcRefs(c).length) : pcClients;
+  const liste = q ? candidats.filter((c) => norm(c.nom).includes(q) || c.refs.some((r) => String(r.ident || '').includes(pcFiltre))) : candidats;
   const filtre = $('#pc-filtre-etat');
   majSegments(
     filtre,
-    liste.map((c) => c.pire.client),
+    liste.map((c) => pcPire(c).client),
   );
-  return trierFiches(filtre.value ? liste.filter((c) => etatClient(c.pire.client) === filtre.value) : liste);
+  return trierFiches(filtre.value ? liste.filter((c) => etatClient(pcPire(c).client) === filtre.value) : liste);
 }
 const trierFiches = triable($('#table-par-client'), () => {
   pcPage = 1;
   rendreParClient();
 });
-$('#pc-filtre-etat').addEventListener('change', () => {
-  pcPage = 1;
-  rendreParClient();
-});
+for (const id of ['#pc-filtre-etat', '#pc-filtre-source'])
+  $(id).addEventListener('change', () => {
+    pcPage = 1;
+    rendreParClient();
+  });
 function majBoutonFusion() {
   const b = $('#pc-fusionner');
   if (b) {
     const n = pcSelection.size;
     b.disabled = n < 2;
+    b.title = n < 2 ? 'Coche deux fiches du même client pour n’en faire qu’une' : '';
     $('#pc-selection').hidden = !n;
-    $('#pc-selection-nb').textContent = n < 2 ? 'Coche une deuxième fiche du même client' : pluriel(n, 'fiche sélectionnée', 'fiches sélectionnées');
+    const org = SOURCES.find((s) => s.key === $('#pc-filtre-source').value);
+    $('#pc-selection-nb').textContent = pluriel(n, 'client') + (org ? `, ${org.label} seulement` : ''); // ce que feront les boutons
   }
 }
 function rendreParClient() {
@@ -1552,13 +1778,14 @@ function rendreParClient() {
     liste
       .slice((pcPage - 1) * PC_PAR_PAGE, pcPage * PC_PAR_PAGE)
       .map((c) => {
-        const etat = etatClient(c.pire.client);
+        const pire = pcPire(c);
+        const etat = etatClient(pire.client);
         return `<tr${pcSelection.has(c.key) ? ' class="selectionne"' : ''}>
       <td class="col-check"><label class="case"><input type="checkbox" class="pc-check" aria-label="Sélectionner ${esc(c.nom)}" data-key="${esc(c.key)}" ${pcSelection.has(c.key) ? 'checked' : ''}></label></td>
       <td class="nom"><button type="button" class="lien-ligne" data-pc="${esc(c.key)}">${esc(c.nom)}</button>${c.fusionId ? ' <span class="badge">Fusionné</span>' : ''}</td>
       <td class="refs">${c.refs.map((r) => `<span class="ref">${esc(r.source)} <span class="siret">${esc(r.ident)}</span></span>`).join(' ')}</td>
       <td class="num">${c.nb_docs}<span class="sur-tel">&nbsp;${c.nb_docs > 1 ? 'documents' : 'document'}</span></td>
-      <td><span class="etat-client">${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? `<span class="date">${esc(c.pire.source)}</span>` : ''}</span></td>
+      <td><span class="etat-client">${statut(etat)}${c.refs.length > 1 && ['bloque', 'echec'].includes(etat) ? `<span class="date">${esc(pire.source)}</span>` : ''}</span></td>
     </tr>`;
       })
       .join(''),
@@ -1566,9 +1793,12 @@ function rendreParClient() {
   majVide($('#pc-vide'), {
     total: pcClients.length,
     affiches: liste.length,
-    rien: "Aucun client pour l'instant. Ajoute les premiers depuis la page d'un organisme.",
+    rien: "Aucun client pour l'instant. Ajoute le premier avec « Nouveau client ».",
     table: $('#table-par-client'),
   });
+  const choisis = liste.filter((c) => pcSelection.has(c.key)).length;
+  $('#pc-tout').checked = choisis > 0 && choisis === liste.length;
+  $('#pc-tout').indeterminate = choisis > 0 && choisis < liste.length;
   majBoutonFusion();
   const pag = document.getElementById('pc-pagination');
   if (pag)
@@ -1592,11 +1822,24 @@ function ouvrirFicheDe(source, id) {
   const fiche = pcClients.find((c) => c.refs.some((r) => r.cle === source && r.id === id));
   if (fiche) ouvrirFiche(fiche.key, SOURCES.find((s) => s.key === source).label);
 }
+// Tous les organismes du client en un clic, sauf ceux dont le mot de passe est à corriger d'abord.
+const ficheRecuperables = (c) =>
+  c.refs
+    .filter((r) => etatClient(r.client) !== 'bloque' && !sansCompte(r.cle, r.client))
+    .map((r) => ({ o: SOURCES.find((s) => s.key === r.cle), c: r.client }));
+$('#fiche-tout').addEventListener('click', () => recupererEnsemble(ficheRecuperables(pcClients.find((x) => x.key === ficheOuverte)), { demander: false }));
+$('#fiche-zip').addEventListener('click', (e) =>
+  telechargerZip(
+    ficheDocs.filter((d) => !ficheSource || d.source === ficheSource).map((d) => ({ source: d._src, id: d.id })),
+    e.currentTarget,
+  ),
+);
 function rendreFiche() {
   const c = pcClients.find((x) => x.key === ficheOuverte);
   if (!c) return;
   $('#fiche-titre').textContent = c.nom;
   $('#fiche-separer').hidden = !c.fusionId;
+  $('#fiche-tout').hidden = !ficheRecuperables(c).length;
   rendreSiChange(
     $('#fiche-organismes tbody'),
     c.refs
@@ -1623,7 +1866,7 @@ async function ouvrirFiche(key, source = '') {
   ficheDocs = [];
   rendreFiche();
   $('#fiche-sources').hidden = true;
-  $('#fiche-docs').hidden = true;
+  $('#fiche-docs').hidden = $('#fiche-zip').hidden = true;
   $('#fiche-vide').hidden = false;
   $('#fiche-vide').textContent = 'Chargement…';
   $('#fiche-client').showModal();
@@ -1633,7 +1876,7 @@ async function ouvrirFiche(key, source = '') {
         toast(`${r.source} : ${err.message}`, 'err'); // sinon la fiche affirmerait « aucun document »
         return [];
       });
-      return ds.map((d) => ({ ...d, source: r.source, ident: r.ident, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
+      return ds.map((d) => ({ ...d, _src: r.cle, source: r.source, ident: r.ident, _annee: anneeDoc(d), _href: hrefDoc(r.source, d), ...infoDoc(d) }));
     }),
   );
   if (ficheOuverte !== key) return; // une autre fiche a été ouverte entre-temps
@@ -1665,6 +1908,7 @@ function rendreFicheDocs() {
     )
     .join('');
   $('#fiche-docs').hidden = !docs.length;
+  $('#fiche-zip').hidden = !docs.length;
   $('#fiche-vide').hidden = !!docs.length;
   $('#fiche-vide').textContent = 'Aucun document récupéré pour ce client.';
 }
@@ -1696,8 +1940,28 @@ $('#table-par-client')?.addEventListener('change', (e) => {
   if (!cb) return;
   if (cb.checked) pcSelection.add(cb.dataset.key);
   else pcSelection.delete(cb.dataset.key);
-  cb.closest('tr').classList.toggle('selectionne', cb.checked);
-  majBoutonFusion();
+  rendreParClient();
+  $(`.pc-check[data-key="${CSS.escape(cb.dataset.key)}"]`)?.focus();
+});
+// La case du haut prend toute la liste filtrée, pas seulement la page affichée : le nombre est dit.
+$('#pc-tout').addEventListener('change', (e) => {
+  for (const c of pcAffiches())
+    if (e.target.checked) pcSelection.add(c.key);
+    else pcSelection.delete(c.key);
+  rendreParClient();
+});
+const pcChoisis = () => pcClients.filter((c) => pcSelection.has(c.key));
+$('#pc-recuperer').addEventListener('click', () => {
+  const siens = pcChoisis().flatMap((c) => ficheRecuperables({ refs: pcRefs(c) }));
+  if (!siens.length) return toast('Mot de passe refusé ou compte manquant : à corriger avant de récupérer.', 'err');
+  recupererEnsemble(siens);
+});
+$('#pc-zip').addEventListener('click', (e) => {
+  const refs = new Set(pcChoisis().flatMap((c) => pcRefs(c).map((r) => `${r.cle}:${r.id}`)));
+  telechargerZip(
+    tousDocs.filter((d) => refs.has(`${d._src}:${d.client_id}`)).map((d) => ({ source: d._src, id: d.id })),
+    e.currentTarget,
+  );
 });
 $('#pc-fusionner')?.addEventListener('click', async () => {
   const groupes = pcClients.filter((c) => pcSelection.has(c.key));
@@ -1736,7 +2000,7 @@ let ongletActif = '';
 let nomCabinet = 'Portail Cabinet';
 function titrer() {
   const h1 = document.querySelector(`#tab-${ongletActif} h1`)?.textContent.trim();
-  document.title = h1 ? `${h1} | ${nomCabinet}` : nomCabinet;
+  document.title = `${codeAttendu ? 'Code à saisir | ' : ''}${h1 ? `${h1} | ` : ''}${nomCabinet}`;
 }
 function activerOnglet(nom) {
   const change = nom !== ongletActif;
@@ -1751,8 +2015,11 @@ function activerOnglet(nom) {
   if (change) scrollTo(0, 0);
   titrer();
   // Le panneau « Récupération en cours » n'est visible que sur le tableau de bord.
-  if (nom === 'dashboard') suivreProgression();
-  else {
+  if (nom === 'dashboard') {
+    suivreProgression();
+    debutLu = false; // de retour des Paramètres : un compte a pu être ajouté
+    rendreATraiter();
+  } else {
     $('#panel-progress').hidden = true;
     if (recupEnCours) suivreProgression();
   }
@@ -1805,6 +2072,7 @@ function activerSousOnglet(nom) {
   if (nom === 'planif') {
     chargerPlanifs();
     chargerRythme();
+    chargerRelanceAuto();
   }
 }
 document.querySelectorAll('.subtab-btn').forEach((b) => b.addEventListener('click', () => activerSousOnglet(b.dataset.subtab)));
@@ -1863,37 +2131,44 @@ const PLANIF_LBL = { urssaf: 'URSSAF', carpimko: 'CARPIMKO', carmf: 'CARMF', car
 let planifs = null; // horaires enregistrés, partagés avec le tableau de bord
 const PLANIF_JOURS = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const PLANIF_ORDRE = ['urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir'];
-// Plusieurs horaires possibles par organisme : chaque ligne du tableau est un horaire
-// indépendant (« Ajouter un horaire », corbeille pour retirer) ; « Enregistrer » envoie tout.
-function lignePlanif(p = { source: 'urssaf', actif: true, jour: 1, heure: 2 }) {
+// Une ligne = un organisme, une heure et ses jours cochés. Le serveur garde un horaire par jour :
+// on regroupe à l'affichage, on redéplie à l'enregistrement (horairesSaisis).
+function lignePlanif(
+  p = { source: PLANIF_ORDRE.find((s) => !horairesPlanif().some((h) => h.source === s && h.actif)) || 'urssaf', actif: true, jours: [1, 2, 3, 4, 5], heure: 2 },
+) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td><select class="planif-source" aria-label="Organisme">${PLANIF_ORDRE.map((s) => `<option value="${s}" ${p.source === s ? 'selected' : ''}>${PLANIF_LBL[s]}</option>`).join('')}</select></td>
     <td><label class="case"><input type="checkbox" class="planif-actif" aria-label="Horaire actif" ${p.actif ? 'checked' : ''}></label></td>
-    <td><select class="planif-jour" aria-label="Jour">${PLANIF_JOURS.slice(1)
-      .map((j, i) => `<option value="${i + 1}" ${p.jour === i + 1 ? 'selected' : ''}>${j}</option>`)
-      .join('')}</select></td>
+    <td><div class="planif-jours" role="group" aria-label="Jours">${PLANIF_JOURS.slice(1)
+      .map(
+        (j, i) =>
+          `<label title="${j}"><input type="checkbox" value="${i + 1}" aria-label="${j}" ${p.jours.includes(i + 1) ? 'checked' : ''}><span>${j.slice(0, 2)}</span></label>`,
+      )
+      .join('')}</div></td>
     <td><select class="planif-heure" aria-label="Heure">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${p.heure === h ? 'selected' : ''}>${String(h).padStart(2, '0')}h00</option>`).join('')}</select></td>
     <td class="planif-suite"></td>
     <td><button type="button" class="btn small icone planif-suppr" aria-label="Retirer cet horaire" title="Retirer cet horaire"><i class="ph ph-trash" aria-hidden="true"></i></button></td>`;
   return tr;
 }
-const horaireSaisi = (tr) => ({
-  source: tr.querySelector('.planif-source').value,
-  actif: tr.querySelector('.planif-actif').checked,
-  jour: Number(tr.querySelector('.planif-jour').value),
-  heure: Number(tr.querySelector('.planif-heure').value),
-});
+const horairesSaisis = (tr) =>
+  [...tr.querySelectorAll('.planif-jours input:checked')].map((c) => ({
+    source: tr.querySelector('.planif-source').value,
+    actif: tr.querySelector('.planif-actif').checked,
+    jour: Number(c.value),
+    heure: Number(tr.querySelector('.planif-heure').value),
+  }));
+const horairesPlanif = () => [...document.querySelectorAll('#table-planif tbody tr')].flatMap(horairesSaisis);
 // Ce que donnera chaque ligne une fois enregistrée ; `modifie` : l'écran diffère du serveur.
 function majPlanif(modifie) {
   const lignes = [...document.querySelectorAll('#table-planif tbody tr')];
   for (const tr of lignes) {
-    const h = horaireSaisi(tr);
-    tr.classList.toggle('inactive', !h.actif);
-    tr.querySelector('.planif-suite').innerHTML = h.actif ? prochainPassage(h.source, [h]) : 'Aucun';
+    const actifs = horairesSaisis(tr).filter((h) => h.actif);
+    tr.classList.toggle('inactive', !actifs.length);
+    tr.querySelector('.planif-suite').innerHTML = actifs.length ? prochainPassage(actifs[0].source, actifs) : 'Aucun';
   }
   $('#table-planif').hidden = !lignes.length;
-  $('#planif-aucune').hidden = lignes.some((tr) => horaireSaisi(tr).actif);
+  $('#planif-aucune').hidden = horairesPlanif().some((h) => h.actif);
   $('#planif-info').textContent = modifie ? 'Modifications non enregistrées.' : '';
   $('#planif-save').disabled = !modifie;
 }
@@ -1909,7 +2184,13 @@ async function chargerPlanifs() {
   if (!tb) return;
   pls.sort((a, b) => PLANIF_ORDRE.indexOf(a.source) - PLANIF_ORDRE.indexOf(b.source) || a.jour - b.jour || a.heure - b.heure);
   tb.innerHTML = '';
-  for (const p of pls) tb.appendChild(lignePlanif(p));
+  const groupes = new Map();
+  for (const p of pls) {
+    const cle = [p.source, p.heure, !!p.actif].join();
+    if (!groupes.has(cle)) groupes.set(cle, { ...p, jours: [] });
+    groupes.get(cle).jours.push(p.jour);
+  }
+  for (const p of groupes.values()) tb.appendChild(lignePlanif(p));
   majPlanif(false);
 }
 $('#planif-ajouter')?.addEventListener('click', () => {
@@ -1922,12 +2203,25 @@ $('#table-planif')?.addEventListener('click', (e) => {
   btn.closest('tr').remove();
   majPlanif(true);
 });
+async function chargerRelanceAuto() {
+  $('#relance-auto').disabled = moi?.role !== 'admin';
+  $('#relance-auto').checked = (await api('/api/relance-auto').catch(() => ({}))).actif === true;
+}
+$('#relance-auto').addEventListener('change', async (e) => {
+  const actif = e.target.checked;
+  try {
+    await api('/api/relance-auto', { method: 'PUT', body: JSON.stringify({ actif }) });
+    toast(actif ? 'Les échecs passagers seront repris une fois.' : 'Deuxième essai désactivé.', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  chargerRelanceAuto();
+});
 $('#planif-save')?.addEventListener('click', async () => {
   const btn = $('#planif-save');
   btn.disabled = true;
   try {
-    const lignes = [...document.querySelectorAll('#table-planif tbody tr')].map(horaireSaisi);
-    await api('/api/planifications', { method: 'PUT', body: JSON.stringify({ lignes }) });
+    await api('/api/planifications', { method: 'PUT', body: JSON.stringify({ lignes: horairesPlanif() }) });
     await chargerPlanifs();
     planifs = null;
     chargerDashboard(); // prochains passages
@@ -2000,59 +2294,421 @@ function rendreOrganismes(parSource = derniersTotaux) {
   );
 }
 
-// ---- À traiter : tout ce qui attend quelqu'un, au même endroit, avec le bouton qui règle ----
+// ---- À traiter : tout ce qui attend quelqu'un, rangé par cause, avec l'action qui règle ----
+// Une cause = une même façon d'en sortir. Dans l'ordre : ce que seul un humain peut régler, puis
+// ce qu'un clic relance pour tout le monde. La première s'ouvre ; une seule est ouverte à la fois.
+const CAUSES = [
+  {
+    cle: 'mdp',
+    nom: (n) => (n > 1 ? 'mots de passe refusés' : 'mot de passe refusé'),
+    aide: 'Le client a changé son mot de passe : saisis le nouveau.',
+    texteLot: (n) => (n > 1 ? 'Corriger à la suite' : 'Corriger'),
+    agir: corrigerALaSuite,
+  },
+  {
+    cle: 'relancer',
+    nom: (n) => (n > 1 ? 'échecs passagers' : 'échec passager'),
+    aide: 'Site indisponible ou session coupée : un nouvel essai suffit le plus souvent.',
+    texteLot: (n) => (n > 1 ? `Relancer les ${n}` : 'Relancer'),
+    agir: recupererEnsemble,
+  },
+  {
+    cle: 'introuvable',
+    nom: (n) => (n > 1 ? 'dossiers introuvables sur le site' : 'dossier introuvable sur le site'),
+    aide: 'Identifiant à vérifier, ou client qui n’est plus suivi.',
+    texteLot: () => 'Retirer…',
+    agir: retirerEnsemble,
+  },
+  {
+    cle: 'voir',
+    nom: (n) => (n > 1 ? 'dossiers à débloquer chez l’organisme' : 'dossier à débloquer chez l’organisme'),
+    aide: 'Habilitation manquante ou compte bloqué : relancer n’y changera rien.',
+  },
+  {
+    cle: 'jamais',
+    nom: (n) => (n > 1 ? 'clients jamais récupérés' : 'client jamais récupéré'),
+    aide: 'Ajoutés, mais aucune récupération n’a encore eu lieu.',
+    texteLot: (n) => (n > 1 ? `Récupérer les ${n}` : 'Récupérer'),
+    agir: recupererEnsemble,
+  },
+  {
+    cle: 'cote',
+    nom: (n) => (n > 1 ? 'dossiers mis de côté' : 'dossier mis de côté'),
+    aide: 'De retour à la date prévue, ou plus tôt si l’état change.',
+  },
+];
+// Ce qui dépend de quelqu'un d'autre peut attendre ; le reste se règle d'un bouton.
+const REPORTABLES = ['mdp', 'introuvable', 'voir'];
+
+// ---- Dossiers mis de côté ----------------------------------------------------
+let attentes = [];
+let attentesLues = false;
+const enAttente = (source, id, cause) => attentes.find((a) => a.source === source && a.client_id === id && a.cause === cause);
+async function chargerAttentes() {
+  attentes = await api('/api/attentes').catch(() => attentes);
+  attentesLues = true;
+  rendreATraiter();
+  calculerManquants();
+}
+sonde(chargerAttentes, 5 * 60000); // échéances, et mises de côté des collègues
+// Dossier réglé, ou accès modifié depuis : la mise de côté tombe, pour ne pas cacher un nouvel incident.
+function reglerAttentes(source, id) {
+  for (const cause of REPORTABLES) {
+    const a = enAttente(source, id, cause);
+    if (!a) continue;
+    attentes = attentes.filter((x) => x !== a);
+    api('/api/attentes/reprendre', { method: 'POST', body: JSON.stringify({ source, client_id: id, cause }) }).catch(() => {});
+  }
+}
+async function deCote(url, corps) {
+  try {
+    await api(url, { method: 'POST', body: JSON.stringify(corps) });
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  await chargerAttentes();
+}
+const dialogCote = $('#de-cote');
+let coteChoisi = null; // { o, c, cause }
+let lienClientActif = false; // réglage administrateur, coupé par défaut
+const messageClient = (lien) =>
+  `Bonjour,\n\nVotre mot de passe ${coteChoisi.o.label} a changé : nous ne pouvons plus récupérer vos documents.\n` +
+  (lien
+    ? `Vous pouvez saisir le nouveau ici (lien personnel, valable 7 jours, à usage unique) :\n${lien}\n\nEn cas de doute, appelez-nous. Merci de ne pas envoyer votre mot de passe par e-mail ni par SMS.`
+    : `Pouvez-vous appeler le cabinet pour nous donner le nouveau ? Merci de ne pas l’envoyer par e-mail ni par SMS.`) +
+  `\n\nCordialement,\n${nomCabinet}`;
+$('#de-cote-lien').addEventListener('click', async (e) => {
+  e.currentTarget.disabled = true;
+  try {
+    const { url } = await api('/api/liens-client', { method: 'POST', body: JSON.stringify({ source: coteChoisi.o.key, client_id: coteChoisi.c.id }) });
+    $('#de-cote-message').value = messageClient(url);
+    $('#de-cote-copier').focus();
+  } catch (err) {
+    toast(err.message, 'err');
+    $('#de-cote-lien').disabled = false;
+  }
+});
+function ouvrirDeCote(x) {
+  coteChoisi = x;
+  dialogCote.querySelector('form').reset();
+  $('#de-cote-titre').textContent = `Mettre de côté ${x.c.nom}`;
+  const demander = x.cause === 'mdp' && !PORTEFEUILLE[x.o.key].corriger; // le mot de passe du client, pas celui du cabinet
+  $('#de-cote-client').hidden = !demander;
+  if (demander) $('#de-cote-message').value = messageClient();
+  $('#de-cote-lien').hidden = !lienClientActif;
+  $('#de-cote-lien').disabled = false;
+  dialogCote.showModal();
+  dialogCote.querySelector('[type=submit]').focus();
+}
+$('#de-cote-copier').addEventListener('click', async () => {
+  const zone = $('#de-cote-message');
+  try {
+    await navigator.clipboard.writeText(zone.value);
+    toast('Message copié.', 'ok');
+  } catch {
+    zone.select(); // presse-papiers refusé : le texte est prêt pour Ctrl+C
+  }
+});
+dialogCote.querySelector('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { o, c, cause } = coteChoisi;
+  const d = new Date();
+  d.setDate(d.getDate() + Number(e.target.jours.value));
+  const jusqu = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  dialogCote.close();
+  await deCote('/api/attentes', { source: o.key, client_id: c.id, cause, jusqu, note: e.target.note.value });
+});
+const texteAttente = (a) =>
+  `<span class="aide">De retour le ${a.jusqu.split('-').reverse().slice(0, 2).join('/')}${a.par ? `, par ${esc(a.par)}` : ''}${a.note ? ` : ${esc(a.note)}` : ''}</span>`;
+function causeDe(source, c) {
+  const etat = etatClient(c);
+  if (etat === 'succes') return '';
+  if (etat === 'bloque') return 'mdp';
+  if (sansCompte(source, c)) return 'voir';
+  if (etat === 'jamais') return 'jamais';
+  if (attendAction(c)) return 'relancer';
+  return ficheAVerifier(c) ? 'introuvable' : 'voir';
+}
+// Portail neuf : les étapes dans l'ordre, chacune mène à l'endroit où elle se fait.
+let debutLu = false;
+async function rendreDebut() {
+  if (debutLu) return;
+  debutLu = true;
+  const [impots, urssaf] = await Promise.all(['/api/cabinets', '/api/urssaf/cabinets'].map((u) => api(u).catch(() => [])));
+  const etapes = [
+    {
+      fait: impots.length || urssaf.length,
+      nom: 'Connecter les comptes du cabinet',
+      aide: 'Impôts et URSSAF : un compte ouvre tous les dossiers qui te sont délégués.',
+      action: `<button type="button" class="btn small" data-goto="parametres/comptes">Ajouter un compte</button>`,
+    },
+    {
+      nom: 'Faire venir les clients',
+      aide: 'La liste se lit sur le site de l’organisme : rien à saisir, une fois le compte ajouté.',
+      action: `${impots.length ? '<button type="button" class="btn small" data-goto="impots">Depuis les Impôts</button>' : ''} ${urssaf.length ? '<button type="button" class="btn small" data-goto="urssaf">Depuis l’URSSAF</button>' : ''}`,
+    },
+    {
+      nom: 'Ajouter les clients des caisses',
+      aide: 'CARPIMKO, CARMF, CARCDSF, CARPV, impôt sur le revenu : avec l’identifiant de chacun.',
+      action: `<button type="button" class="btn small" data-nouveau-client>Nouveau client</button>`,
+    },
+    {
+      nom: 'Choisir les horaires',
+      aide: 'Ensuite, le portail travaille seul et ne montre ici que ce qui attend quelqu’un.',
+      action: `<button type="button" class="btn small" data-goto="parametres/planif">Planifier</button>`,
+    },
+  ];
+  $('#dash-debut').innerHTML = etapes
+    .map(
+      (e) => `<li class="cause">
+        <span class="cause-nom">${e.fait ? '<i class="ph ph-check" aria-label="Fait"></i> ' : ''}${e.nom}</span>
+        <span class="aide">${e.aide}</span>
+        <span class="row-actions">${e.action}</span>
+      </li>`,
+    )
+    .join('');
+}
 const A_TRAITER = 6;
 let enQuarantaine = null; // inconnu tant que la quarantaine n'a pas répondu
 let toutATraiter = false;
-// Rien ne s'affiche avant que toutes les listes soient là : sinon la page se construit par à-coups
-// et les lignes bougent sous le curseur. Au-delà de 8 s (organisme muet), on montre ce qu'on a.
+let causeOuverte = null; // null : la première ; '' : toutes repliées
+let parCause = {};
+// Rien ne s'affiche avant que toutes les listes de clients soient là : sinon la page se construit
+// par à-coups et les lignes bougent sous le curseur. Au-delà de 8 s, on montre ce qu'on a.
 let toutMontrer = false;
 setTimeout(() => {
   toutMontrer = true;
   rendreATraiter();
 }, 8000);
 function rendreATraiter() {
-  if (!toutMontrer && !(totaux && enQuarantaine !== null && docsCharges && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
+  if (!toutMontrer && !(totaux && enQuarantaine !== null && attentesLues && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
   $('#tab-dashboard').classList.remove('attente');
-  const lignes = SOURCES.flatMap((o) =>
-    (PORTEFEUILLE[o.key]?.clients || []).filter((c) => ['bloque', 'echec', 'corrige'].includes(etatClient(c))).map((c) => ({ o, c, etat: etatClient(c) })),
-  ).sort((a, b) => (a.etat === b.etat ? String(b.c.dernier_run).localeCompare(String(a.c.dernier_run)) : a.etat === 'bloque' ? -1 : 1));
-  const filtre = $('#dash-traiter-filtre');
-  if (!lignes.some((l) => l.etat === filtre.value)) filtre.value = ''; // le dernier vient d'être réglé
-  majSegments(
-    filtre,
-    lignes.map((l) => l.c),
-  );
-  filtre.nextElementSibling.hidden = !lignes.length;
-  const choisies = filtre.value ? lignes.filter((l) => l.etat === filtre.value) : lignes;
-  const n = choisies.length;
-  const montrees = toutATraiter ? choisies : choisies.slice(0, A_TRAITER);
-  $('#dash-traiter-table').hidden = !n;
-  $('#dash-traiter-vide').hidden = !!n;
+  parCause = {};
+  for (const o of SOURCES)
+    for (const c of PORTEFEUILLE[o.key]?.clients || []) {
+      const cause = causeDe(o.key, c);
+      let attente = enAttente(o.key, c.id, cause);
+      if (['succes', 'corrige'].includes(etatClient(c)) || (attente && c.acces_modifie_le > attente.cree_le)) {
+        reglerAttentes(o.key, c.id);
+        attente = undefined;
+      }
+      if (!cause) continue;
+      (parCause[attente ? 'cote' : cause] ??= []).push({ o, c, cause, attente });
+    }
+  const presentes = CAUSES.filter((k) => parCause[k.cle]);
+  if (causeOuverte === null || (causeOuverte && !parCause[causeOuverte])) {
+    causeOuverte = presentes[0]?.cle ?? null; // la cause ouverte vient d'être réglée
+    toutATraiter = false;
+  }
+  const table = $('#dash-traiter-table');
+  const plus = $('#dash-traiter-plus');
+  const zone = $('#dash-causes');
+  // La quarantaine a sa page : même ligne que les autres causes, mais le bouton y mène.
+  const quarantaine = enQuarantaine
+    ? `<div class="cause" data-cause="quarantaine">
+        <span class="cause-nom"><b>${enQuarantaine}</b> ${enQuarantaine > 1 ? 'documents en quarantaine' : 'document en quarantaine'}</span>
+        <span class="aide">Récupérés, mais le client n’y a pas été reconnu.</span>
+        <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button>
+      </div>`
+    : '';
+  // La table loge sous la cause ouverte : on la met à l'abri avant de réécrire les causes.
+  const html = presentes
+    .map((k) => {
+      const n = parCause[k.cle].length;
+      return `<div class="cause" data-cause="${k.cle}">
+        <button type="button" class="cause-nom" aria-expanded="${k.cle === causeOuverte}"><i class="ph ph-caret-down" aria-hidden="true"></i><b>${n}</b> ${k.nom(n)}</button>
+        <span class="aide">${k.aide}</span>
+        ${k.agir ? `<button type="button" class="btn small${['mdp', 'relancer'].includes(k.cle) ? ' primary' : ''}" data-lot="${k.cle}">${k.texteLot(n)}</button>` : ''}
+      </div>`;
+    })
+    .join('')
+    .concat(quarantaine);
+  if (dernierRendu.get(zone) !== html) {
+    const focus = zone.contains(document.activeElement) && document.activeElement.closest('.cause')?.dataset.cause;
+    zone.after(table, plus);
+    rendreSiChange(zone, html);
+    if (focus) zone.querySelector(`[data-cause="${focus}"] .cause-nom`)?.focus();
+  }
+  zone.querySelector(`[data-cause="${causeOuverte}"]`)?.after(table, plus);
+
+  const lignes = (parCause[causeOuverte] || []).sort((a, b) => String(b.c.dernier_run || '').localeCompare(String(a.c.dernier_run || '')));
+  const n = lignes.length;
+  table.hidden = !n;
+  const vide = SOURCES.every((o) => PORTEFEUILLE[o.key] && !PORTEFEUILLE[o.key].clients.length);
+  $('#dash-traiter-titre').textContent = vide ? 'Pour commencer' : 'À traiter';
+  $('#dash-traiter-vide').hidden = !!html || vide;
+  $('#dash-debut').hidden = !vide;
+  if (vide) rendreDebut();
   rendreSiChange(
-    $('#dash-traiter-table tbody'),
-    montrees
+    table.querySelector('tbody'),
+    (toutATraiter ? lignes : lignes.slice(0, A_TRAITER))
       .map(
-        ({ o, c }) => `<tr>
+        ({ o, c, cause, attente }) => `<tr>
         <td class="nom">${lienClient(o.key, c)}</td>
         <td>${esc(o.label)} <span class="siret">${esc(c[o.cleId] || '')}</span></td>
-        <td>${celluleEtat(c)}</td>
-        <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
+        <td>${celluleEtat(c)}${attente ? ` ${texteAttente(attente)}` : ''}</td>
+        <td><div class="row-actions">${
+          attente
+            ? `<button type="button" class="btn small" data-reprendre="${o.key}:${c.id}">Reprendre</button>`
+            : REPORTABLES.includes(cause)
+              ? `<button type="button" class="btn small" data-cote="${o.key}:${c.id}">Mettre de côté</button>`
+              : ''
+        }${boutonClient(o.key, c)}</div></td>
       </tr>`,
       )
       .join(''),
   );
-  const plus = $('#dash-traiter-plus');
   plus.hidden = n <= A_TRAITER;
   plus.textContent = toutATraiter ? 'Réduire la liste' : `Afficher les ${n - A_TRAITER} autres`;
-  $('#dash-quarantaine').hidden = !enQuarantaine;
-  $('#dash-quarantaine span').textContent = `${pluriel(enQuarantaine || 0, 'document')} en quarantaine`;
 }
-$('#dash-traiter-filtre').addEventListener('change', rendreATraiter);
+$('#dash-causes').addEventListener('click', (e) => {
+  const cause = e.target.closest('.cause')?.dataset.cause;
+  if (e.target.closest('[data-lot]')) return CAUSES.find((k) => k.cle === cause).agir(parCause[cause]);
+  if (!e.target.closest('.cause-nom')) return;
+  causeOuverte = causeOuverte === cause ? '' : cause;
+  toutATraiter = false;
+  rendreATraiter();
+});
+$('#dash-traiter-table').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cote], [data-reprendre]');
+  if (!b) return;
+  const ref = b.dataset.cote || b.dataset.reprendre;
+  const x = (parCause[causeOuverte] || []).find((y) => `${y.o.key}:${y.c.id}` === ref);
+  if (b.dataset.cote) ouvrirDeCote(x);
+  else deCote('/api/attentes/reprendre', { source: x.o.key, client_id: x.c.id, cause: x.cause });
+});
 $('#dash-traiter-plus').addEventListener('click', () => {
   toutATraiter = !toutATraiter;
   rendreATraiter();
 });
+
+// Lance la récupération d'une liste [{ o: organisme, c: client }], tous organismes mêlés. Chaque
+// organisme reçoit SA sélection et la traite client après client, sur une seule session.
+async function recupererEnsemble(liste, { demander = true, phases = null } = {}) {
+  const lots = SOURCES.map((o) => ({ o, ids: liste.filter((x) => x.o === o).map((x) => x.c.id) })).filter((l) => l.ids.length);
+  phases ??= lots.some((l) => l.o.key === 'impots') ? phasesImpotsCochees() : {};
+  if (!phases) return;
+  const detail = lots.map((l) => `${l.o.label} ${l.ids.length}`).join(', ');
+  const saisie = lots.some((l) => l.o.key === 'impots') ? `\nImpôts (${nomsPhases(phases)}) : un captcha sera à saisir pour chaque compte du cabinet.` : '';
+  if (demander && !(await confirmer(`Lancer ${pluriel(liste.length, 'récupération')} ?\n${detail}.${saisie}`, 'Lancer'))) return;
+  const bilan = await Promise.allSettled(
+    lots.map((l) =>
+      api(l.o.key === 'impots' ? '/api/scrape-selection' : `/api/${l.o.key}/scrape-selection`, {
+        method: 'POST',
+        // CARPIMKO : tous ses documents, comme la tournée de nuit, qui sinon croirait le client à jour.
+        body: JSON.stringify({ ids: l.ids, ...(l.o.key === 'impots' ? phases : l.o.key === 'carpimko' ? { tousDocuments: true } : {}) }),
+      }),
+    ),
+  );
+  const refus = bilan.flatMap((r, i) => (r.status === 'rejected' ? [`${lots[i].o.label} : ${r.reason.message}`] : []));
+  const lances = bilan.reduce((t, r) => t + (r.value?.total || 0), 0);
+  if (refus.length) toast(refus.join('\n'), 'err');
+  else toast(`${pluriel(lances, 'récupération lancée', 'récupérations lancées')}.`, 'ok');
+  suivreEtat();
+}
+// Les mots de passe refusés, l'un après l'autre : la fenêtre du client suivant s'ouvre dès que le
+// précédent est enregistré. Les récupérations partent ensemble à la fin, une session par organisme.
+async function corrigerALaSuite(liste) {
+  const serie = liste.filter((x) => !PORTEFEUILLE[x.o.key].corriger); // Impôts, URSSAF : le compte du cabinet
+  if (!serie.length) return corrigerCompte();
+  const corriges = [];
+  for (const [i, x] of serie.entries()) {
+    const fin = await PORTEFEUILLE[x.o.key].editer(x.c.id, { rang: i + 1, total: serie.length });
+    if (fin === 'corrige') corriges.push(x);
+    else if (fin !== 'passer') break;
+  }
+  if (corriges.length) await recupererEnsemble(corriges, { demander: false });
+}
+
+// Choisir dans une liste [{ o, c }] : une case par client, une case par organisme.
+function choisirParmi({ titre, aide, action, liste, coche = () => true }) {
+  const d = document.createElement('dialog');
+  d.className = 'fenetre fenetre-choix';
+  d.setAttribute('aria-labelledby', 'choix-titre');
+  const groupes = SOURCES.map((o) => [o, liste.filter((x) => x.o === o)]).filter(([, l]) => l.length);
+  d.innerHTML = `<form method="dialog">
+      <h2 id="choix-titre">${esc(titre)}</h2>
+      <p class="aide">${esc(aide)}</p>
+      <div class="choix-liste">${groupes
+        .map(
+          ([
+            o,
+            l,
+          ]) => `<fieldset><legend><label><input type="checkbox" data-groupe="${o.key}" /> ${esc(o.label)} <span class="compteur">${l.length}</span></label></legend>
+        ${l
+          .map(
+            (x) =>
+              `<label><input type="checkbox" name="choix" data-org="${o.key}" value="${o.key}:${x.c.id}"${coche(x) ? ' checked' : ''} /> ${esc(x.c.nom)} <span class="siret">${esc(x.c[o.cleId] || '')}</span>${x.c.nb_docs ? `<span class="aide">${pluriel(x.c.nb_docs, 'document')}</span>` : ''}</label>`,
+          )
+          .join('')}</fieldset>`,
+        )
+        .join('')}</div>
+      <div class="form-actions">
+        <button type="button" class="btn" data-fermer>Annuler</button>
+        <button type="submit" class="btn primary" value="oui"></button>
+      </div>
+    </form>`;
+  const cases = [...d.querySelectorAll('[name=choix]')];
+  const maj = () => {
+    for (const g of d.querySelectorAll('[data-groupe]')) {
+      const siennes = cases.filter((c) => c.dataset.org === g.dataset.groupe);
+      const n = siennes.filter((c) => c.checked).length;
+      g.checked = n === siennes.length;
+      g.indeterminate = n > 0 && !g.checked;
+    }
+    const n = cases.filter((c) => c.checked).length;
+    const valider = d.querySelector('[type=submit]');
+    valider.disabled = !n;
+    valider.textContent = n > 1 ? `${action} les ${n}` : action;
+  };
+  d.addEventListener('change', (e) => {
+    const g = e.target.dataset.groupe;
+    if (g) for (const c of cases) if (c.dataset.org === g) c.checked = e.target.checked;
+    maj();
+  });
+  maj();
+  document.body.append(d);
+  d.showModal();
+  d.querySelector('[type=submit]').focus();
+  return new Promise((ok) =>
+    d.addEventListener('close', () => {
+      const choisis = new Set(cases.filter((c) => c.checked).map((c) => c.value));
+      ok(d.returnValue === 'oui' ? liste.filter((x) => choisis.has(`${x.o.key}:${x.c.id}`)) : []);
+      d.remove();
+    }),
+  );
+}
+
+// Dossiers introuvables : ceux de l'URSSAF et des Impôts se retirent d'un coup, et se réintègrent
+// depuis « Clients retirés ». Un client qui a déjà des documents n'est pas coché d'office : s'il
+// existait hier, c'est l'identifiant ou le compte qui a changé. Les caisses n'ont pas de retour en
+// arrière (suppression) : elles restent à traiter une par une.
+async function retirerEnsemble(liste) {
+  const retirables = liste.filter((x) => ['impots', 'urssaf'].includes(x.o.key));
+  if (!retirables.length) return toast('Ces dossiers se corrigent un par un : ouvre la liste.', 'err');
+  const choisis = await choisirParmi({
+    titre: 'Retirer les dossiers introuvables',
+    aide: 'Ils ne seront plus récupérés ni recréés par la synchronisation. Tu peux les réintégrer depuis « Clients retirés ».',
+    action: 'Retirer',
+    liste: retirables,
+    coche: (x) => !x.c.nb_docs,
+  });
+  let faits = 0;
+  try {
+    for (const { o, c } of choisis) {
+      await api(o.key === 'impots' ? `/api/clients/${c.id}` : `/api/urssaf/clients/${c.id}`, { method: 'DELETE' });
+      faits++;
+    }
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  if (!faits) return;
+  toast(`${pluriel(faits, 'client retiré', 'clients retirés')}.`, 'ok');
+  PORTEFEUILLE.urssaf.recharger();
+  chargerListeNoire('/api', 'imp');
+  chargerListeNoire('/api/urssaf', 'u');
+  rafraichir();
+}
 addEventListener('portefeuille', () => {
   rendreOrganismes(); // avant l'affichage d'ensemble : rien ne se décale ensuite
   rendreATraiter();
@@ -2061,13 +2717,23 @@ addEventListener('portefeuille', () => {
   // Les noms deviennent des liens dès que les listes de clients sont là.
   rendreDerniersDocuments();
   afficherPageDocs();
+  calculerManquants();
   rendreQuarantaine();
 });
 
+$('#dash-nouveaux').addEventListener('click', (e) =>
+  telechargerZip(
+    tousDocs.filter(recusDepuis(1)).map((d) => ({ source: d._src, id: d.id })),
+    e.currentTarget,
+  ),
+);
 const DASH_DOCS = 8;
 function rendreDerniersDocuments() {
   const derniers = [...tousDocs].sort((a, b) => String(b.recupere_le || '').localeCompare(String(a.recupere_le || ''))).slice(0, DASH_DOCS);
   $('#dash-recents').hidden = !derniers.length;
+  const nouveaux = tousDocs.filter(recusDepuis(1));
+  $('#dash-nouveaux').hidden = !nouveaux.length;
+  $('#dash-nouveaux').textContent = `Télécharger ${nouveaux.length > 1 ? `les ${nouveaux.length} arrivés` : 'celui arrivé'} depuis hier`;
   rendreSiChange(
     $('#dash-docs tbody'),
     derniers
@@ -2138,6 +2804,22 @@ $('#branding-enregistrer')?.addEventListener('click', async () => {
   }
 });
 
+// ---- Liens pour les clients (coupés par défaut) ------------------------------
+async function chargerLienClient() {
+  lienClientActif = (await api('/api/reglage-lien-client').catch(() => ({}))).actif === true;
+  $('#lien-client-actif').checked = lienClientActif;
+}
+$('#lien-client-actif').addEventListener('change', async (e) => {
+  const actif = e.target.checked;
+  try {
+    await api('/api/reglage-lien-client', { method: 'POST', body: JSON.stringify({ actif }) });
+    toast(actif ? 'Liens autorisés.' : 'Liens désactivés, ceux déjà envoyés sont annulés.', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  chargerLienClient();
+});
+
 // ---- Version (pied de page + sidebar) ---------------------------------------
 // La mise a jour est desormais installee AUTOMATIQUEMENT au demarrage du serveur
 // (cote server.js) : plus de bandeau ni de bouton « Installer » dans l'interface.
@@ -2180,6 +2862,7 @@ async function chargerMoi() {
     chargerMaj();
     $('#subtab-btn-cabinet').hidden = false;
     $('#panel-branding').hidden = false;
+    $('#panel-lien-client').hidden = false;
     $('#panel-n8n').hidden = false;
     $('#panel-myunisoft').hidden = false;
     $('#panel-carcdsf-tiers').hidden = false;
@@ -3333,6 +4016,8 @@ suivreAdresse();
 chargerMoi().then(suivreAdresse); // les onglets réservés aux administrateurs viennent d'apparaître
 chargerConfig();
 rafraichir();
+chargerAttentes();
+chargerLienClient();
 chargerParClient(); // au demarrage aussi : alimente le compteur « Clients » de la sidebar
 chargerMessages(); // idem pour le compteur « Messages »
 chargerBranding();

@@ -118,6 +118,10 @@ async function lancerLot(clients, phases = {}, { habilitations = false } = {}) {
   }
 }
 
+// Un client récupéré seul occupe déjà une session impôts : un lot en ouvrirait une seconde.
+const unSeulEnCours = () => [...enCours].some((k) => /^impots:\d+$/.test(k));
+const UN_SEUL = 'Un client Impôts est en cours de récupération : attends sa fin avant de lancer les autres.';
+
 export function installerImpots(app) {
   // ---- Captcha impots relayee dans le portail --------------------------------
   // L'image du captcha est capturee par le robot et affichee dans l'interface ;
@@ -135,6 +139,7 @@ export function installerImpots(app) {
   app.post('/api/scrape-all', async (req, res) => {
     if (!cabinetsConfigure()) return res.status(400).json({ error: "Configure d'abord au moins un compte cabinet." });
     if (enCours.has('all')) return res.status(409).json({ error: 'Une récupération globale est déjà en cours.' });
+    if (unSeulEnCours()) return res.status(409).json({ error: UN_SEUL });
     const phases = phasesImpots(req.body);
     const { aFaire, ignores } = filtrerReprise(listClients(), (c) => phasesCouvertes(c.dernier_phases, phases));
     const total = aFaire.filter((c) => c.cabinet_id).length;
@@ -157,6 +162,7 @@ export function installerImpots(app) {
     if (!ids.length) return res.status(400).json({ error: 'Aucun client sélectionné.' });
     if (!cabinetsConfigure()) return res.status(400).json({ error: "Configure d'abord au moins un compte cabinet." });
     if (enCours.has('all')) return res.status(409).json({ error: 'Une récupération est déjà en cours.' });
+    if (unSeulEnCours()) return res.status(409).json({ error: UN_SEUL });
     const clients = ids.map((id) => getClient(id)).filter(Boolean);
     enCours.add('all');
     demarrerSuivi('impots', clients.filter((c) => c.cabinet_id).length);

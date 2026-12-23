@@ -248,11 +248,12 @@ async function attendreCode(page, client, opts, choisiCabinet, log) {
   log(`Code de sécurité demandé par impots.gouv.${auto ? ' Lecture automatique de la boîte des codes…' : ' À saisir dans le bandeau du portail.'}`);
   await new Promise((resoudre, rejeter) => {
     let fini = false;
+    let bandeau = null;
     const terminer = (err) => {
       if (fini) return;
       fini = true;
       clearTimeout(minuterie);
-      captchaRelais.fermer();
+      captchaRelais.fermer(bandeau);
       if (err) rejeter(err);
       else resoudre();
     };
@@ -260,8 +261,9 @@ async function attendreCode(page, client, opts, choisiCabinet, log) {
       () => terminer(new Error('Code de sécurité impots.gouv non saisi à temps — relance la récupération de ce client.')),
       ATTENTE_CODE_MS,
     );
-    captchaRelais.ouvrir({
-      titre: `🔐 Code impots.gouv — ${client.nom}`,
+    bandeau = captchaRelais.ouvrir({
+      attenteMs: ATTENTE_CODE_MS,
+      titre: `Code impots.gouv : ${client.nom}`,
       message: `impots.gouv a envoyé un code de sécurité à 6 chiffres${auto ? ' au cabinet : le portail le cherche automatiquement.' : ` à l'adresse e-mail personnelle de ${client.nom}. Demande-le au client et recopie-le ci-dessous.`} L'appareil sera ensuite mémorisé.`,
       soumettre: async (code) => {
         if (fini) return { ok: true, connecte: true };

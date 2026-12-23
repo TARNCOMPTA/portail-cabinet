@@ -28,6 +28,9 @@ export const RUNS_PERIODE_MAX = 5000;
 // ?client_id=N des routes /runs : historique COMPLET de ce client (null si absent ou invalide).
 export const clientIdRequete = (q) => (/^\d+$/.test(String(q ?? '')) ? Number(q) : null);
 
+// { ids: [...] } d'une récupération par sélection : identifiants entiers, sans doublon.
+export const idsRequete = (ids) => new Set((Array.isArray(ids) ? ids : []).map(Number).filter(Number.isInteger));
+
 export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = false, navigateur = false, ctx, lancerTousPerso }) {
   const r = express.Router();
   const { enCours, progression, progLog, demarrerSuivi, terminerSuivi } = ctx;
@@ -109,12 +112,14 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
   }
 
   // ---- Recuperation (tous les clients ; utilisee aussi par le planificateur) ----
-  function lancerTous(extra = {}) {
+  // `ids` : seulement ces clients, sans sauter les récents (choix explicite). Un mot de passe
+  // refusé reste TOUJOURS ignoré : le rejouer peut faire bloquer le compte par la caisse.
+  function lancerTous(extra = {}, { ids } = {}) {
     if (enCours.has(`${source}:all`)) return { started: false };
-    const clients = db.listClients();
+    const clients = db.listClients().filter((c) => !ids || ids.has(c.id));
     const deverrouilles = clients.filter((c) => !c.verrouille);
     const ignores = clients.filter((c) => c.verrouille).map((c) => c.nom);
-    const reprise = filtrerReprise(deverrouilles);
+    const reprise = ids ? { aFaire: deverrouilles, ignores: 0 } : filtrerReprise(deverrouilles);
     const aTraiter = reprise.aFaire;
     enCours.add(`${source}:all`);
     ctx.resetArret();
@@ -124,6 +129,7 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
     // Disjoncteur : N echecs consecutifs = site de la caisse indisponible -> arret du lot
     // (la reprise repartira du premier client non recupere au prochain lancement).
     const disj = creerDisjoncteur();
+    const lot = {}; // partagé par les clients du lot (session du compte tiers CARCDSF)
     (async () => {
       // UN navigateur pour toute la tournee, prete a chaque client via `opts.browser`.
       // Avant, chaque client relancait un Chromium complet : sur 100 clients, 2 a 3
@@ -161,12 +167,12 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
           try {
             const creds = db.getClientCredentials(c.id);
             if (creds) {
-              let rr = await scraper(creds, { ...extra, onLog: progLog, browser: partage || undefined });
+              let rr = await scraper(creds, { ...extra, onLog: progLog, browser: partage || undefined, lot });
               // Vitesse adaptative : client rate a une vitesse acceleree (erreur technique) -> la
               // vitesse vient de baisser, on le refait une fois, plus lentement.
               if (rythme.aRefairePlusLent(source) && !rr?.ok) {
                 progLog(`[${c.nom}] Nouvel essai à vitesse réduite (erreur technique à vitesse accélérée).`);
-                rr = await scraper(creds, { ...extra, onLog: progLog, browser: partage || undefined });
+                rr = await scraper(creds, { ...extra, onLog: progLog, browser: partage || undefined, lot });
               }
               disj.noter(!!rr?.ok);
               progression.resultats.push({
@@ -214,5 +220,16 @@ export function creerRouteurSourceLogin(source, { db, scraper, tousDocuments = f
     res.json(resu);
   });
 
-  return { router: r, lancerTous: lancer };
+  // Une sélection de clients (même contrat que /api/scrape-selection des impôts). Le compte tiers
+  // CARCDSF passe aussi par ici, client par client mais sur une seule connexion (`lot`) : sa tournée
+  // unique traite tout le portefeuille.
+  r.post('/scrape-selection', (req, res) => {
+    const ids = idsRequete(req.body?.ids);
+    if (!ids.size) return res.status(400).json({ error: 'Aucun client sélectionné.' });
+    const resu = lancerTous(tousDocuments ? { tousDocuments: !!req.body?.tousDocuments } : {}, { ids });
+    if (!resu.started) return res.status(409).json({ error: `Une récupération ${SRC} est déjà en cours.` });
+    res.json(resu);
+  });
+
+  return { router: r, lancerTous: lancer, db };
 }

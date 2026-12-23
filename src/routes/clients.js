@@ -2,6 +2,7 @@
 // « Clients » transverse).
 import { listClients, getClientBySiret, listeNoire, createClient, importClients, updateClient, getClient, deleteClient, getCabinetFull } from '../db.js';
 import * as fusions from '../fusions-db.js';
+import * as attentes from '../attentes-db.js';
 
 export function installerClients(app) {
   // ---- Clients --------------------------------------------------------------
@@ -24,8 +25,10 @@ export function installerClients(app) {
   });
 
   app.put('/api/clients/:id', (req, res) => {
-    const c = updateClient(Number(req.params.id), req.body || {});
-    if (!c) return res.status(404).json({ error: 'Client introuvable.' });
+    const avant = getClient(Number(req.params.id));
+    if (!avant) return res.status(404).json({ error: 'Client introuvable.' });
+    const c = updateClient(avant.id, req.body || {});
+    if (c.siret !== avant.siret) attentes.reprendre({ source: 'impots', client_id: c.id, cause: 'introuvable' });
     res.json(c);
   });
 
@@ -46,6 +49,21 @@ export function installerClients(app) {
     const cabinetOk = entree.cabinet_id && getCabinetFull(entree.cabinet_id) ? entree.cabinet_id : null;
     const c = createClient({ nom: entree.nom || entree.siret, siret: entree.siret, cabinet_id: cabinetOk });
     res.json({ ok: true, nom: c.nom, client_id: c.id, sans_cabinet: !cabinetOk });
+  });
+
+  // ---- Dossiers mis de côté (« À traiter », avis manquants) ------------------
+  app.get('/api/attentes', (req, res) => res.json(attentes.listerAttentes()));
+  app.post('/api/attentes', (req, res) => {
+    try {
+      attentes.mettreDeCote(req.body || {}, req.user?.nom || req.user?.email);
+      res.status(201).json({ ok: true });
+    } catch (e) {
+      res.status(400).json({ error: e.message });
+    }
+  });
+  app.post('/api/attentes/reprendre', (req, res) => {
+    attentes.reprendre(req.body || {});
+    res.json({ ok: true });
   });
 
   // ---- Fusions de clients (vue « Clients » transverse) ----------------------

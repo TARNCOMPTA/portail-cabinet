@@ -56,6 +56,7 @@ function statut(etat) {
 // complet du robot reste au survol et dans la fiche du client. Rien de reconnu : le message tel quel.
 const INTROUVABLE = 'Dossier introuvable sur le site';
 const MOTIFS = [
+  [/compte tiers.*refus/i, 'Compte tiers refusé'],
   [/habilitation/i, 'Habilitation manquante'],
   [/aucun r[ée]sultat|dossier.*introuvable/i, INTROUVABLE],
   [/code de sécurité|double authentification/i, 'Code de sécurité non reçu'],
@@ -70,7 +71,7 @@ const MOTIFS = [
 const motifCourt = (message) => MOTIFS.find(([forme]) => forme.test(message))?.[1] || message;
 // Relancer n'y changera rien : c'est la fiche, le compte ou la caisse qu'il faut voir d'abord.
 const modifieDepuis = (c) => String(c.updated_at || '') > String(c.dernier_run || '');
-const SANS_ISSUE = ['Habilitation manquante', INTROUVABLE, 'Compte bloqué par la caisse', 'Compte non configuré'];
+const SANS_ISSUE = ['Habilitation manquante', INTROUVABLE, 'Compte bloqué par la caisse', 'Compte non configuré', 'Compte tiers refusé'];
 const attendAction = (c) => {
   const etat = etatClient(c);
   return etat !== 'succes' && !(etat === 'echec' && SANS_ISSUE.includes(motifCourt(c.dernier_message || '')) && !modifieDepuis(c));

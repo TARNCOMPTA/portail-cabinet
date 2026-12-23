@@ -28,6 +28,15 @@ export function creerCabinets(db, { indexName, exigeMotDePasse = false } = {}) {
     db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS ${indexName} ON cabinets(lower(login))`);
   }
 
+  // Date du dernier changement d'identifiant ou de mot de passe (null : jamais depuis l'ajout).
+  if (
+    !db
+      .prepare('PRAGMA table_info(cabinets)')
+      .all()
+      .some((c) => c.name === 'acces_modifie_le')
+  )
+    db.exec('ALTER TABLE cabinets ADD COLUMN acces_modifie_le TEXT');
+
   function listCabinets() {
     return db
       .prepare(
@@ -60,7 +69,16 @@ export function creerCabinets(db, { indexName, exigeMotDePasse = false } = {}) {
     const c = db.prepare('SELECT * FROM cabinets WHERE id = ?').get(id);
     if (!c) return null;
     const enc = password ? encrypt(String(password)) : c.password_enc;
-    db.prepare('UPDATE cabinets SET libelle = ?, login = ?, password_enc = ? WHERE id = ?').run(libelle ?? c.libelle, login ?? c.login, enc, id);
+    // Ressaisir le même mot de passe n'est pas le corriger (même règle que creer-source-db.js).
+    let meme = (login ?? c.login) === c.login;
+    try {
+      if (meme && password) meme = !!c.password_enc && decrypt(c.password_enc) === String(password);
+    } catch {
+      meme = false; // ancien mot de passe illisible (clé changée)
+    }
+    db.prepare(
+      `UPDATE cabinets SET libelle = ?, login = ?, password_enc = ?, acces_modifie_le = ${meme ? 'acces_modifie_le' : "datetime('now')"} WHERE id = ?`,
+    ).run(libelle ?? c.libelle, login ?? c.login, enc, id);
     return db.prepare('SELECT id, libelle, login FROM cabinets WHERE id = ?').get(id);
   }
   function deleteCabinet(id) {

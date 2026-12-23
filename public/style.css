@@ -878,11 +878,9 @@ li.aide,
   line-height: 1.55;
 }
 /* « Trier », « Vider » : pour la liste à vérifier, pas pour la recherche des doublons. */
+#tab-documents:has(#docs-onglet-manquants[aria-selected='true']) > .page-head .row-actions,
 #tab-quarantaine:has(#q-onglet-doublons[aria-selected='true']) > .page-head .row-actions {
   visibility: hidden;
-}
-#dash-quarantaine {
-  margin: 0;
 }
 .vide,
 .vide-cab {
@@ -1295,6 +1293,66 @@ table.clients .refs {
 .suite {
   margin-top: 10px;
 }
+/* À traiter : une ligne par cause, l'action à droite ; la liste des clients s'ouvre dessous. */
+#docs-vue-manquants .panel-head {
+  align-items: center;
+  margin-top: 14px;
+}
+#manquants-aide {
+  margin: 0;
+}
+.cause {
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.cause:first-child {
+  border-top-color: var(--ink);
+}
+.cause .aide {
+  flex: 1;
+  max-width: none;
+  margin: 0;
+}
+.cause-nom {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+span.cause-nom {
+  padding-left: 22px;
+  cursor: default;
+}
+button.cause-nom:hover {
+  color: var(--accent);
+}
+.cause-nom i {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--muted);
+}
+.cause-nom[aria-expanded='false'] i {
+  transform: rotate(-90deg);
+}
+.cause-nom b {
+  margin-right: 2px;
+  font-variant-numeric: tabular-nums;
+}
+#dash-causes > table,
+#dash-causes > .suite {
+  margin-left: 24px;
+  width: calc(100% - 24px);
+}
+#dash-causes > .suite {
+  width: auto;
+  margin-block: 10px 14px;
+}
 table.clients .nom,
 #table-docs .lien-ligne {
   font-weight: 600;
@@ -1420,6 +1478,15 @@ table.clients td.refs {
   border-radius: var(--radius);
   background: var(--card);
   box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+}
+@media (max-width: 700px) {
+  .barre-selection {
+    flex-wrap: wrap;
+    padding-left: 8px;
+  }
+  .barre-selection span {
+    flex-basis: 100%;
+  }
 }
 .barre-selection span {
   margin-right: 8px;
@@ -1997,6 +2064,40 @@ tr.ouverte {
 #table-planif tr.inactive td {
   color: var(--muted);
 }
+/* Sept jours côte à côte, chacun une case à cocher. */
+.planif-jours {
+  display: inline-flex;
+  gap: 4px;
+}
+.planif-jours label {
+  position: relative;
+}
+.planif-jours input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.planif-jours span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: var(--h-sm);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--t-sm);
+  color: var(--ink-soft);
+}
+.planif-jours input:checked + span {
+  border-color: var(--plein);
+  background: var(--plein);
+  color: #fff;
+}
+.planif-jours input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 #tab-quarantaine .panel > .row-actions {
   margin-top: 14px;
 }
@@ -2126,6 +2227,12 @@ dialog::backdrop {
   margin: 28px 0 8px;
   font-size: var(--t-lg);
 }
+.fiche .fenetre-tete {
+  align-items: center;
+}
+.fiche .fenetre-tete .row-actions {
+  margin-left: auto;
+}
 .fiche .panel-head {
   margin: 24px 0 4px;
 }
@@ -2134,6 +2241,107 @@ dialog::backdrop {
 }
 .fiche thead th {
   position: static;
+}
+#de-cote-message {
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+#dash-debut {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.de-cote-delai input {
+  accent-color: var(--accent);
+}
+.de-cote-delai {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 18px 0 14px;
+  padding: 0;
+  border: 0;
+  font-size: var(--t-sm);
+}
+.de-cote-delai legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.de-cote-delai label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Nouveau client : une ligne par organisme, ses champs s'ouvrent quand on la coche. */
+/* min-width : un fieldset refuse sinon de rétrécir sous son contenu. */
+.nc-liste {
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+.nc-liste legend {
+  padding: 0 0 6px;
+  font-weight: 700;
+}
+.nc-organisme {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.nc-choix {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+.nc-choix .aide {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+.nc-choix:has(input:disabled) b {
+  color: var(--muted);
+  font-weight: 400;
+}
+.nc-organisme .form-grid {
+  padding: 8px 0 6px 26px;
+}
+#nouveau-client .form-actions .primary {
+  order: 1;
+}
+#nc-siren-aide:empty {
+  display: none;
+}
+#nc-siren-aide {
+  margin: 8px 0 0;
+}
+/* Choisir des clients dans une liste, groupés par organisme. */
+.fenetre-choix .choix-liste {
+  max-height: 46vh;
+  overflow-y: auto;
+  border-block: 1px solid var(--border);
+}
+.fenetre-choix fieldset {
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+}
+.fenetre-choix legend {
+  padding: 0;
+  font-weight: 700;
+}
+.fenetre-choix label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+}
+.fenetre-choix label .aide {
+  margin: 0 0 0 auto;
+  font-size: var(--t-sm);
 }
 .fenetre-question {
   width: min(440px, calc(100vw - 32px));
@@ -2196,6 +2404,11 @@ dialog::backdrop {
 /* Au-dessus de la barre de sélection : un message ne couvre pas ses boutons. */
 body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   bottom: 84px;
+}
+@media (max-width: 700px) {
+  body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
+    bottom: 150px;
+  }
 }
 .toast-item {
   padding: 12px 16px;
@@ -2270,6 +2483,9 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
   height: var(--h-doigt);
   margin-top: 10px;
   font-size: var(--t);
+}
+.porte .btn + .aide {
+  margin-top: 16px;
 }
 .porte-err {
   margin: 0 0 6px;
@@ -2592,6 +2808,31 @@ body:has(.tab-pane:not([hidden]) .barre-selection:not([hidden])) #toast {
     position: absolute;
     left: 0;
     top: 16px;
+  }
+  .cause {
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  .cause-nom {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: var(--h-doigt);
+    white-space: normal;
+  }
+  span.cause-nom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cause .aide {
+    flex: 1 0 100%;
+    order: 1;
+    padding-left: 22px;
+  }
+  #dash-causes > table,
+  #dash-causes > .suite {
+    margin-left: 0;
+    width: 100%;
   }
   /* Listes longues : le nom, une ligne de repères, puis l'état et les actions. */
   .sur-tel {

@@ -270,3 +270,40 @@ test('espace sages-femmes : compte, appareil et clients distincts (login tiers:1
   assert.equal(recu.base, 1);
   assert.ok(appels.includes('GET /InternetWebServices/1/internaute/adhGere/V1/1234500'));
 });
+
+// Une sélection (« Récupérer les 8 ») passe client par client, avec un `lot` commun.
+const connexions = (depuis) => appels.slice(depuis).filter((a) => a.endsWith('/internaute/connexion/V1')).length;
+async function lot(n, scraper = async () => ({ ok: true, docs: [] })) {
+  const avant = appels.length;
+  const commun = {};
+  const notes = [];
+  const r = [];
+  for (let i = 0; i < n; i++)
+    r.push(await tiers.scrapeUnClientTiers(scraper, { id: i, nom: `C${i}`, login: 'tiers:1234500' }, { lot: commun, noterEchec: (m) => notes.push(m) }));
+  return { r, notes, connexions: connexions(avant) };
+}
+test('sélection : une seule connexion pour tous ; refusée, elle n’est jamais rejouée', async () => {
+  tiers.enregistrerTiers({ login: 'cabinet', password: 'secret', base: 0 });
+  const s = tiers.ouvrirSessionTiers();
+  await saisirQuandDemande([CODE]);
+  await s;
+  const bon = await lot(4);
+  assert.ok(bon.r.every((x) => x.ok));
+  assert.equal(bon.connexions, 1);
+  tiers.enregistrerTiers({ password: 'faux', base: 0 });
+  const refus = await lot(8);
+  assert.ok(refus.r.every((x) => !x.ok && /refusée/.test(x.error)));
+  assert.equal(refus.connexions, 1);
+  assert.equal(refus.notes.length, 8, 'chaque échec est noté');
+  assert.equal((await lot(1)).connexions, 1, 'un nouveau lancement repart de zéro');
+});
+test('sélection : un client en échec ne prive pas les suivants d’une session neuve', async () => {
+  tiers.enregistrerTiers({ password: 'secret', base: 0 });
+  let n = 0;
+  const { r, connexions: c } = await lot(3, async () => ({ ok: ++n !== 1, docs: [] }));
+  assert.deepEqual(
+    r.map((x) => x.ok),
+    [false, true, true],
+  );
+  assert.equal(c, 2);
+});

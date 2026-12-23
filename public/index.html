@@ -138,6 +138,7 @@
         <section class="panel flush progress-panel" id="panel-captcha" hidden>
           <div class="panel-head">
             <h2 id="captcha-titre">Captcha impôts&nbsp;: recopie le code</h2>
+            <span class="aide" id="captcha-reste"></span>
           </div>
           <p class="aide" id="captcha-aide">
             Le robot attend le code&nbsp;: recopie l'image ci-dessous puis valide — la connexion et la récupération s'enchaînent toutes seules. (La fenêtre
@@ -162,6 +163,9 @@
               <h1>Tableau de bord</h1>
               <p id="dash-resume"></p>
             </div>
+            <div class="row-actions">
+              <button type="button" class="btn" data-nouveau-client><i class="ph ph-plus" aria-hidden="true"></i> Nouveau client</button>
+            </div>
           </div>
 
           <section class="panel flush progress-panel" id="panel-progress" hidden>
@@ -171,6 +175,7 @@
                 <a id="btn-voir-navigateur" class="btn small primary" href="/vnc/vnc_lite.html?path=vnc/websockify" target="_blank" rel="noopener" hidden
                   ><i class="ph ph-monitor"></i> Voir le navigateur (captcha)</a
                 >
+                <button type="button" class="btn small" id="btn-prevenir" hidden>Me prévenir</button>
                 <span class="row-actions" id="progress-arrets"></span>
                 <button type="button" class="btn small" id="progress-masquer" hidden>Masquer</button>
               </span>
@@ -193,18 +198,10 @@
             </details>
           </section>
 
-          <p class="note" id="dash-quarantaine" hidden><span></span> <button type="button" class="btn small" data-goto="quarantaine">Vérifier</button></p>
-
           <section class="panel" aria-labelledby="dash-traiter-titre">
-            <div class="panel-head">
-              <h2 id="dash-traiter-titre">À traiter</h2>
-              <select id="dash-traiter-filtre" aria-label="Filtrer la liste à traiter">
-                <option value="">Tous</option>
-                <option value="bloque">Mot de passe refusé</option>
-                <option value="echec">En échec</option>
-                <option value="corrige">À relancer</option>
-              </select>
-            </div>
+            <h2 id="dash-traiter-titre">À traiter</h2>
+            <!-- Une ligne par cause ; la table et son bouton se placent sous la cause ouverte. -->
+            <div id="dash-causes"></div>
             <table id="dash-traiter-table" class="clients compacte" hidden>
               <thead>
                 <tr>
@@ -217,6 +214,7 @@
               <tbody></tbody>
             </table>
             <button type="button" class="btn small suite" id="dash-traiter-plus" hidden></button>
+            <ol id="dash-debut" hidden></ol>
             <p class="vide" id="dash-traiter-vide" hidden>Rien à traiter&nbsp;: le dernier passage a réussi pour tous les clients.</p>
           </section>
 
@@ -237,10 +235,27 @@
             </table>
           </section>
 
+          <section class="panel" id="dash-attendus" hidden>
+            <h2>Avis de l'année</h2>
+            <table class="compacte">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th data-carte="large">Clients qui l'ont reçu</th>
+                  <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
           <section class="panel" id="dash-recents" hidden>
             <div class="panel-head">
               <h2>Derniers documents récupérés</h2>
-              <button type="button" class="btn small" data-goto="documents">Tous les documents</button>
+              <span class="row-actions">
+                <button type="button" class="btn small" id="dash-nouveaux" hidden></button>
+                <button type="button" class="btn small" data-goto="documents">Tous les documents</button>
+              </span>
             </div>
             <table id="dash-docs" class="compacte deux-rangs">
               <thead>
@@ -1068,7 +1083,37 @@
               </button>
             </div>
           </div>
-          <section class="panel">
+          <div class="onglets" role="tablist" aria-label="Documents">
+            <button type="button" role="tab" id="docs-onglet-liste" aria-controls="docs-vue-liste" aria-selected="true">Récupérés</button>
+            <button type="button" role="tab" id="docs-onglet-manquants" aria-controls="docs-vue-manquants" aria-selected="false" tabindex="-1">
+              Manquants <span class="compteur" id="docs-manquants-compte"></span>
+            </button>
+          </div>
+          <section class="panel" id="docs-vue-manquants" role="tabpanel" aria-labelledby="docs-onglet-manquants" hidden>
+            <div class="segments" id="manquants-types" role="group" aria-label="Avis attendu"></div>
+            <div class="panel-head">
+              <p class="aide" id="manquants-aide"></p>
+              <span class="row-actions"
+                ><button type="button" class="btn" id="manquants-ecartes" hidden></button><button type="button" class="btn primary" id="manquants-lot"></button
+              ></span>
+            </div>
+            <table id="table-manquants" class="clients compacte">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Identifiant</th>
+                  <th data-carte="large">Dernière récupération</th>
+                  <th data-carte="actions"><span class="hors-ecran">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div class="pagination" id="pagination-manquants" data-nom="client" hidden></div>
+            <p class="vide" id="manquants-vide" hidden>
+              Aucun avis manquant&nbsp;: chaque client qui avait reçu celui de l'an dernier a reçu celui de l'année.
+            </p>
+          </section>
+          <section class="panel" id="docs-vue-liste" role="tabpanel" aria-labelledby="docs-onglet-liste">
             <div class="toolbar">
               <input type="search" id="search-docs" aria-label="Rechercher un document" placeholder="Client, document, date" autocomplete="off" />
               <select id="docs-filtre-source" aria-label="Filtrer par organisme">
@@ -1076,6 +1121,13 @@
               </select>
               <select id="docs-filtre-annee" aria-label="Filtrer par année">
                 <option value="">Toutes les années</option>
+              </select>
+              <select id="docs-filtre-recus" aria-label="Filtrer par date d'arrivée">
+                <option value="">Arrivés à toute date</option>
+                <option value="0">Arrivés aujourd'hui</option>
+                <option value="1">Arrivés depuis hier</option>
+                <option value="7">Arrivés depuis 7 jours</option>
+                <option value="30">Arrivés depuis 30 jours</option>
               </select>
               <select id="docs-filtre-paiement" aria-label="Filtrer les avis CFE par mode de paiement">
                 <option value="">Tous les paiements CFE</option>
@@ -1258,12 +1310,18 @@
           <div class="page-head">
             <div>
               <h1>Clients</h1>
-              <p>Une fiche par personne ou société. Coche deux fiches du même client pour les fusionner.</p>
+              <p>Une fiche par personne ou société, tous organismes réunis.</p>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn primary" data-nouveau-client><i class="ph ph-plus" aria-hidden="true"></i> Nouveau client</button>
             </div>
           </div>
           <section class="panel">
             <div class="toolbar">
               <input type="search" id="pc-recherche" aria-label="Rechercher un client" placeholder="Nom, SIREN, identifiant" autocomplete="off" />
+              <select id="pc-filtre-source" aria-label="Filtrer par organisme">
+                <option value="">Tous les organismes</option>
+              </select>
               <select id="pc-filtre-etat" aria-label="Filtrer par état">
                 <option value="">Tous</option>
                 <option value="bloque">Mot de passe refusé</option>
@@ -1276,7 +1334,9 @@
             <table id="table-par-client" class="clients compacte">
               <thead>
                 <tr>
-                  <th class="col-check"><span class="hors-ecran">Sélection</span></th>
+                  <th class="col-check">
+                    <label class="case"><input type="checkbox" id="pc-tout" aria-label="Sélectionner tous les clients de la liste" /></label>
+                  </th>
                   <th class="triable" data-sort="nom"><button type="button">Client</button></th>
                   <th>Organismes</th>
                   <th class="triable num" data-sort="nb_docs"><button type="button">Documents</button></th>
@@ -1290,7 +1350,9 @@
             <div class="barre-selection" id="pc-selection" role="region" aria-label="Sélection" hidden>
               <span id="pc-selection-nb"></span>
               <button type="button" class="btn small" id="pc-vider">Désélectionner</button>
-              <button type="button" class="btn small primary" id="pc-fusionner" disabled>Fusionner</button>
+              <button type="button" class="btn small" id="pc-fusionner" disabled>Fusionner</button>
+              <button type="button" class="btn small" id="pc-zip">Documents en ZIP</button>
+              <button type="button" class="btn small primary" id="pc-recuperer">Récupérer</button>
             </div>
           </section>
         </div>
@@ -1557,7 +1619,7 @@
                   <tr>
                     <th>Organisme</th>
                     <th>Actif</th>
-                    <th>Jour</th>
+                    <th>Jours</th>
                     <th>Heure (Paris)</th>
                     <th>Prochain passage</th>
                     <th><span class="hors-ecran">Actions</span></th>
@@ -1570,6 +1632,15 @@
                 <button type="button" class="btn primary" id="planif-save">Enregistrer</button>
                 <span class="aide" id="planif-info" role="status"></span>
               </div>
+            </section>
+
+            <section class="panel">
+              <h2>Deuxième essai</h2>
+              <p class="aide">
+                Une heure après une tournée automatique, le portail reprend une fois les clients dont l'échec était passager&nbsp;: site indisponible, session
+                coupée. Jamais un mot de passe refusé ni un compte bloqué. Concerne l'URSSAF, la CARPIMKO, la CARMF et la CARPV.
+              </p>
+              <label class="nc-choix"><input type="checkbox" id="relance-auto" /> Relancer seul les échecs passagers</label>
             </section>
 
             <section class="panel" id="panel-rythme">
@@ -1871,6 +1942,14 @@
               <div class="form-actions">
                 <button type="button" class="btn primary" id="branding-enregistrer">Enregistrer</button>
               </div>
+            </section>
+            <section class="panel" id="panel-lien-client" hidden>
+              <h2>Mots de passe saisis par les clients</h2>
+              <p class="aide">
+                Quand une caisse ou impots.gouv refuse un mot de passe, le client peut saisir lui-même le nouveau, sur une page publique de ce portail. Le lien
+                sert une seule fois, pendant 7 jours, et n'affiche aucune donnée. Désactiver annule les liens déjà envoyés.
+              </p>
+              <label class="nc-choix"><input type="checkbox" id="lien-client-actif" /> Autoriser les liens pour les clients</label>
             </section>
             <section class="panel" id="panel-maj" hidden>
               <h2>Mise à jour du portail</h2>
@@ -2217,7 +2296,11 @@
     <dialog class="fenetre fiche" id="fiche-client" aria-labelledby="fiche-titre">
       <div class="fenetre-tete">
         <h2 id="fiche-titre" tabindex="-1" autofocus></h2>
-        <button type="button" class="btn small" id="fiche-separer" hidden>Séparer les fiches</button>
+        <span class="row-actions">
+          <button type="button" class="btn small" id="fiche-separer" hidden>Séparer les fiches</button>
+          <button type="button" class="btn small" id="fiche-ajouter">Ajouter un organisme</button>
+          <button type="button" class="btn small primary" id="fiche-tout" hidden>Tout récupérer</button>
+        </span>
         <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
       </div>
       <table id="fiche-organismes" class="clients compacte">
@@ -2233,8 +2316,11 @@
       </table>
       <div class="panel-head">
         <h3>Documents</h3>
-        <div class="segments" id="fiche-sources" role="group" aria-label="Documents par organisme" hidden></div>
+        <span class="row-actions">
+          <button type="button" class="btn small" id="fiche-zip" hidden><i class="ph ph-download-simple" aria-hidden="true"></i> Télécharger en ZIP</button>
+        </span>
       </div>
+      <div class="segments" id="fiche-sources" role="group" aria-label="Documents par organisme" hidden></div>
       <table id="fiche-docs" class="compacte deux-rangs" hidden>
         <thead>
           <tr>
@@ -2246,6 +2332,63 @@
         <tbody></tbody>
       </table>
       <p class="vide" id="fiche-vide"></p>
+    </dialog>
+
+    <dialog class="fenetre" id="de-cote" aria-labelledby="de-cote-titre">
+      <div class="fenetre-tete">
+        <h2 id="de-cote-titre"></h2>
+        <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <form>
+        <div id="de-cote-client" hidden>
+          <label class="champ"
+            >Message pour le client
+            <textarea id="de-cote-message" rows="9"></textarea>
+          </label>
+          <span class="row-actions">
+            <button type="button" class="btn small" id="de-cote-copier">Copier le message</button>
+            <button type="button" class="btn small" id="de-cote-lien" hidden>Ajouter un lien de saisie</button>
+          </span>
+        </div>
+        <fieldset class="de-cote-delai">
+          <legend>M'en reparler</legend>
+          <label><input type="radio" name="jours" value="3" /> dans 3 jours</label>
+          <label><input type="radio" name="jours" value="7" checked /> dans une semaine</label>
+          <label><input type="radio" name="jours" value="30" /> dans un mois</label>
+        </fieldset>
+        <label class="champ"
+          >Note pour l'équipe (facultative)<input name="note" maxlength="300" placeholder="Ex : appelé le 12, il rappelle" autocomplete="off"
+        /></label>
+        <p class="aide">Il revient dans «&nbsp;À traiter&nbsp;» à cette date, ou plus tôt si son état change.</p>
+        <div class="form-actions">
+          <button type="button" class="btn" data-fermer>Annuler</button>
+          <button type="submit" class="btn primary">Mettre de côté</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="fenetre" id="nouveau-client" aria-labelledby="nc-titre">
+      <div class="fenetre-tete">
+        <h2 id="nc-titre">Nouveau client</h2>
+        <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <form>
+        <div class="form-grid">
+          <label>Nom du client<input name="nom" required placeholder="Ex : DUPONT Marie / SARL ..." autocomplete="off" /></label>
+          <label>SIREN ou SIRET<input name="siren" inputmode="numeric" placeholder="Ex : 12345678900012" autocomplete="off" /></label>
+        </div>
+        <p class="aide" id="nc-siren-aide" role="status"></p>
+        <p class="note" id="nc-existe" hidden>Un client porte déjà ce nom. <button type="button" class="btn small">Ouvrir sa fiche</button></p>
+        <fieldset class="nc-liste">
+          <legend>Organismes à suivre</legend>
+          <div id="nc-organismes"></div>
+        </fieldset>
+        <div class="form-actions">
+          <button type="button" class="btn" data-fermer>Annuler</button>
+          <button type="submit" class="btn primary" value="recuperer">Enregistrer et récupérer</button>
+          <button type="submit" class="btn" value="enregistrer">Enregistrer</button>
+        </div>
+      </form>
     </dialog>
 
     <dialog class="fenetre" id="dialog-docs" aria-labelledby="docs-titre">
@@ -2268,5 +2411,6 @@
     <script src="carcdsf.js"></script>
     <script src="carpv.js"></script>
     <script src="ir.js"></script>
+    <script src="nouveau-client.js"></script>
   </body>
 </html>
