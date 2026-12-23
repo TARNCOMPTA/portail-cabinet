@@ -2233,6 +2233,48 @@ dialog::backdrop {
 .fiche thead th {
   position: static;
 }
+/* Nouveau client : une ligne par organisme, ses champs s'ouvrent quand on la coche. */
+/* min-width : un fieldset refuse sinon de rétrécir sous son contenu. */
+.nc-liste {
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+.nc-liste legend {
+  padding: 0 0 6px;
+  font-weight: 700;
+}
+.nc-organisme {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.nc-choix {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+.nc-choix .aide {
+  margin: 0;
+  font-size: var(--t-sm);
+}
+.nc-choix:has(input:disabled) b {
+  color: var(--muted);
+  font-weight: 400;
+}
+.nc-organisme .form-grid {
+  padding: 8px 0 6px 26px;
+}
+#nouveau-client .form-actions .primary {
+  order: 1;
+}
+#nc-siren-aide:empty {
+  display: none;
+}
+#nc-siren-aide {
+  margin: 8px 0 0;
+}
 /* Choisir des clients dans une liste, groupés par organisme. */
 .fenetre-choix .choix-liste {
   max-height: 46vh;

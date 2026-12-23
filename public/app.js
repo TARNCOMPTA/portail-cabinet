@@ -355,7 +355,7 @@ async function chargerClients() {
   sel.innerHTML =
     '<option value="">Tous les comptes</option>' + cabinetsCache.map((c) => `<option value="${c.id}">${esc(c.libelle || c.login)}</option>`).join('');
   sel.value = courant;
-  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir, corriger: corrigerCompte });
+  publierClients('impots', clientsAll, { recuperer: recupererImpots, editer: remplir, corriger: corrigerCompte, recharger: chargerClients });
   renderClients();
 }
 
@@ -1702,7 +1702,7 @@ function rendreParClient() {
   majVide($('#pc-vide'), {
     total: pcClients.length,
     affiches: liste.length,
-    rien: "Aucun client pour l'instant. Ajoute les premiers depuis la page d'un organisme.",
+    rien: "Aucun client pour l'instant. Ajoute le premier avec « Nouveau client ».",
     table: $('#table-par-client'),
   });
   majBoutonFusion();

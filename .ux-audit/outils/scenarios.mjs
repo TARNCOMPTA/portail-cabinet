@@ -158,6 +158,17 @@ export const PARCOURS = [
       await g.clic(g.p.locator('#table-carpimko-clients tr', { hasText: n }).getByRole('button', { name: /^Récupérer/ }));
       await g.repos();
     },
+    async apres(g) {
+      await g.clic('#tab-dashboard [data-nouveau-client]');
+      await g.saisir('#nouveau-client [name=nom]', 'ZELLER Nouvelle', { clic: false }); // déjà au clavier
+      await g.saisir('#nouveau-client [name=siren]', '81234567800012');
+      await g.clic('#nouveau-client [data-org=carpimko] .nc-coche');
+      await g.saisir('#nouveau-client [name=carpimko-login]', '7788990', { clic: false });
+      await g.saisir('#nouveau-client [name=carpimko-password]', 'motdepasse1');
+      await g.clic('#nouveau-client [value=recuperer]');
+      await captcha(g);
+      await g.repos();
+    },
     async verifier(g) {
       for (const s of ['impots', 'urssaf', 'carpimko']) {
         const c = (await g.api(s === 'impots' ? '/api/clients' : `/api/${s}/clients`)).filter((x) => x.nom === 'ZELLER Nouvelle');

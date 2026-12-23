@@ -162,6 +162,11 @@
               <h1>Tableau de bord</h1>
               <p id="dash-resume"></p>
             </div>
+            <div class="row-actions">
+              <button type="button" class="btn" data-nouveau-client>
+                <i class="ph ph-plus" aria-hidden="true"></i> <span class="sauf-tel">Nouveau client</span>
+              </button>
+            </div>
           </div>
 
           <section class="panel flush progress-panel" id="panel-progress" hidden>
@@ -1304,6 +1309,11 @@
               <h1>Clients</h1>
               <p>Une fiche par personne ou société. Coche deux fiches du même client pour les fusionner.</p>
             </div>
+            <div class="row-actions">
+              <button type="button" class="btn primary" data-nouveau-client>
+                <i class="ph ph-plus" aria-hidden="true"></i> <span class="sauf-tel">Nouveau client</span>
+              </button>
+            </div>
           </div>
           <section class="panel">
             <div class="toolbar">
@@ -2263,6 +2273,7 @@
         <h2 id="fiche-titre" tabindex="-1" autofocus></h2>
         <span class="row-actions">
           <button type="button" class="btn small" id="fiche-separer" hidden>Séparer les fiches</button>
+          <button type="button" class="btn small" id="fiche-ajouter">Ajouter un organisme</button>
           <button type="button" class="btn small primary" id="fiche-tout" hidden>Tout récupérer</button>
         </span>
         <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
@@ -2298,6 +2309,30 @@
       <p class="vide" id="fiche-vide"></p>
     </dialog>
 
+    <dialog class="fenetre" id="nouveau-client" aria-labelledby="nc-titre">
+      <div class="fenetre-tete">
+        <h2 id="nc-titre">Nouveau client</h2>
+        <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <form>
+        <div class="form-grid">
+          <label>Nom du client<input name="nom" required placeholder="Ex : DUPONT Marie / SARL ..." autocomplete="off" /></label>
+          <label>SIREN ou SIRET<input name="siren" inputmode="numeric" placeholder="Ex : 12345678900012" autocomplete="off" /></label>
+        </div>
+        <p class="aide" id="nc-siren-aide" role="status"></p>
+        <p class="note" id="nc-existe" hidden>Un client porte déjà ce nom. <button type="button" class="btn small">Ouvrir sa fiche</button></p>
+        <fieldset class="nc-liste">
+          <legend>Organismes à suivre</legend>
+          <div id="nc-organismes"></div>
+        </fieldset>
+        <div class="form-actions">
+          <button type="button" class="btn" data-fermer>Annuler</button>
+          <button type="submit" class="btn primary" value="recuperer">Enregistrer et récupérer</button>
+          <button type="submit" class="btn" value="enregistrer">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog class="fenetre" id="dialog-docs" aria-labelledby="docs-titre">
       <div class="fenetre-tete">
         <h2 id="docs-titre">Documents</h2>
@@ -2318,5 +2353,6 @@
     <script src="carcdsf.js"></script>
     <script src="carpv.js"></script>
     <script src="ir.js"></script>
+    <script src="nouveau-client.js"></script>
   </body>
 </html>
