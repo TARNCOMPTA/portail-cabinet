@@ -1378,8 +1378,19 @@ function calculerManquants() {
     }
     if (!annee) return [];
     const suivis = (PORTEFEUILLE[t.source]?.clients || []).filter((c) => annees.has(c.id));
-    const manquants = suivis.filter((c) => annees.get(c.id).has(annee - 1) && !annees.get(c.id).has(annee)).map((c) => ({ o, c }));
-    return [{ ...t, annee, recus: suivis.filter((c) => annees.get(c.id).has(annee)).length, manquants }];
+    const cause = t.cle + annee;
+    const attendus = suivis.filter((c) => annees.get(c.id).has(annee - 1) && !annees.get(c.id).has(annee)).map((c) => ({ o, c }));
+    const manquants = attendus.filter((x) => !enAttente(t.source, x.c.id, cause));
+    return [
+      {
+        ...t,
+        annee,
+        cause,
+        recus: suivis.filter((c) => annees.get(c.id).has(annee)).length,
+        manquants,
+        ecartes: attendus.filter((x) => !manquants.includes(x)),
+      },
+    ];
   });
   rendreAttendus();
   rendreManquants();
@@ -1410,7 +1421,7 @@ $('#dash-attendus').addEventListener('click', (e) => {
   rendreManquants();
 });
 function rendreManquants() {
-  const types = avisAttendus.filter((t) => t.manquants.length);
+  const types = avisAttendus.filter((t) => t.manquants.length || t.ecartes.length);
   const total = types.reduce((n, t) => n + t.manquants.length, 0);
   $('#docs-manquants-compte').textContent = total || '';
   const t = types.find((x) => x.cle === avisChoisi) || types[0];
@@ -1427,6 +1438,9 @@ function rendreManquants() {
       .join(''),
   );
   $('#manquants-aide').textContent = `Ces clients ont reçu celui de ${t.annee - 1}, pas encore celui de ${t.annee}.`;
+  $('#manquants-lot').hidden = !t.manquants.length;
+  $('#manquants-ecartes').hidden = !t.ecartes.length;
+  $('#manquants-ecartes').textContent = `Reprendre ${t.ecartes.length > 1 ? `les ${t.ecartes.length} écartés` : 'l’écarté'}`;
   $('#manquants-lot').textContent = t.manquants.length > 1 ? `Récupérer les ${t.manquants.length}` : 'Récupérer';
   const par = 20;
   const pages = Math.max(1, Math.ceil(t.manquants.length / par));
@@ -1441,7 +1455,7 @@ function rendreManquants() {
         <td class="nom">${lienClient(o.key, c)}</td>
         <td class="siret">${esc(c[o.cleId] || '')}</td>
         <td>${celluleEtat(c)}</td>
-        <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
+        <td><div class="row-actions"><button type="button" class="btn small" data-ecarter="${c.id}" title="Ce client ne recevra pas d’avis cette année">Ne plus attendre</button>${boutonClient(o.key, c)}</div></td>
       </tr>`,
       )
       .join(''),
@@ -1465,8 +1479,20 @@ $('#manquants-types').addEventListener('click', (e) => {
   rendreManquants();
   $(`#manquants-types [data-valeur="${avisChoisi}"]`).focus();
 });
+const avisAffiche = () => avisAttendus.find((x) => x.cle === $('#manquants-types [aria-pressed=true]').dataset.valeur);
+$('#table-manquants').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ecarter]');
+  if (!b) return;
+  const t = avisAffiche();
+  b.disabled = true;
+  await deCote('/api/attentes', { source: t.source, client_id: b.dataset.ecarter, cause: t.cause, jusqu: `${t.annee + 1}-12-31` });
+});
+$('#manquants-ecartes').addEventListener('click', async () => {
+  const t = avisAffiche();
+  for (const x of t.ecartes) await deCote('/api/attentes/reprendre', { source: t.source, client_id: x.c.id, cause: t.cause });
+});
 $('#manquants-lot').addEventListener('click', () => {
-  const t = avisAttendus.find((x) => x.cle === avisChoisi && x.manquants.length) || avisAttendus.find((x) => x.manquants.length);
+  const t = avisAffiche();
   recupererEnsemble(t.manquants.filter((x) => etatClient(x.c) !== 'bloque'));
 });
 
@@ -2246,7 +2272,77 @@ const CAUSES = [
     texteLot: (n) => (n > 1 ? `Récupérer les ${n}` : 'Récupérer'),
     agir: recupererEnsemble,
   },
+  {
+    cle: 'cote',
+    nom: (n) => (n > 1 ? 'dossiers mis de côté' : 'dossier mis de côté'),
+    aide: 'De retour à la date prévue, ou plus tôt si l’état change.',
+  },
 ];
+// Ce qui dépend de quelqu'un d'autre peut attendre ; le reste se règle d'un bouton.
+const REPORTABLES = ['mdp', 'introuvable', 'voir'];
+
+// ---- Dossiers mis de côté ----------------------------------------------------
+let attentes = [];
+let attentesLues = false;
+const enAttente = (source, id, cause) => attentes.find((a) => a.source === source && a.client_id === id && a.cause === cause);
+async function chargerAttentes() {
+  attentes = await api('/api/attentes').catch(() => attentes);
+  attentesLues = true;
+  rendreATraiter();
+  calculerManquants();
+}
+// Dossier réglé : sa mise de côté tombe, pour ne pas cacher un prochain incident.
+function reglerAttentes(source, id) {
+  for (const cause of REPORTABLES) {
+    const a = enAttente(source, id, cause);
+    if (!a) continue;
+    attentes = attentes.filter((x) => x !== a);
+    api('/api/attentes/reprendre', { method: 'POST', body: JSON.stringify({ source, client_id: id, cause }) }).catch(() => {});
+  }
+}
+async function deCote(url, corps) {
+  try {
+    await api(url, { method: 'POST', body: JSON.stringify(corps) });
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  await chargerAttentes();
+}
+const dialogCote = $('#de-cote');
+let coteChoisi = null; // { o, c, cause }
+function ouvrirDeCote(x) {
+  coteChoisi = x;
+  dialogCote.querySelector('form').reset();
+  $('#de-cote-titre').textContent = `Mettre de côté ${x.c.nom}`;
+  const demander = x.cause === 'mdp' && !PORTEFEUILLE[x.o.key].corriger; // le mot de passe du client, pas celui du cabinet
+  $('#de-cote-client').hidden = !demander;
+  if (demander)
+    $('#de-cote-message').value =
+      `Bonjour,\n\nVotre mot de passe ${x.o.label} a changé : nous ne pouvons plus récupérer vos documents.\n` +
+      `Pouvez-vous appeler le cabinet pour nous donner le nouveau ? Merci de ne pas l’envoyer par e-mail ni par SMS.\n\nCordialement,\n${nomCabinet}`;
+  dialogCote.showModal();
+  dialogCote.querySelector('[type=submit]').focus();
+}
+$('#de-cote-copier').addEventListener('click', async () => {
+  const zone = $('#de-cote-message');
+  try {
+    await navigator.clipboard.writeText(zone.value);
+    toast('Message copié.', 'ok');
+  } catch {
+    zone.select(); // presse-papiers refusé : le texte est prêt pour Ctrl+C
+  }
+});
+dialogCote.querySelector('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { o, c, cause } = coteChoisi;
+  const d = new Date();
+  d.setDate(d.getDate() + Number(e.target.jours.value));
+  const jusqu = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  dialogCote.close();
+  await deCote('/api/attentes', { source: o.key, client_id: c.id, cause, jusqu, note: e.target.note.value });
+});
+const texteAttente = (a) =>
+  `<span class="aide">Jusqu’au ${a.jusqu.split('-').reverse().slice(0, 2).join('/')}${a.par ? `, par ${esc(a.par)}` : ''}${a.note ? ` : ${esc(a.note)}` : ''}</span>`;
 function causeDe(source, c) {
   const etat = etatClient(c);
   if (etat === 'succes') return '';
@@ -2269,13 +2365,16 @@ setTimeout(() => {
   rendreATraiter();
 }, 8000);
 function rendreATraiter() {
-  if (!toutMontrer && !(totaux && enQuarantaine !== null && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
+  if (!toutMontrer && !(totaux && enQuarantaine !== null && attentesLues && SOURCES.every((o) => PORTEFEUILLE[o.key]))) return;
   $('#tab-dashboard').classList.remove('attente');
   parCause = {};
   for (const o of SOURCES)
     for (const c of PORTEFEUILLE[o.key]?.clients || []) {
-      const cle = causeDe(o.key, c);
-      if (cle) (parCause[cle] ??= []).push({ o, c });
+      const cause = causeDe(o.key, c);
+      if (['succes', 'corrige'].includes(etatClient(c))) reglerAttentes(o.key, c.id);
+      if (!cause) continue;
+      const attente = enAttente(o.key, c.id, cause);
+      (parCause[attente ? 'cote' : cause] ??= []).push({ o, c, cause, attente });
     }
   const presentes = CAUSES.filter((k) => parCause[k.cle]);
   if (causeOuverte === null || (causeOuverte && !parCause[causeOuverte])) {
@@ -2321,11 +2420,17 @@ function rendreATraiter() {
     table.querySelector('tbody'),
     (toutATraiter ? lignes : lignes.slice(0, A_TRAITER))
       .map(
-        ({ o, c }) => `<tr>
+        ({ o, c, cause, attente }) => `<tr>
         <td class="nom">${lienClient(o.key, c)}</td>
         <td>${esc(o.label)} <span class="siret">${esc(c[o.cleId] || '')}</span></td>
-        <td>${celluleEtat(c)}</td>
-        <td><div class="row-actions">${boutonClient(o.key, c)}</div></td>
+        <td>${celluleEtat(c)}${attente ? ` ${texteAttente(attente)}` : ''}</td>
+        <td><div class="row-actions">${
+          attente
+            ? `<button type="button" class="btn small" data-reprendre="${o.key}:${c.id}">Reprendre</button>`
+            : REPORTABLES.includes(cause)
+              ? `<button type="button" class="btn small" data-cote="${o.key}:${c.id}">Mettre de côté</button>`
+              : ''
+        }${boutonClient(o.key, c)}</div></td>
       </tr>`,
       )
       .join(''),
@@ -2340,6 +2445,14 @@ $('#dash-causes').addEventListener('click', (e) => {
   causeOuverte = causeOuverte === cause ? '' : cause;
   toutATraiter = false;
   rendreATraiter();
+});
+$('#dash-traiter-table').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cote], [data-reprendre]');
+  if (!b) return;
+  const ref = b.dataset.cote || b.dataset.reprendre;
+  const x = (parCause[causeOuverte] || []).find((y) => `${y.o.key}:${y.c.id}` === ref);
+  if (b.dataset.cote) ouvrirDeCote(x);
+  else deCote('/api/attentes/reprendre', { source: x.o.key, client_id: x.c.id, cause: x.cause });
 });
 $('#dash-traiter-plus').addEventListener('click', () => {
   toutATraiter = !toutATraiter;
@@ -3762,6 +3875,7 @@ suivreAdresse();
 chargerMoi().then(suivreAdresse); // les onglets réservés aux administrateurs viennent d'apparaître
 chargerConfig();
 rafraichir();
+chargerAttentes();
 chargerParClient(); // au demarrage aussi : alimente le compteur « Clients » de la sidebar
 chargerMessages(); // idem pour le compteur « Messages »
 chargerBranding();

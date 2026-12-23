@@ -353,6 +353,19 @@ export const PARCOURS = [
     titre: 'Mettre de côté un dossier en attendant une réponse du client',
     ideal: { clics: 3, ecrans: 1, frappes: 0, humain: 6 },
     preparer: accueil,
+    async apres(g) {
+      const nom = await g.p.locator('#dash-traiter-table tbody tr .nom').first().innerText();
+      await g.clic(g.p.locator('#dash-traiter-table [data-cote]').first());
+      await g.clic('#de-cote [type=submit]');
+      await g.voir('.cause[data-cause=cote]');
+      return { nom };
+    },
+    async verifier(g, _, { nom }) {
+      const [a, ...reste] = await g.api('/api/attentes');
+      assert.equal(reste.length, 0);
+      assert.equal(a.cause, 'mdp');
+      assert.ok(!(await g.p.locator('#dash-traiter-table tbody .nom').allInnerTexts()).includes(nom));
+    },
   },
   {
     id: 'captcha',

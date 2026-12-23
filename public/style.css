@@ -2233,6 +2233,35 @@ dialog::backdrop {
 .fiche thead th {
   position: static;
 }
+#de-cote-message {
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+.de-cote-delai input {
+  accent-color: var(--accent);
+}
+.de-cote-delai {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 18px 0 14px;
+  padding: 0;
+  border: 0;
+  font-size: var(--t-sm);
+}
+.de-cote-delai legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.de-cote-delai label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 /* Nouveau client : une ligne par organisme, ses champs s'ouvrent quand on la coche. */
 /* min-width : un fieldset refuse sinon de rétrécir sous son contenu. */
 .nc-liste {

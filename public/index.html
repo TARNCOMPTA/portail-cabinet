@@ -1094,7 +1094,9 @@
             <div class="segments" id="manquants-types" role="group" aria-label="Avis attendu"></div>
             <div class="panel-head">
               <p class="aide" id="manquants-aide"></p>
-              <span class="row-actions"><button type="button" class="btn primary" id="manquants-lot"></button></span>
+              <span class="row-actions"
+                ><button type="button" class="btn" id="manquants-ecartes" hidden></button><button type="button" class="btn primary" id="manquants-lot"></button
+              ></span>
             </div>
             <table id="table-manquants" class="clients compacte">
               <thead>
@@ -2309,6 +2311,36 @@
         <tbody></tbody>
       </table>
       <p class="vide" id="fiche-vide"></p>
+    </dialog>
+
+    <dialog class="fenetre" id="de-cote" aria-labelledby="de-cote-titre">
+      <div class="fenetre-tete">
+        <h2 id="de-cote-titre"></h2>
+        <button type="button" class="btn icon-btn" data-fermer aria-label="Fermer"><i class="ph ph-x" aria-hidden="true"></i></button>
+      </div>
+      <form>
+        <div id="de-cote-client" hidden>
+          <label class="champ"
+            >Message pour le client
+            <textarea id="de-cote-message" rows="9"></textarea>
+          </label>
+          <button type="button" class="btn small" id="de-cote-copier">Copier le message</button>
+        </div>
+        <fieldset class="de-cote-delai">
+          <legend>M'en reparler</legend>
+          <label><input type="radio" name="jours" value="3" /> dans 3 jours</label>
+          <label><input type="radio" name="jours" value="7" checked /> dans une semaine</label>
+          <label><input type="radio" name="jours" value="30" /> dans un mois</label>
+        </fieldset>
+        <label class="champ"
+          >Note pour l'équipe (facultative)<input name="note" maxlength="300" placeholder="Ex : appelé le 12, il rappelle" autocomplete="off"
+        /></label>
+        <p class="aide">Il revient dans «&nbsp;À traiter&nbsp;» à cette date, ou plus tôt si son état change.</p>
+        <div class="form-actions">
+          <button type="button" class="btn" data-fermer>Annuler</button>
+          <button type="submit" class="btn primary">Mettre de côté</button>
+        </div>
+      </form>
     </dialog>
 
     <dialog class="fenetre" id="nouveau-client" aria-labelledby="nc-titre">
