@@ -1,7 +1,8 @@
 // Dossiers mis de côté : « le client doit me répondre, ne m'en reparle pas avant le … ».
 // Une mise de côté vaut pour UNE cause (mot de passe refusé, dossier introuvable, avis attendu…) :
 // si le dossier est réglé, ou si son accès est modifié depuis, l'interface le montre de nouveau. Même base que les fusions
-// (données transverses aux organismes). Aucune récupération n'en dépend.
+// (données transverses aux organismes). Une seule récupération en dépend : la tournée URSSAF
+// saute les dossiers « introuvables » mis de côté (sansIntrouvablesMisDeCote).
 import db from './fusions-db.js';
 import { SOURCES } from './suivi.js';
 
@@ -24,6 +25,17 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 export function listerAttentes() {
   db.prepare('DELETE FROM attentes WHERE jusqu <= ?').run(aujourdhui());
   return db.prepare('SELECT source, client_id, cause, jusqu, note, par, cree_le FROM attentes ORDER BY jusqu').all();
+}
+
+// Tournée « tout récupérer » : un dossier introuvable mis de côté n'est pas retenté chaque nuit
+// avant la date prévue. Un choix explicite (bouton sur le client) le récupère quand même.
+export function sansIntrouvablesMisDeCote(source, clients) {
+  const ecartes = new Set(
+    listerAttentes()
+      .filter((a) => a.source === source && a.cause === 'introuvable')
+      .map((a) => a.client_id),
+  );
+  return clients.filter((c) => !ecartes.has(c.id));
 }
 
 export function mettreDeCote({ source, client_id, cause, jusqu, note }, par) {
