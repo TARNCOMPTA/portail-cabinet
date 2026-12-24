@@ -20,7 +20,10 @@ export function lancerUrssafTous({ ids } = {}) {
   // Un client en cours de récupération a déjà sa session sur le compte du cabinet.
   if (ids && [...enCours].some((k) => /^urssaf:\d+$/.test(k))) return { started: false };
   const tous = urssafDb.listClients();
-  const { aFaire, ignores } = ids ? { aFaire: tous.filter((c) => ids.has(c.id)), ignores: 0 } : filtrerReprise(tous);
+  const { aFaire, ignores } = ids
+    ? { aFaire: tous.filter((c) => ids.has(c.id)), ignores: 0 }
+    : filtrerReprise(attentes.sansIntrouvablesMisDeCote('urssaf', tous));
+  const deCote = ids ? 0 : tous.length - attentes.sansIntrouvablesMisDeCote('urssaf', tous).length;
   const parCabinet = new Map();
   for (const c of aFaire) {
     if (!c.cabinet_id) continue;
@@ -33,6 +36,7 @@ export function lancerUrssafTous({ ids } = {}) {
   const idsLot = [...parCabinet.values()].flat().map((c) => c.id);
   reserverClients('urssaf', idsLot);
   demarrerSuivi('urssaf', total);
+  if (deCote) journalUrssaf(`${deCote} dossier(s) URSSAF introuvable(s) mis de côté : non retenté(s) avant la date prévue.`);
   if (ignores) journalUrssaf(`Reprise : ${ignores} client(s) URSSAF déjà récupéré(s) il y a moins de ${REPRISE_HEURES} h, ignoré(s).`);
   const disj = creerDisjoncteur();
   let arretAuto = false;

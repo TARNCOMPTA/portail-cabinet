@@ -1,6 +1,6 @@
 {
-  "version": "1.13.53",
-  "notes": "Tableau de bord rangé par cause, avec une action groupée par cause ; un seul formulaire pour un nouveau client ; avis de l'année manquants ; dossiers mis de côté ; récupérations groupées plus sûres (CARCDSF, captcha des Impôts, CARPIMKO). En option, coupés par défaut : lien personnel pour les clients et deuxième essai automatique",
+  "version": "1.13.54",
+  "notes": "URSSAF : les dossiers introuvables mis de côté ne sont plus retentés chaque nuit avant la date prévue. Impôts : 45 minutes (au lieu de 15) pour saisir la captcha de reconnexion",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "b1117e622a13e8a28b279a212c7916e14e469ade8d289b280445a6a1225ba986"
+  "sha256": "a67375183809373cc60cccbc6fb31bd4896aa3cb03da258931327ce581c26223"
 }
