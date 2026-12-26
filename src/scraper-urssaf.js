@@ -17,7 +17,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addDocument, addRun, getDocumentByEventid, listClients } from './urssaf-db.js';
 import { launchArgs } from './navigateur.js';
-import { sanitize, dateIso, dansPeriode } from './scraper-commun.js';
+import { sanitize, dateIso, dansPeriode, anneeMinimale } from './scraper-commun.js';
 import { verifierEtClasser, correspondanceNom } from './validation-pdf.js';
 import { eventidsEnQuarantaine } from './quarantaine.js';
 import { analyserEntree, indexerPortefeuille } from './quarantaine-tri.js';
@@ -524,6 +524,26 @@ async function ecrireDiagnostic(msg, cli, clientDir, log, motif) {
 // Sert au seul diagnostic d'echec : la selection du compte, elle, reste inchangee.
 export const ligneDeCompte = (texte) => /\d{9,}|\b\d{3} \d{3} \d{3}\b|\b[A-Z]{2}\d{7,}/.test(String(texte || ''));
 
+// Compte affiche par la messagerie (bandeau « Nom du compte … N° de … ») : est-ce celui du client ?
+//  - 'confirme'  : son numero de compte (donne par la recherche tdbec), son SIREN ou son nom y figure ;
+//  - 'autre'     : numeros connus des deux cotes, et ni le numero, ni le SIREN, ni le nom ne correspondent ;
+//  - 'illisible' : bandeau absent ou numero inconnu — on ne conclut rien (le nom SEUL ne suffit
+//    pas a rejeter : l'URSSAF affiche parfois un autre nom que la fiche, cas reel).
+export function compteAffiche(bandeau, { siret, noms = [], numeros = [] }) {
+  const texte = String(bandeau || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!texte) return 'illisible';
+  const chiffres = texte.replace(/\D/g, '');
+  const connus = numeros.map((n) => String(n || '').replace(/\D/g, '')).filter((n) => n.length >= 8);
+  const siren = String(siret || '')
+    .replace(/\D/g, '')
+    .slice(0, 9);
+  if (connus.some((n) => chiffres.includes(n)) || (siren.length === 9 && chiffres.includes(siren))) return 'confirme';
+  if (noms.some((n) => n && correspondanceNom(texte, n))) return 'confirme';
+  return connus.length && chiffres.length >= 8 ? 'autre' : 'illisible';
+}
+
 // Traite UN client sur une page deja connectee (positionnee sur le tableau de bord tdbec).
 // Recherche -> Acceder -> Messagerie -> telechargement des appels. Enregistre le run.
 // Ne ferme PAS les onglets : c'est l'appelant qui nettoie et revient au tableau de bord.
@@ -536,6 +556,7 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
   const siret = String(client.siret || '').replace(/\s+/g, '');
   const clientDir = dossierClient(client, baseFolder);
   mkdirSync(clientDir, { recursive: true });
+  let finEcoute = () => {};
 
   try {
     // 1. Recherche (par identifiant, repli sur le nom). On ne clique JAMAIS le
@@ -548,6 +569,16 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // Lignes « Acceder » vues a chaque recherche infructueuse : versees dans le message
     // d'echec (le journal du robot n'est pas consultable apres coup).
     const vues = [];
+    // Comptes renvoyes par la recherche (nom et numero de compte) : servent a verifier que la
+    // messagerie ouverte ensuite est bien celle de ce client.
+    const comptesTrouves = [];
+    const noterComptes = async (rep) => {
+      if (!/\/api-tdbec\/v1\/comptes\?/i.test(rep.url())) return;
+      const j = await rep.json().catch(() => null);
+      for (const c of j?.listeActive || []) comptesTrouves.push({ siret: String(c.siret || '').replace(/\D/g, ''), nom: c.raisonSociale, numero: c.numcot });
+    };
+    page.on('response', noterComptes);
+    finEcoute = () => page.off('response', noterComptes);
     async function rechercher(terme, cible = { siret, nom: client.nom }) {
       // ⚠️ DEUX champs de recherche coexistent sur la page : #search (recherche
       // EDITORIALE du site public urssaf.fr — y valider ejecte du tableau de
@@ -657,16 +688,42 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // 2. Acceder au dossier client (webti). PAS de networkidle (requetes continues
     // sur ces pages -> il expirait systematiquement en timeout) : on attend
     // directement le lien « Messagerie », seul signal utile.
-    const popupP = page.waitForEvent('popup', { timeout: 12000 }).catch(() => null);
+    // Le dossier s'ouvre dans le MEME onglet (constate le 26/12/2026) ou dans un nouveau :
+    // attendre d'abord un nouvel onglet coutait 12 s a chaque client. On continue des que le
+    // lien est visible HORS du tableau de bord. Les delais maximums sont inchanges : 12 s pour
+    // quitter le tableau de bord, puis 20 s pour le lien.
+    const hote = (u) => {
+      try {
+        return new URL(u).host;
+      } catch {
+        return '';
+      }
+    };
+    const hoteTableau = hote(page.url());
+    let ongletDossier = null;
+    const noterOnglet = (p) => (ongletDossier ??= p);
+    page.once('popup', noterOnglet);
     await acceder.click();
-    const cli = (await popupP) || page;
+    const lienMessagerie = (p) => p.locator('a:visible, button:visible', { hasText: 'Messagerie' }).first();
+    const finOuverture = Date.now() + 12000;
+    let finLien = 0;
+    let lienVisible = false;
+    while (!lienVisible) {
+      const ouvert = !!ongletDossier || hote(page.url()) !== hoteTableau;
+      if (!finLien && (ouvert || Date.now() >= finOuverture)) finLien = Date.now() + 20000;
+      if (finLien) {
+        lienVisible = await lienMessagerie(ongletDossier || page)
+          .isVisible()
+          .catch(() => false);
+        if (!lienVisible && Date.now() >= finLien) break;
+      }
+      if (!lienVisible) await page.waitForTimeout(100);
+    }
+    page.off('popup', noterOnglet);
+    const cli = ongletDossier || page;
     await cli.waitForLoadState('domcontentloaded').catch(() => {});
     await fermerCookies(cli);
-    const lienMsg = cli.locator('a:visible, button:visible', { hasText: 'Messagerie' }).first();
-    const lienVisible = await lienMsg
-      .waitFor({ state: 'visible', timeout: 20000 })
-      .then(() => true)
-      .catch(() => false);
+    const lienMsg = lienMessagerie(cli);
     log('Acces au dossier client.');
 
     // Messagerie NON ATTEINTE : ce n'est pas « aucun document ». Cas reel (nuits du 22/11 et
@@ -711,21 +768,62 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // On attend les messages (apercuMsg) OU les pieces jointes (showAttachement) : 20 s sur
     // la messagerie ou un onglet qui vient de s'ouvrir (redirection lente) ; 3 s seulement
     // quand le clic n'a rien ouvert (page du dossier), au cas ou elle afficherait la liste.
-    const pretMsg = await msg
-      .waitForFunction(() => document.querySelectorAll('[onclick*="apercuMsg"], a[href*="showAttachement"]').length > 0, null, {
-        timeout: estMessagerie(msg) || msg !== cli ? 20000 : 3000,
-      })
-      .then(() => true)
-      .catch(() => false);
+    // Messagerie VIDE : le site affiche « Vous n'avez aucun echange ». Ce texte est aussi
+    // present pendant le chargement ET sous une liste remplie : on ne conclut que si la page est
+    // chargee, l'indicateur de chargement masque, le texte visible et aucun message present, le
+    // tout pendant 500 ms de suite. Sinon, l'attente maximale reste la meme.
+    const etatMsg = await msg
+      .waitForFunction(
+        () => {
+          if (document.querySelectorAll('[onclick*="apercuMsg"], a[href*="showAttachement"]').length > 0) return 'messages';
+          const visible = (sel) => [...document.querySelectorAll(sel)].some((e) => e.getClientRects().length > 0);
+          const vide =
+            document.readyState === 'complete' &&
+            !visible('#waiterSpinner, .loadingMessagePanel') &&
+            [...document.querySelectorAll('.chargementPasDeMessage, .chargementPasDeMessageXS')].some(
+              (e) => e.getClientRects().length > 0 && /aucun [ée]change/i.test(e.textContent || ''),
+            );
+          if (!vide) window.__pcVideDepuis = 0;
+          else if (!window.__pcVideDepuis) window.__pcVideDepuis = Date.now();
+          return vide && Date.now() - window.__pcVideDepuis >= 500 ? 'vide' : false;
+        },
+        null,
+        { timeout: estMessagerie(msg) || msg !== cli ? 20000 : 3000, polling: 100 },
+      )
+      .then((h) => h.jsonValue())
+      .catch(() => null);
+    const pretMsg = !!etatMsg;
     if (!pretMsg && !estMessagerie(msg)) return await messagerieNonAtteinte(`aucun onglet de messagerie ouvert, page ${msg.url().split('?')[0]}`, msg);
     if (!pretMsg) log('Avertissement : liste des messages non detectee.');
+    if (etatMsg === 'vide') log('Messagerie vide (« aucun echange »).');
+
+    // Le compte affiche doit etre celui du client : sinon, session restee sur un autre dossier.
+    // Rien n'est telecharge, l'appelant se reconnecte et refait ce client.
+    const bandeau = await msg
+      .evaluate(
+        () =>
+          ((document.body?.innerText || '').replace(/\s+/g, ' ').match(/Nom du compte (.{0,330}?)(?:S[ée]lectionner un compte|Messagerie|$)/) || [])[1] || '',
+      )
+      .catch(() => '');
+    const chiffresSiret = siret.replace(/\D/g, '');
+    const siens = comptesTrouves.filter(
+      (c) => chiffresSiret.length >= 8 && c.siret && (c.siret === chiffresSiret || c.siret.slice(0, 9) === chiffresSiret.slice(0, 9)),
+    );
+    const compte = compteAffiche(bandeau, { siret, noms: [client.nom, ...siens.map((c) => c.nom)], numeros: siens.map((c) => c.numero) });
+    if (compte === 'autre') {
+      const msgErr = "La messagerie ouverte est celle d'un AUTRE compte (nom et numero differents) — aucun telechargement, reconnexion necessaire.";
+      addRunSafe(client.id, { statut: 'echec', message: msgErr, nb_docs: 0 });
+      log(`ERREUR : ${msgErr}`);
+      return { ok: false, error: msgErr, docs, sessionSuspecte: true };
+    }
+    if (compte === 'illisible') log('(compte affiche par la messagerie non verifiable — controle par le contenu des PDF)');
 
     // 4. Tous les documents de la messagerie -> PDF.
     // Les liens de pieces jointes (showAttachement.action) sont DEJA presents
     // dans la liste des messages : on les recupere directement, sans ouvrir
     // chaque message (apercuMsg soumet un formulaire et recharge la page).
     // On lit le DOM affiche + la pagination RicoFil.action.
-    const { liste: docsTrouves, incomplet: listeIncomplete } = await msg.evaluate(async () => {
+    const { liste: docsTrouves, incomplet: listeIncomplete } = await msg.evaluate(async (anneeMin) => {
       // Extrait, par message, {href, eid, objet, date}. Chaque message est un
       // bloc « div.row.urssaf-message » porteur de l'onclick apercuMsg, contenant
       // l'objet (.col-lg-5 / .col-md-6), la date (.urssaf_date_echange) et le
@@ -759,7 +857,35 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
         return items;
       }
 
-      let items = extraire(document); // a) DOM affiche
+      // Cle d'une piece jointe : son DOCUMENTID. Le lien, lui, porte un horodatage : la meme
+      // piece vue deux fois avait deux liens differents et etait comptee deux fois.
+      const cle = (href) => (href.match(/[?&]DOCUMENTID=([^&]+)/i) || [])[1] || href.replace(/([?&])(pageEnCours|timestamp)=[^&]*/gi, '$1');
+      const vus = new Set();
+      const out = [];
+      const ajouter = (liste) => {
+        const nouvelles = [];
+        for (const it of liste) {
+          const c = cle(it.href);
+          if (vus.has(c)) continue;
+          vus.add(c);
+          out.push({ ...it, cle: c });
+          nouvelles.push(it);
+        }
+        return nouvelles;
+      };
+      const messagesVus = new Set();
+      const noterMessages = (racine) => {
+        const avant = messagesVus.size;
+        for (const el of racine.querySelectorAll('[onclick*="apercuMsg"]')) messagesVus.add(el.getAttribute('onclick'));
+        return messagesVus.size - avant;
+      };
+      // Annee « 20xx » d'une date affichee (null si illisible) ; liste triee du plus recent au plus ancien ?
+      const annee = (d) => Number((d.match(/\b(20\d{2})\b/) || [])[1]) || null;
+      const jour = (d) => (d.match(/(\d{2})\/(\d{2})\/(\d{4})/) || []).slice(1).reverse().join('');
+      const decroissante = () => out.every((it, i) => jour(it.date) && (!i || jour(out[i - 1].date) >= jour(it.date)));
+
+      ajouter(extraire(document)); // a) DOM affiche (= page 1)
+      const nbAffiches = noterMessages(document);
 
       // b) pagination SEQUENTIELLE (RicoFil garde un etat de session cote serveur :
       // des requetes paralleles se perturbent -> pages incoherentes, documents rates).
@@ -767,15 +893,17 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       // est retentee une fois ; si elle reste illisible, ou si le plafond de pages est
       // atteint alors qu'il en reste, la liste est declaree INCOMPLETE (jamais un faux
       // « fin de liste » silencieux).
-      // Au-dela de la derniere page, le site ne renvoie pas une page vide mais (d'apres les
-      // passages reels du 21/12/2026 : plafond atteint chez presque tous les clients, meme avec
-      // deux pieces jointes) une page deja lue. Deux pages de suite sans message nouveau = fin
-      // de la liste ; deux et non une, la pagination ayant deja rendu des pages incoherentes.
+      // CHAQUE page porte TOUS les messages, mais les pieces jointes de 6 d'entre eux seulement
+      // (constate le 26/12/2026). Chercher des MESSAGES nouveaux arretait donc toujours la
+      // lecture a la page 3, soit 18 pieces. On cherche des PIECES nouvelles, au moins jusqu'au
+      // nombre de pages attendu (des messages peuvent ne porter aucune piece). Au-dela, une page
+      // sans aucune piece = fin ; une page REPETEE doit l'etre deux fois de suite, la pagination
+      // ayant deja rendu des pages incoherentes.
       const PAGES_MAX = 30;
-      const messagesVus = new Set();
+      const MESSAGES_PAR_PAGE = 6;
       let sansNouveau = 0;
       let incomplet = null;
-      for (let p = 1; p <= PAGES_MAX; p++) {
+      for (let p = nbAffiches ? 2 : 1; p <= PAGES_MAX; p++) {
         let html = null;
         let cause = '';
         for (let essai = 0; essai < 2 && html === null; essai++) {
@@ -794,26 +922,22 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
         }
         if (!html || !/apercuMsg|showAttachement/i.test(html)) break;
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        items = items.concat(extraire(doc));
+        const pieces = extraire(doc);
+        const nouvelles = ajouter(pieces);
+        const nouveaux = nouvelles.length + noterMessages(doc);
         if (!/apercuMsg/i.test(html)) break;
-        const avant = messagesVus.size;
-        for (const el of doc.querySelectorAll('[onclick*="apercuMsg"]')) messagesVus.add(el.getAttribute('onclick'));
-        sansNouveau = messagesVus.size > avant ? 0 : sansNouveau + 1;
-        if (sansNouveau >= 2) break;
+        // (Chaque message figure deux fois, la version mobile sans date : on regarde les pieces
+        // retenues, pas tous les liens.) Page entierement anterieure a la periode, liste bien triee : la suite est
+        // plus ancienne encore, elle serait ignoree de toute facon.
+        if (nouvelles.length && nouvelles.every((it) => annee(it.date) && annee(it.date) < anneeMin) && decroissante()) break;
+        sansNouveau = nouveaux ? 0 : sansNouveau + 1;
+        const attendues = Math.ceil(messagesVus.size / MESSAGES_PAR_PAGE);
+        if (!nouveaux && p > attendues && (!pieces.length || sansNouveau >= 2)) break;
         if (p === PAGES_MAX) incomplet = `plafond de ${PAGES_MAX} pages atteint (des messages plus anciens peuvent manquer)`;
       }
 
-      // Deduplication par lien (chaque piece jointe une seule fois).
-      const vus = new Set();
-      const out = [];
-      for (const it of items) {
-        if (it.href && !vus.has(it.href)) {
-          vus.add(it.href);
-          out.push(it);
-        }
-      }
       return { liste: out, incomplet };
-    });
+    }, anneeMinimale());
 
     log(`${docsTrouves.length} document(s) detecte(s) dans la messagerie.`);
     if (listeIncomplete) log(`⚠️ Liste des messages INCOMPLETE : ${listeIncomplete} — documents manquants possibles, reverifie au prochain passage.`);
@@ -824,12 +948,13 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // dizaines de clients d'affilee). Une liste de pieces jointes strictement
     // identique a celle du client precedent est le signal le plus fiable : on
     // ne telecharge RIEN et on demande a l'appelant de se reconnecter.
+    // (Compte verifie : la liste est bien la sienne, meme si le portail a deux fiches pour lui.)
     if (suiviMessagerie && docsTrouves.length) {
       const empreinte = docsTrouves
-        .map((d) => d.href)
+        .map((d) => d.cle)
         .sort()
         .join('|');
-      if (empreinte === suiviMessagerie.empreinte) {
+      if (compte !== 'confirme' && empreinte === suiviMessagerie.empreinte) {
         const msgErr = 'Messagerie identique a celle du client precedent (session URSSAF collante) — aucun telechargement, reconnexion necessaire.';
         addRunSafe(client.id, { statut: 'echec', message: msgErr, nb_docs: 0 });
         log(`ERREUR : ${msgErr}`);
@@ -975,6 +1100,8 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     addRunSafe(client.id, { statut: err.kind === 'mdp' ? 'echec_mdp' : 'echec', message: err.message, nb_docs: docs.length });
     log(`ERREUR : ${err.message}`);
     return { ok: false, error: err.message, docs, absent: !!err.compteAbsent };
+  } finally {
+    finEcoute();
   }
 }
 
