@@ -1,6 +1,6 @@
 {
-  "version": "1.13.56",
-  "notes": "Impôts : récupération plus rapide (le robot ne clique plus sur le bouton « PAYER » des avis), références d’avis avec une lettre mieux lues, et client refait si la session expire pendant son traitement",
+  "version": "1.13.57",
+  "notes": "URSSAF : récupération plus rapide (attentes inutiles supprimées, messagerie vide reconnue tout de suite), toutes les pièces jointes de la période lues (la lecture s’arrêtait à 18), et compte vérifié avant tout téléchargement",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "70c8ab5c9dca32f36dc0bc04c6814f8e58087f09e268fcfdd7a1803229495277"
+  "sha256": "8fb9d6faec5ddae24c5041b5373ca2d7ba2b6e7d7d771f69b8cfa24367878797"
 }
