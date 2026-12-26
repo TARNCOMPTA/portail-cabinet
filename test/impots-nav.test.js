@@ -28,6 +28,7 @@ function demarrerSiteFactice() {
     };
     // --- Zone « mire » (refonte DSFR) : jeton de session dans les liens, ouverture d'un
     //     dossier par lien direct dossierSelect.do?idth=..&idDossier=<SIREN>&token=T ---
+    if (etat.expiree && p.startsWith('/mire/')) return html('<p>Connexion</p>', 'Erreur | Mon espace professionnel');
     if (p === '/mire/accueil.do')
       return html(`<h1>Mes services</h1><a href="/mire/afficherSelectionDossier.do?idth=consulter.avis.cfe&token=${etat.jeton}">Avis CFE</a>`);
     if (p === '/mire/afficherSelectionDossier.do')
@@ -244,6 +245,23 @@ test('selectionnerDossier : jeton périmé -> relu sur l’accueil, puis nouvell
   assert.equal(await navmod.jetonMire(pg), 'TOK-B');
   await ctx.close();
   mock.etat.jeton = 'TOK-A';
+});
+
+test('messagerie : session expirée -> signalée comme non lue (jamais « 0 message »)', async (t) => {
+  if (!browser) return t.skip('Chromium indisponible');
+  mock.etat.jeton = 'TOK-A';
+  const ctx = await browser.newContext();
+  const pg = await ctx.newPage();
+  await navmod.jetonMire(pg);
+  mock.etat.expiree = true;
+  try {
+    const r = await navmod.recupererMessagerie(pg, ctx, { id: -1, siret: '111111111' }, tmp, 5000, () => {});
+    assert.equal(r.introuvable, true);
+    assert.match(r.info, /session expirée/);
+  } finally {
+    mock.etat.expiree = false;
+    await ctx.close();
+  }
 });
 
 test('lireDossiersPage : un dossier par lien dossierSelect.do (nom + SIREN)', async (t) => {

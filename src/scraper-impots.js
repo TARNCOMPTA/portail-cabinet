@@ -309,6 +309,25 @@ function addRunSafe(clientId, run, phases) {
 // tableau) : tableau sans avis ou d'identifiant inattendu -> pause complete, comme avant.
 export const tableauAvisPret = (page, tableSel) => page.evaluate((sel) => document.readyState !== 'loading' && !!document.querySelector(`${sel} a`), tableSel);
 
+// Tableau des avis VIDE, affirme par le site pour CE dossier : sa seule ligne est celle que
+// PrimeFaces reserve au « aucune information trouvee », et la page affiche le SIREN demande. Ce
+// tableau est rendu par le serveur, donc complet des l'arrivee de la page (releve le 26/12/2026) :
+// inutile d'attendre des avis qui ne viendront pas. Un tableau simplement sans ligne ne compte pas.
+export const tableauAvisVide = async (page, tableSel, siren) =>
+  (await sirenAffiche(page)) === siren &&
+  page
+    .evaluate((sel) => {
+      const lignes = document.querySelector(sel)?.querySelectorAll('tr') || [];
+      return document.readyState !== 'loading' && lignes.length === 1 && lignes[0].classList.contains('ui-datatable-empty-message');
+    }, tableSel)
+    .catch(() => false);
+
+// Laisse la page des avis se remplir avant de la lire (rien a attendre si le site la dit vide).
+async function attendreTableauAvis(page, tableSel, siren) {
+  if (await tableauAvisVide(page, tableSel, siren)) return;
+  await rythme.patienter(page, 'impots', 3000, { pret: () => tableauAvisPret(page, tableSel) });
+}
+
 // Message de la messagerie deplie : la ligne de detail PROPRE a cet echange (inseree par
 // PrimeFaces juste apres sa ligne du tableau) est affichee, avec son texte.
 export const messageDeplie = (gaia, idLien) =>
@@ -457,6 +476,25 @@ export async function attendreConnexionManuelle(page, cabinet, log, { delaiMs = 
   await page.waitForTimeout(1500);
 }
 
+// Reference d'un avis : 10 a 15 chiffres, ou 4 chiffres + une lettre + 8 chiffres
+// (« 2581V00000000 », releve le 26/12/2026).
+const REF_AVIS = /\d{10,15}|\b\d{4}[A-Z]\d{8}\b/;
+
+// Lien de PAIEMENT d'une ligne d'avis (bouton « PAYER », affiche tant que l'avis est payable) : a
+// ne JAMAIS cliquer. Il ne telecharge rien : le robot y perdait 60 s par avis, a chaque passage
+// (releve le 26/12/2026). La colonne n'est consultee que si l'en-tete correspond aux cellules une
+// pour une (l'en-tete des CFE est sur plusieurs niveaux).
+const estLienPaiement = (lien) =>
+  lien.evaluate((el) => {
+    const libelle = [el.textContent, el.title, el.getAttribute('aria-label'), ...[...el.querySelectorAll('img')].flatMap((i) => [i.alt, i.title])];
+    if (libelle.some((t) => /^\s*(payer|paiement)/i.test(t || ''))) return true;
+    if (/paiement/i.test(`${el.getAttribute('onclick') || ''} ${el.getAttribute('href') || ''} ${el.target || ''}`)) return true;
+    const cellule = el.closest('td');
+    const entetes = el.closest('table')?.tHead?.rows;
+    if (!cellule || entetes?.length !== 1 || entetes[0].cells.length !== cellule.parentElement.cells.length) return false;
+    return /^\s*(payer|paiement)\s*$/i.test(entetes[0].cells[cellule.cellIndex].textContent || '');
+  });
+
 // Telecharge tous les avis du tableau (selecteur fourni). Saute ceux deja telecharges.
 export async function telechargerAvis(page, client, clientDir, prefixe, tableSel, navTimeout, log) {
   let liens = page.locator(`${tableSel} a`);
@@ -468,11 +506,25 @@ export async function telechargerAvis(page, client, clientDir, prefixe, tableSel
   let nonVerifiables = 0;
   let horsPeriode = 0;
   const vus = new Set(); // identifiants deja attribues dans ce tableau
+  const avis = [];
   for (let i = 0; i < n; i++) {
     const lien = liens.nth(i);
+    // Lien illisible : dans le doute, on ne clique pas.
+    if (await estLienPaiement(lien).catch(() => true)) continue;
     const ligneTxt = (await lien.evaluate((el) => el.closest('tr')?.innerText || '').catch(() => '')).replace(/\s+/g, ' ');
-    const ref = (ligneTxt.match(/\d{10,15}/) || [])[0] || `${prefixe}${i + 1}`;
-    const annee = (ligneTxt.match(/\b20\d{2}\b/) || [])[0] || '';
+    const ref = (ligneTxt.match(REF_AVIS) || [])[0] || `${prefixe}${i + 1}`;
+    avis.push({ i, lien, ref, annee: (ligneTxt.match(/\b20\d{2}\b/) || [])[0] || '' });
+  }
+  // Avis a reference avec lettre enregistres AVANT que cette reference soit lue : classes sous leur
+  // RANG dans le tableau (« CFE_2025_CFE3 »), qui bouge. S'il n'y a qu'un avis de ce type dans
+  // l'annee, c'est lui ; s'il y en a plusieurs, on ne peut pas trancher : retelecharges une fois.
+  const aLettre = (ref) => /^\d{4}[A-Z]/.test(ref);
+  const classesParRang = new Set(
+    listDocuments(client.id).map((d) => (String(d.eventid || '').match(new RegExp(`^${prefixe}_(20\\d{2})_${prefixe}\\d+$`)) || [])[1]),
+  );
+  const dejaSousUnRang = ({ ref, annee }) => aLettre(ref) && classesParRang.has(annee) && avis.filter((a) => a.annee === annee && aLettre(a.ref)).length === 1;
+  for (const a of avis) {
+    const { i, lien, ref, annee } = a;
     if (!dansPeriode(annee)) {
       horsPeriode++;
       continue;
@@ -498,6 +550,10 @@ export async function telechargerAvis(page, client, clientDir, prefixe, tableSel
         try {
           addDocument(client.id, { libelle: `${prefixe} ${annee} ${ref}`, fichier: dest, eventid: eid });
         } catch {}
+      continue;
+    }
+    if (dejaSousUnRang(a)) {
+      existants++;
       continue;
     }
     try {
@@ -817,6 +873,9 @@ export async function recupererMessagerie(page, context, client, clientDir, navT
     if (popup) await popup.close().catch(() => {});
   } catch (err) {
     log(`Messagerie : ${err.message.split('\n')[0]}`);
+    // Session perdue (jetonMire) : la messagerie n'a PAS ete lue, ce n'est pas « 0 message ».
+    if (/^Session impôts expirée/.test(err.message))
+      return { docs, existants, quarantaines, nonVerifiables, info: 'non lue (session expirée)', introuvable: true };
   }
   return { docs, existants, quarantaines, nonVerifiables };
 }
@@ -1070,14 +1129,14 @@ async function recupererClient(page, client, { baseFolder, navTimeout, log, cont
         // 2. Avis CFE
         if (phases.cfe) {
           await page.goto(CFE_AVIS_URL, { waitUntil: 'domcontentloaded' }).catch(() => {});
-          await rythme.patienter(page, 'impots', 3000, { pret: () => tableauAvisPret(page, '[id$="tableauAvisImposition_data"]') });
+          await attendreTableauAvis(page, '[id$="tableauAvisImposition_data"]', siren);
           if (await adelieEnErreur(page)) throw new Error('ADELIE répond « Erreur technique » sur la page des avis CFE — avis non lus.');
           cfe = await telechargerAvis(page, client, clientDir, 'CFE', '[id$="tableauAvisImposition_data"]', navTimeout, log);
         }
         // 3. Taxe fonciere
         if (phases.tf) {
           await page.goto(TF_AVIS_URL, { waitUntil: 'domcontentloaded' }).catch(() => {});
-          await rythme.patienter(page, 'impots', 3000, { pret: () => tableauAvisPret(page, '[id$="tableauAvisTaxeFonciere_data"]') });
+          await attendreTableauAvis(page, '[id$="tableauAvisTaxeFonciere_data"]', siren);
           if (await adelieEnErreur(page)) throw new Error('ADELIE répond « Erreur technique » sur la page de la taxe foncière — avis non lus.');
           tf = await telechargerAvis(page, client, clientDir, 'TF', '[id$="tableauAvisTaxeFonciere_data"]', navTimeout, log);
         }
@@ -1128,6 +1187,9 @@ async function recupererClient(page, client, { baseFolder, navTimeout, log, cont
       docs: [...cfe.docs, ...tf.docs, ...msg.docs, ...tva.docs],
       info: infoAvis || (messagerieSeule && introuvable) ? message : undefined,
       neutre: messagerieSeule && !!msg.info && !introuvable,
+      // Avis ouverts puis messagerie introuvable : la session a pu expirer entre les deux
+      // (traiterLot le verifie avant d'accepter ce resultat).
+      sessionSuspecte: !messagerieSeule && !infoAvis && !!msg.introuvable,
     };
   } catch (err) {
     const shot = resolve(clientDir, `_debug_${Date.now()}.png`);
@@ -1231,6 +1293,23 @@ export async function traiterLot(clients, deps) {
     deps.onClient?.(client.nom);
     let r = await deps.lancer(client, clog);
     let arreter = false;
+    // Session expiree PENDANT ce client (avis lus, messagerie introuvable) : il etait note « succes »
+    // sans que sa messagerie soit lue, et jamais refait (3 cas les 23 et 24/12/2026). Ses avis
+    // viennent de s'ouvrir : il est son propre temoin. S'il s'ouvre encore, le resultat est garde.
+    if (r.ok && r.sessionSuspecte && (await deps.verifierSession(client)) === 'hs') {
+      if (await deps.reconnecter()) {
+        resume.reconnexions++;
+        clog('Reconnecté : ce dossier est refait (session expirée avant la lecture de sa messagerie).');
+        const dejaRecuperes = r.docs;
+        r = await deps.lancer(client, clog);
+        r = { ...r, docs: [...dejaRecuperes, ...r.docs] };
+      } else {
+        const raison = 'Session impôts expirée (pas de nouvelle connexion) : à refaire';
+        marquer(client, raison);
+        r = { ok: false, error: raison, docs: r.docs };
+        arreter = true;
+      }
+    }
     if (r.ok && r.neutre) {
       // ni temoin, ni dossier suspect (sans habilitation messagerie)
     } else if (r.ok && !r.info) {

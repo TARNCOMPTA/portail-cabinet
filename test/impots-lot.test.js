@@ -129,6 +129,52 @@ test('messagerie seule : un dossier sans habilitation ne sert pas de témoin et 
   assert.equal(resume.docs, 3);
 });
 
+// Session qui expire PENDANT un client : avis lus, messagerie introuvable (« succès » trompeur).
+function expirePendant(m, id) {
+  const lancer = m.deps.lancer;
+  let fait = false;
+  m.deps.lancer = async (c, log) => {
+    const r = await lancer(c, log);
+    if (c.id !== id || fait) return r;
+    fait = true;
+    m.etat.session = false;
+    return { ...r, sessionSuspecte: true };
+  };
+}
+
+test('session expirée pendant un client : reconnexion et ce client est refait', async () => {
+  const m = monde({ clients: clients(3) });
+  expirePendant(m, 3); // le DERNIER client : aucune série ne suit pour reveler l'expiration
+  const resume = await traiterLot(m.clients, m.deps);
+  assert.deepEqual(m.appels.lancer, ['C1', 'C2', 'C3', 'C3']);
+  assert.equal(m.appels.reconnecter, 1);
+  assert.equal(resume.traites, 3);
+  assert.equal(resume.docs, 4, 'documents des deux essais comptés');
+  assert.equal(resume.echecs, 0);
+  assert.equal(progression(m.appels.resultats), 3);
+});
+
+test('session expirée pendant un client, sans reconnexion : client marqué « à refaire », lot arrêté', async () => {
+  const m = monde({ clients: clients(5), reconnexionOk: false });
+  expirePendant(m, 2);
+  const resume = await traiterLot(m.clients, m.deps);
+  assert.equal(m.appels.marques.length, 1);
+  assert.match(m.appels.marques[0], /^C2: Session impôts expirée/);
+  assert.equal(resume.traites, 2);
+  assert.equal(resume.echecs, 1);
+  assert.ok(resume.arret);
+});
+
+test('messagerie introuvable mais session valide : résultat gardé, ni reconnexion ni nouvel essai', async () => {
+  const m = monde({ clients: clients(3) });
+  const lancer = m.deps.lancer;
+  m.deps.lancer = async (c, log) => ({ ...(await lancer(c, log)), sessionSuspecte: c.id === 2 });
+  const resume = await traiterLot(m.clients, m.deps);
+  assert.deepEqual(m.appels.lancer, ['C1', 'C2', 'C3']);
+  assert.equal(m.appels.reconnecter, 0);
+  assert.equal(resume.echecs, 0);
+});
+
 test('arrêt demandé : la boucle s’interrompt', async () => {
   const m = monde({ clients: clients(5) });
   let n = 0;
