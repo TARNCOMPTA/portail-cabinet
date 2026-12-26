@@ -67,11 +67,11 @@ async function fauxUrssaf(dossier, { pages } = {}) {
       return r.fulfill(html('<h1>Compte cotisant</h1><a href="https://dcl.urssaf.fr/messagerie/Rico.action" target="_blank">Messagerie</a>'));
     }
     if (u.hostname === 'dcl.urssaf.fr' && pages) {
-      // Messagerie paginee : `pages(n)` renvoie les messages de la page n (0 = page affichee)
+      // Messagerie paginee : `pages(n)` renvoie les messages de la page n (page affichee = page 1)
       // ou un objet de reponse brut ({status, ...}) pour simuler une erreur.
       if (u.pathname.endsWith('/Rico.action')) {
         visites.messagerie++;
-        return r.fulfill(html(blocsMessages(pages(0))));
+        return r.fulfill(html(blocsMessages(pages(1, 1))));
       }
       if (u.pathname.endsWith('/RicoFil.action')) {
         const n = Number(u.searchParams.get('pageEnCours'));
@@ -95,7 +95,7 @@ const blocsMessages = (eids) =>
   eids
     .map(
       (e) => `<div class="row urssaf-message" onclick="apercuMsg('${e}')"><div class="col-lg-5">Appel ${e}</div>
-        <span class="urssaf_date_echange">12/12/2000</span><a href="/messagerie/showAttachement.action?EVENTID=${e}&DOCUMENTID=D${e}">pj</a></div>`,
+        <span class="urssaf_date_echange">${String(1 + (Number(e) % 28)).padStart(2, '0')}/12/2000</span><a href="/messagerie/showAttachement.action?EVENTID=${e}&DOCUMENTID=D${e}">pj</a></div>`,
     )
     .join('');
 const runsDuClient = () => urssaf.listRuns(500).filter((r) => r.client_id === client.id);
@@ -164,6 +164,7 @@ test('vraie messagerie vide : « Aucun document disponible » reste un succès',
 
 // Messages datés de 2000 : hors période, donc listés mais jamais téléchargés (le téléchargement
 // passe par l'API de requête du navigateur, que le faux site interceptant les pages ne couvre pas).
+// Jours CROISSANTS : la liste n'est pas triée, donc pas d'arrêt anticipé « hors période ».
 const detectes = (journal) => Number(journal.join('\n').match(/(\d+) document\(s\) detecte\(s\)/)?.[1]);
 async function recupererPagine(pages) {
   const { context, page, visites } = await fauxUrssaf('pagine', { pages });
@@ -179,8 +180,7 @@ async function recupererPagine(pages) {
 test('page de la liste en erreur HTTP : retentée une fois, puis liste déclarée INCOMPLÈTE (documents déjà lus conservés)', async (t) => {
   if (!navigateurOk) return t.skip('Chromium indisponible');
   const { r, journal, visites, run } = await recupererPagine((n) => {
-    if (n === 0) return ['9101'];
-    if (n === 1) return ['9102'];
+    if (n === 1) return ['9101', '9102'];
     return { status: 500, contentType: 'text/html', body: 'erreur' };
   });
   assert.equal(r.ok, true, journal.join('\n'));
@@ -193,8 +193,8 @@ test('page de la liste en erreur HTTP : retentée une fois, puis liste déclaré
 test('page de la liste en échec passager : la reprise la lit, aucun avertissement', async (t) => {
   if (!navigateurOk) return t.skip('Chromium indisponible');
   const { r, journal, run } = await recupererPagine((n, tentative) => {
-    if (n === 0) return ['9201'];
-    if (n === 1) return tentative === 1 ? { status: 503, contentType: 'text/html', body: '' } : ['9202'];
+    if (n === 1) return ['9201'];
+    if (n === 2) return tentative === 1 ? { status: 503, contentType: 'text/html', body: '' } : ['9202'];
     return [];
   });
   assert.equal(r.ok, true, journal.join('\n'));
@@ -206,7 +206,7 @@ test('plafond de 30 pages atteint avec des messages restants : liste déclarée 
   if (!navigateurOk) return t.skip('Chromium indisponible');
   const { r, journal, run } = await recupererPagine((n) => [String(9300 + n)]);
   assert.equal(r.ok, true, journal.join('\n'));
-  assert.equal(detectes(journal), 31, 'page affichée + 30 pages de la liste');
+  assert.equal(detectes(journal), 30, 'page affichée + pages 2 à 30');
   assert.match(run.message, /Liste des messages incomplete \(plafond de 30 pages atteint/);
 });
 
@@ -216,7 +216,7 @@ test('dernière page répétée par le site : fin de liste, aucun avertissement,
   const { r, journal, visites, run } = await recupererPagine((n) => [String(9500 + Math.min(Math.max(n, 1), 3))]);
   assert.equal(r.ok, true, journal.join('\n'));
   assert.equal(detectes(journal), 3);
-  assert.deepEqual(visites.pagesDemandees, [1, 2, 3, 4, 5], 'deux pages sans message nouveau, puis arrêt');
+  assert.deepEqual(visites.pagesDemandees, [2, 3, 4, 5], 'page 1 déjà affichée ; deux pages répétées, puis arrêt');
   assert.ok(!/incomplete/i.test(run.message), run.message);
 });
 
@@ -224,7 +224,7 @@ test('une seule page répétée au milieu de la liste : la suite est quand même
   if (!navigateurOk) return t.skip('Chromium indisponible');
   const { r, journal, run } = await recupererPagine((n) => (n > 5 ? [] : [String(9600 + (n === 3 ? 2 : n))]));
   assert.equal(r.ok, true, journal.join('\n'));
-  assert.equal(detectes(journal), 5, 'pages 0, 1, 2, 4 et 5');
+  assert.equal(detectes(journal), 4, 'pages 1, 2, 4 et 5');
   assert.ok(!/incomplete/i.test(run.message), run.message);
 });
 
@@ -232,6 +232,6 @@ test('fin de liste normale (page vide) : aucun avertissement', async (t) => {
   if (!navigateurOk) return t.skip('Chromium indisponible');
   const { r, journal, run } = await recupererPagine((n) => (n <= 2 ? [String(9400 + n)] : []));
   assert.equal(r.ok, true, journal.join('\n'));
-  assert.equal(detectes(journal), 3);
+  assert.equal(detectes(journal), 2);
   assert.ok(!/incomplete/i.test(run.message), run.message);
 });
