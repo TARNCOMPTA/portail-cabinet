@@ -36,13 +36,11 @@ const passkey = {
         excludeCredentials: options.excludeCredentials.map((k) => ({ ...k, id: this.versOctets(k.id) })),
       },
     });
-    const cle = c.response.getPublicKey?.();
-    if (!cle) throw new Error('Ce navigateur est trop ancien pour les clés d’accès.');
+    // Seuls champs garantis par la norme : le serveur en extrait la clé publique. Ne pas utiliser
+    // getPublicKey(), absent quand un gestionnaire de mots de passe crée la clé.
     return {
       clientDataJSON: this.versTexte(c.response.clientDataJSON),
-      authenticatorData: this.versTexte(c.response.getAuthenticatorData()),
-      clePublique: this.versTexte(cle),
-      algorithme: c.response.getPublicKeyAlgorithm(),
+      attestationObject: this.versTexte(c.response.attestationObject),
     };
   },
 

@@ -98,8 +98,33 @@ async function activer(c) {
 
 // ---- Appareil simulé : ce que fait un téléphone quand on crée ou utilise une clé d'accès ----
 const b64 = (b) => Buffer.from(b).toString('base64url');
-function appareil() {
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+// Écriture CBOR minimale : entiers, octets, textes, dictionnaires.
+function cbor(v) {
+  const tete = (type, n) => {
+    if (n < 24) return Buffer.from([(type << 5) | n]);
+    if (n < 256) return Buffer.from([(type << 5) | 24, n]);
+    return Buffer.from([(type << 5) | 25, n >> 8, n & 255]);
+  };
+  if (typeof v === 'number') return v < 0 ? tete(1, -1 - v) : tete(0, v);
+  if (typeof v === 'string') return Buffer.concat([tete(3, Buffer.byteLength(v)), Buffer.from(v)]);
+  if (Buffer.isBuffer(v)) return Buffer.concat([tete(2, v.length), v]);
+  return Buffer.concat([tete(5, v.size), ...[...v].flatMap(([k, x]) => [cbor(k), cbor(x)])]);
+}
+const attestation = (authData) =>
+  b64(
+    cbor(
+      new Map([
+        ['fmt', 'none'],
+        ['attStmt', new Map()],
+        ['authData', authData],
+      ]),
+    ),
+  );
+function appareil(rsa = 0) {
+  const { publicKey, privateKey } = rsa ? crypto.generateKeyPairSync('rsa', { modulusLength: rsa }) : crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const jwk = publicKey.export({ format: 'jwk' });
+  const o = (k) => Buffer.from(jwk[k], 'base64url');
+  const cose = rsa ? [[1, 3], [3, -257], [-1, o('n')], [-2, o('e')]] : [[1, 2], [3, -7], [-1, 1], [-2, o('x')], [-3, o('y')]]; // prettier-ignore
   const id = crypto.randomBytes(16);
   const donnees = (rpId, indicateurs, compteur, suite = Buffer.alloc(0)) => {
     const n = Buffer.alloc(5);
@@ -110,14 +135,12 @@ function appareil() {
   const client = (type, challenge, origin) => Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));
   return {
     id: b64(id),
-    creer({ challenge, rp }, { origin = base, indicateurs = 0x45 } = {}) {
+    creer({ challenge, rp }, { origin = base, indicateurs = 0x45, cle = cbor(new Map(cose)) } = {}) {
       const longueur = Buffer.alloc(2);
       longueur.writeUInt16BE(id.length);
       return {
         clientDataJSON: b64(client('webauthn.create', challenge, origin)),
-        authenticatorData: b64(donnees(rp.id, indicateurs, 0, Buffer.concat([Buffer.alloc(16), longueur, id]))),
-        clePublique: b64(publicKey.export({ format: 'der', type: 'spki' })),
-        algorithme: -7,
+        attestationObject: attestation(donnees(rp.id, indicateurs, 0, Buffer.concat([Buffer.alloc(16), longueur, id, cle]))),
       };
     },
     signer({ challenge, rpId }, { origin = base, indicateurs = 0x05, compteur = 0, cle = privateKey } = {}) {
@@ -382,6 +405,13 @@ test('clé d’accès : réponses refusées', async () => {
   assert.equal((await appel(c, '/api/auth/passkey', null, { cookie: '' })).status, 401, 'corps vide');
 });
 
+test('clé d’accès RSA (Windows Hello) : ajout puis connexion', async () => {
+  const c = nouveauCompte();
+  await connexion(c);
+  const app = await ajouterCle(c, appareil(2048));
+  assert.equal((await connexionCle(c, app)).status, 200);
+});
+
 test('clé d’accès : création refusée hors de la session qui l’a demandée', async () => {
   const c = nouveauCompte();
   const autre = nouveauCompte();
@@ -392,7 +422,16 @@ test('clé d’accès : création refusée hors de la session qui l’a demandé
   assert.equal((await appel(autre, '/api/me/securite/passkeys', app.creer(o))).status, 400, 'défi d’un autre compte');
   assert.equal((await appel(c, '/api/me/securite/passkeys', app.creer(o, { origin: 'https://faux.example' }))).status, 400);
   assert.equal((await appel(c, '/api/me/securite/passkeys', app.creer(o, { indicateurs: 0x41 }))).status, 400, 'personne non vérifiée');
-  assert.equal((await appel(c, '/api/me/securite/passkeys', { ...app.creer(o), clePublique: 'AAAA' })).status, 400);
+  const refusee = async (corps, quoi) => assert.equal((await appel(c, '/api/me/securite/passkeys', corps)).status, 400, quoi);
+  await refusee({ ...app.creer(o), attestationObject: undefined }, 'attestation absente');
+  await refusee({ ...app.creer(o), attestationObject: 'AAAA' }, 'attestation illisible');
+  await refusee({ ...app.creer(o), attestationObject: app.creer(o).attestationObject.slice(0, -20) }, 'attestation tronquée');
+  await refusee({ ...app.creer(o), attestationObject: b64(Buffer.alloc(5000, 0x81)) }, 'imbrication sans fin');
+  await refusee({ ...app.creer(o), attestationObject: b64(Buffer.from('9affffffff', 'hex')) }, 'longueur mensongère');
+  await refusee(app.creer(o, { cle: Buffer.alloc(0) }), 'clé absente');
+  await refusee(app.creer(o, { cle: cbor(new Map([[1, 2], [3, -8], [-1, 6]])) }), 'algorithme non prévu'); // prettier-ignore
+  await refusee(app.creer(o, { cle: cbor(new Map([[1, 2], [3, -7], [-1, 1], [-2, Buffer.alloc(32, 1)], [-3, Buffer.alloc(32, 1)]])) }), 'point hors de la courbe'); // prettier-ignore
+  await refusee(appareil(1024).creer(o), 'clé RSA trop courte');
   assert.equal((await appel(c, '/api/me/securite/passkeys', app.creer(o))).status, 201);
   assert.equal((await appel(c, '/api/me/securite/passkeys', app.creer(o))).status, 400, 'défi déjà utilisé');
   const [cle] = doubleAuth.etat(c.id).passkeys;
