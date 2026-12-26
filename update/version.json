@@ -1,6 +1,6 @@
 {
-  "version": "1.13.54",
-  "notes": "URSSAF : les dossiers introuvables mis de côté ne sont plus retentés chaque nuit avant la date prévue. Impôts : 45 minutes (au lieu de 15) pour saisir la captcha de reconnexion",
+  "version": "1.13.55",
+  "notes": "Clés d'accès : l'ajout fonctionne aussi avec un gestionnaire de mots de passe (fin du message « navigateur trop ancien » affiché à tort)",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "a67375183809373cc60cccbc6fb31bd4896aa3cb03da258931327ce581c26223"
+  "sha256": "13ddbcf22dc892ce6ce78e940314ba1d41c9a156f4b25554d2f2caf2c03e27c6"
 }
