@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import db from '../src/fusions-db.js';
-import { listerAttentes, mettreDeCote, reprendre } from '../src/attentes-db.js';
+import { listerAttentes, mettreDeCote, reprendre, sansIntrouvablesMisDeCote } from '../src/attentes-db.js';
 
 const ID = 987654321; // aucun vrai client n'a cet identifiant
 const jour = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -47,4 +47,15 @@ test('entrées refusées', () => {
   ])
     assert.throws(() => mettreDeCote({ ...bon, ...faux }, 'Camille'));
   assert.deepEqual(siennes(), []);
+});
+
+test('tournée : seuls les « introuvables » de l’organisme mis de côté sont sautés', () => {
+  nettoyer();
+  const clients = [{ id: ID }, { id: ID + 1 }];
+  mettreDeCote({ source: 'urssaf', client_id: ID, cause: 'mdp', jusqu: jour(3) });
+  mettreDeCote({ source: 'impots', client_id: ID, cause: 'introuvable', jusqu: jour(3) });
+  assert.deepEqual(sansIntrouvablesMisDeCote('urssaf', clients), clients);
+  mettreDeCote({ source: 'urssaf', client_id: ID, cause: 'introuvable', jusqu: jour(3) });
+  assert.deepEqual(sansIntrouvablesMisDeCote('urssaf', clients), [{ id: ID + 1 }]);
+  nettoyer();
 });

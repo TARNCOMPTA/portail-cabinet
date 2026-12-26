@@ -1200,7 +1200,7 @@ const SERIE_SANS_ACCES_MAX = 10;
 //    refaire » et le lot s'arrete (la reprise repartira du premier dossier non recupere).
 // Sans temoin (aucun dossier ouvert depuis la connexion), garde-fou historique de serie.
 const VERIF_SESSION_APRES = 3;
-export const RECONNEXION_DELAI_MIN = 15;
+export const RECONNEXION_DELAI_MIN = 45;
 
 /**
  * Boucle d'un lot de clients impots, testable sans navigateur.
