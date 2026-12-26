@@ -5,6 +5,7 @@
 // l'annee dans l'identifiant, l'avis 2026 passait pour deja present et n'etait jamais
 // telecharge. Faux tableau d'avis servi en local : aucun acces au vrai site. Chromium
 // headless (skip si indisponible). Base data/impots.db : client de test cree puis supprime.
+/* global document, window */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -136,4 +137,66 @@ test('passage suivant : tout est reconnu, rien n’est retéléchargé ni dupliq
   assert.deepEqual(telecharges, [], r.journal.join('\n'));
   assert.equal(r.existants, 4);
   assert.equal(fichiersEnBase().length, avant);
+});
+
+// Tableau tel que releve le 26/12/2026 : « PAYER » sur l'avis encore payable, references avec une
+// lettre. Un clic sur PAYER est compte par la page.
+const lignePayable = (a, i) =>
+  `<tr><td>${a.annee}</td><td>${a.ref}</td><td><a href="/pdf?id=${a.id}">Rôle général</a></td><td>${a.payer ? `<a href="#" id="p${i}" onclick="window.payes=(window.payes||0)+1;return false">${a.payer}</a>` : ''}</td></tr>`;
+async function surTableau(avis, prefixe, { entete = '', cible = client, dossier = dir } = {}) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const journal = [];
+  try {
+    await page.goto(`${base}/avis`);
+    await page.evaluate((h) => (document.body.innerHTML = h), `<table>${entete}<tbody id="tab_avis">${avis.map(lignePayable).join('')}</tbody></table>`);
+    const t0 = Date.now();
+    const r = await telechargerAvis(page, cible, dossier, prefixe, '#tab_avis', 4000, (m) => journal.push(m));
+    return { ...r, journal, duree: Date.now() - t0, payes: await page.evaluate(() => window.payes || 0) };
+  } finally {
+    await context.close();
+  }
+}
+
+test('bouton PAYER : jamais cliqué, aucune attente, l’avis de la ligne est bien téléchargé', async (t) => {
+  if (!navigateurOk) return t.skip('Chromium indisponible');
+  telecharges.length = 0;
+  const r = await surTableau([{ id: 'a2026', annee: '2026', ref: '2600000000011', payer: 'PAYER' }], 'CFE');
+  assert.equal(r.payes, 0);
+  assert.deepEqual(telecharges, ['a2026']);
+  assert.equal(r.docs.length, 1, r.journal.join('\n'));
+  assert.ok(r.duree < 4000, `aucune attente de téléchargement (${r.duree} ms)`);
+});
+
+test('colonne « Paiement » (taxe foncière) : lien sans libellé jamais cliqué', async (t) => {
+  if (!navigateurOk) return t.skip('Chromium indisponible');
+  const entete = '<thead><tr><th>Année</th><th>Référence</th><th>Avis principal</th><th>Paiement</th></tr></thead>';
+  const r = await surTableau([{ id: 'a2026', annee: '2026', ref: '2600000000012', payer: '€' }], 'TF', { entete });
+  assert.equal(r.payes, 0);
+  assert.equal(r.docs.length, 1, r.journal.join('\n'));
+});
+
+test('référence avec une lettre : lue, et l’avis déjà classé sous un rang n’est pas retéléchargé', async (t) => {
+  if (!navigateurOk) return t.skip('Chromium indisponible');
+  const autre = db.createClient({ nom: 'SARL ZZTEST AVIS RANG', siret: SIREN });
+  const dossier = mkdtempSync(resolve(tmpdir(), 'impots-avis-rang-'));
+  try {
+    db.addDocument(autre.id, { libelle: 'CFE 2025 CFE3', fichier: resolve(dossier, 'CFE_2025_CFE3.pdf'), eventid: 'CFE_2025_CFE3' });
+    telecharges.length = 0;
+    const avis = [
+      { id: 'a2026', annee: '2026', ref: '2600V00000001' },
+      { id: 'a2025', annee: '2025', ref: '2500V00000001' },
+    ];
+    const r = await surTableau(avis, 'CFE', { cible: autre, dossier });
+    assert.deepEqual(telecharges, ['a2026'], r.journal.join('\n'));
+    assert.equal(r.existants, 1);
+    assert.ok(db.getDocumentByEventid(autre.id, 'CFE_2026_2600V00000001'));
+    // Deux avis de ce type la meme annee : impossible de savoir lequel est « CFE3 », on ne perd rien.
+    telecharges.length = 0;
+    await surTableau([avis[1], { id: 'a2024', annee: '2025', ref: '2500V00000002' }], 'CFE', { cible: autre, dossier });
+    assert.deepEqual(telecharges.sort(), ['a2024', 'a2025']);
+  } finally {
+    db.deleteClient(autre.id);
+    rmSync(dossier, { recursive: true, force: true });
+  }
 });

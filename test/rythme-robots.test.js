@@ -64,6 +64,7 @@ let scrapeClient;
 let rythme;
 let tableauAvisPret;
 let messageDeplie;
+let tableauAvisVide;
 let tmp;
 let client;
 
@@ -119,7 +120,7 @@ before(async () => {
   carpimko = await import('../src/carpimko-db.js');
   ({ scrapeClient } = await import('../src/scraper-carpimko.js'));
   ({ rythme } = await import('../src/rythme.js'));
-  ({ tableauAvisPret, messageDeplie } = await import('../src/scraper-impots.js'));
+  ({ tableauAvisPret, tableauAvisVide, messageDeplie } = await import('../src/scraper-impots.js'));
   tmp = mkdtempSync(resolve(tmpdir(), 'rythme-robots-'));
   client = carpimko.createClient({ nom: NOM, login: LOGIN, password: MDP, dossier: tmp });
   srv = createServer((req, res) => {
@@ -161,6 +162,27 @@ test('impôts : la page des avis n’est « prête » que si le tableau porte se
     assert.equal(await tableauAvisPret(page, sel), true, 'avis affichés');
     await page.setContent('<table><tbody id="menu_data"><tr><td><a href="#">Mes dossiers</a></td></tr></tbody></table>');
     assert.equal(await tableauAvisPret(page, sel), false, 'un AUTRE tableau avec des liens ne compte pas');
+  } finally {
+    await page.close();
+  }
+});
+
+test('impôts : tableau « vide » seulement si le site l’affirme, pour le dossier demandé', async (t) => {
+  if (!navigateurOk) return t.skip('Chromium indisponible');
+  const page = await browser.newPage();
+  try {
+    const sel = '[id$="tableauAvisTaxeFonciere_data"]';
+    const vide = '<tr class="ui-datatable-empty-message"><td>Aucune information</td></tr>';
+    const html = (lignes, siren = '111111111') => `<p>SIREN ou IDSP : ${siren}</p><table><tbody id="f:tableauAvisTaxeFonciere_data">${lignes}</tbody></table>`;
+    const essai = async (contenu) => {
+      await page.setContent(contenu);
+      return tableauAvisVide(page, sel, '111111111');
+    };
+    assert.equal(await essai(html(vide)), true);
+    assert.equal(await essai(html(vide, '222222222')), false, 'page d’un AUTRE dossier');
+    assert.equal(await essai(html('')), false, 'tableau pas encore rempli');
+    assert.equal(await essai(html('<tr><td><a href="#">Avis</a></td></tr>')), false, 'avis présents');
+    assert.equal(await essai('<p>SIREN ou IDSP : 111111111</p>'), false, 'pas de tableau');
   } finally {
     await page.close();
   }
