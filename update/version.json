@@ -1,6 +1,6 @@
 {
-  "version": "1.13.55",
-  "notes": "Clés d'accès : l'ajout fonctionne aussi avec un gestionnaire de mots de passe (fin du message « navigateur trop ancien » affiché à tort)",
+  "version": "1.13.56",
+  "notes": "Impôts : récupération plus rapide (le robot ne clique plus sur le bouton « PAYER » des avis), références d’avis avec une lettre mieux lues, et client refait si la session expire pendant son traitement",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "13ddbcf22dc892ce6ce78e940314ba1d41c9a156f4b25554d2f2caf2c03e27c6"
+  "sha256": "70c8ab5c9dca32f36dc0bc04c6814f8e58087f09e268fcfdd7a1803229495277"
 }
