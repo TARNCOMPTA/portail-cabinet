@@ -59,10 +59,14 @@ const page6 = (msgs, p) =>
     .reduce((s, [large, mobile]) => [s[0] + large, s[1] + mobile], ['', ''])
     .join('');
 
-async function recuperer({ messagerie, msgs = [], suiviMessagerie }) {
+// `rendu` : script qui affiche le resultat de la recherche (par defaut, une fois pour toutes).
+// Il dispose de res (la zone des resultats) et de ligne(nom, siret, adresse du dossier).
+const RENDU = `res.innerHTML = ligne('${CLIENT.nom}', '${CLIENT.siret}', 'dashboard')`;
+async function recuperer({ messagerie, msgs = [], suiviMessagerie, rendu = RENDU, delaiDossier = 0, options = {} }) {
   const context = await browser.newContext();
   const pages = [];
-  await context.route(/urssaf\.fr/, (r) => {
+  const dossiers = []; // dossiers ouverts sur webti
+  await context.route(/urssaf\.fr/, async (r) => {
     const u = new URL(r.request().url());
     if (u.hostname === 'api.urssaf.fr')
       return r.fulfill({
@@ -74,15 +78,20 @@ async function recuperer({ messagerie, msgs = [], suiviMessagerie }) {
     if (u.hostname === 'tdbec.urssaf.fr')
       return r.fulfill(
         html(`<input id="recherche"><div id="res"></div><script>
+          const res = document.getElementById('res');
+          const ligne = (nom, siret, page) => '<div><span>' + nom + ' ' + siret + '</span> <button onclick="location.href=\\'https://webti.urssaf.fr/' + page + '\\'">Accéder</button></div>';
           document.getElementById('recherche').addEventListener('keydown', async (e) => {
             if (e.key !== 'Enter') return;
             await (await fetch('https://api.urssaf.fr/api-tdbec/v1/comptes?etat=ACTIFS&recherche=x')).json();
-            document.getElementById('res').innerHTML = '<div><span>${CLIENT.nom} ${CLIENT.siret}</span> <button onclick="location.href=\\'https://webti.urssaf.fr/dashboard\\'">Accéder</button></div>';
+${rendu};
           });
         </script>`),
       );
-    if (u.hostname === 'webti.urssaf.fr')
+    if (u.hostname === 'webti.urssaf.fr') {
+      dossiers.push(u.pathname);
+      if (delaiDossier) await new Promise((ok) => setTimeout(ok, delaiDossier));
       return r.fulfill(html('<h1>Compte</h1><a href="https://www.dcl.urssaf.fr/messagerie/Rico.action" target="_blank">Messagerie</a>'));
+    }
     if (u.pathname.endsWith('/Rico.action')) return r.fulfill(html(messagerie));
     if (u.pathname.endsWith('/RicoFil.action')) {
       const p = Number(u.searchParams.get('pageEnCours'));
@@ -97,12 +106,19 @@ async function recuperer({ messagerie, msgs = [], suiviMessagerie }) {
     await page.goto('https://tdbec.urssaf.fr/accueil');
     const journal = [];
     const t0 = Date.now();
-    const r = await robot.recupererAppelsClient(context, page, client, { baseFolder: tmp, navTimeout: 5000, log: (m) => journal.push(m), suiviMessagerie });
+    const r = await robot.recupererAppelsClient(context, page, client, {
+      baseFolder: tmp,
+      navTimeout: 5000,
+      log: (m) => journal.push(m),
+      suiviMessagerie,
+      ...options,
+    });
     const run = urssaf.listRuns(500).find((x) => x.client_id === client.id);
     return {
       r,
       run,
       pages,
+      dossiers,
       duree: Date.now() - t0,
       journal: journal.join('\n'),
       detectes: Number(journal.join('\n').match(/(\d+) document\(s\) detecte/)?.[1]),
@@ -182,4 +198,43 @@ test('compteAffiche : numéro, SIREN ou nom confirment ; le nom seul ne rejette 
   assert.equal(robot.compteAffiche('Martin Durand N° 972000009999999999', { ...f, numeros: [] }), 'illisible');
   assert.equal(robot.compteAffiche('Martin Durand', f), 'illisible');
   assert.equal(robot.compteAffiche('', f), 'illisible');
+});
+
+// ---- Bouton « Accéder » : la liste est redessinée pendant le clic (25 et 27/12/2026) ----
+const sansNavigateur = (t) => !navigateurOk && (t.skip('Chromium indisponible'), true);
+
+test('« Accéder » redessiné après le repérage : la ligne est retrouvée puis ouverte', async (t) => {
+  if (sansNavigateur(t)) return;
+  // Bouton d'abord couvert (clic impossible), puis remplacé par un neuf, sans le repère du robot.
+  const rendu = `res.innerHTML = '<div style="position:relative">' + ligne('${CLIENT.nom}', '${CLIENT.siret}', 'dashboard') + '<div style="position:absolute;inset:0"></div></div>';
+    setTimeout(() => { ${RENDU} }, 1200)`;
+  const { r, dossiers, duree } = await recuperer({ messagerie: VIDE, rendu });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(dossiers, ['/dashboard']);
+  assert.ok(duree < 12000, `${duree} ms`);
+});
+
+test('« Accéder » redessiné avec un autre client au même rang : seul le bon dossier est ouvert', async (t) => {
+  if (sansNavigateur(t)) return;
+  const rendu = `res.innerHTML = '<div style="position:relative">' + ligne('${CLIENT.nom}', '${CLIENT.siret}', 'dashboard') + '<div style="position:absolute;inset:0"></div></div>';
+    setTimeout(() => { res.innerHTML = ligne('ZZAUTRE SOCIETE', '99999999900011', 'autre') + ligne('${CLIENT.nom}', '${CLIENT.siret}', 'dashboard'); }, 1200)`;
+  const { r, dossiers } = await recuperer({ messagerie: VIDE, rendu });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(dossiers, ['/dashboard']);
+});
+
+test('« Accéder » jamais cliquable : reprise demandée, sans succès affiché ni dossier ouvert', async (t) => {
+  if (sansNavigateur(t)) return;
+  const rendu = `const f = () => { ${RENDU}; }; f(); setInterval(f, 15)`;
+  const { r, dossiers, journal } = await recuperer({ messagerie: VIDE, rendu, options: { attenteClic: 4000 } });
+  assert.deepEqual([r.ok, r.bloque, r.motif], [false, true, 'messagerie'], journal);
+  assert.match(r.error, /non atteinte \(bouton « Acceder » instable\)/);
+  assert.deepEqual(dossiers, []);
+});
+
+test('dossier lent à s’ouvrir : un seul clic', async (t) => {
+  if (sansNavigateur(t)) return;
+  const { r, dossiers } = await recuperer({ messagerie: VIDE, delaiDossier: 4500 });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(dossiers, ['/dashboard']);
 });
