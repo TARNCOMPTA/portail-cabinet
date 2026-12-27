@@ -550,8 +550,15 @@ export function compteAffiche(bandeau, { siret, noms = [], numeros = [] }) {
 // Au-dela de ce nombre de PDF rejetes (sans identifiant) dans UNE messagerie, ce n'est
 // plus un courrier generique isole : messagerie suspecte (session collante probable).
 const ISOLES_MAX = 3;
+// Clic « Acceder » : duree d'un essai (duree totale : attenteClic).
+const CLIC_ACCEDER_ESSAI = 3000;
 
-export async function recupererAppelsClient(context, page, client, { baseFolder, navTimeout, log, suiviMessagerie, suiviRecherche, attenteRecherche = 8000 }) {
+export async function recupererAppelsClient(
+  context,
+  page,
+  client,
+  { baseFolder, navTimeout, log, suiviMessagerie, suiviRecherche, attenteRecherche = 8000, attenteClic = 20000 },
+) {
   const docs = [];
   const siret = String(client.siret || '').replace(/\s+/g, '');
   const clientDir = dossierClient(client, baseFolder);
@@ -579,7 +586,38 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     };
     page.on('response', noterComptes);
     finEcoute = () => page.off('response', noterComptes);
-    async function rechercher(terme, cible = { siret, nom: client.nom }) {
+    const moi = { siret, nom: client.nom };
+    // Lignes « Acceder » affichees a cet instant, et le bouton de la ligne de `cible` (null si
+    // absente). Marque chaque « Acceder » visible (data-pc-acceder=index) et remonte le texte
+    // de sa ligne (premier ancetre portant plus que le libelle du bouton).
+    async function reperer(cible) {
+      const lignes = await page
+        .evaluate(() => {
+          document.querySelectorAll('[data-pc-acceder]').forEach((e) => e.removeAttribute('data-pc-acceder'));
+          const boutons = [...document.querySelectorAll('a, button')].filter((e) => /acc[eé]der/i.test(e.textContent || '') && e.offsetParent !== null);
+          return boutons.map((b, i) => {
+            b.setAttribute('data-pc-acceder', String(i));
+            let row = b;
+            for (let k = 0; k < 8 && row.parentElement && row.parentElement !== document.body; k++) {
+              row = row.parentElement;
+              if ((row.textContent || '').replace(/\s+/g, ' ').trim().length > (b.textContent || '').trim().length + 10) break;
+            }
+            return (row.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+          });
+        })
+        .catch(() => []);
+      // Identifiants avec lettres (praticiens PAMC : « GQ8387317...Z01 ») : la
+      // comparaison se fait sur les chiffres seuls, comme la ligne affichee.
+      const chiffres = String(cible.siret || '').replace(/\D/g, '');
+      const siren = chiffres.length >= 9 ? chiffres.slice(0, 9) : '';
+      const i = lignes.findIndex((ligne) => {
+        const digits = ligne.replace(/\D/g, '');
+        const parNumero = (chiffres.length >= 8 && digits.includes(chiffres)) || (siren && digits.includes(siren));
+        return parNumero || (cible.nom && correspondanceNom(ligne, cible.nom));
+      });
+      return { lignes, bouton: i < 0 ? null : page.locator(`[data-pc-acceder="${i}"]`) };
+    }
+    async function rechercher(terme, cible = moi) {
       // ⚠️ DEUX champs de recherche coexistent sur la page : #search (recherche
       // EDITORIALE du site public urssaf.fr — y valider ejecte du tableau de
       // bord) et #recherche (la vraie recherche du portefeuille, appli tdbec).
@@ -589,36 +627,12 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       await champ.fill('');
       await champ.fill(terme);
       await champ.press('Enter').catch(() => {});
-      // Identifiants avec lettres (praticiens PAMC : « GQ8387317...Z01 ») : la
-      // comparaison se fait sur les chiffres seuls, comme la ligne affichee.
-      const chiffres = String(cible.siret || '').replace(/\D/g, '');
-      const siren = chiffres.length >= 9 ? chiffres.slice(0, 9) : '';
       const finAttente = Date.now() + attenteRecherche;
       let dernieresLignes = [];
       while (Date.now() < finAttente) {
-        // Marque chaque « Acceder » visible (data-pc-acceder=index) et remonte le
-        // texte de sa ligne (premier ancetre portant plus que le libelle du bouton).
-        const lignes = await page
-          .evaluate(() => {
-            document.querySelectorAll('[data-pc-acceder]').forEach((e) => e.removeAttribute('data-pc-acceder'));
-            const boutons = [...document.querySelectorAll('a, button')].filter((e) => /acc[eé]der/i.test(e.textContent || '') && e.offsetParent !== null);
-            return boutons.map((b, i) => {
-              b.setAttribute('data-pc-acceder', String(i));
-              let row = b;
-              for (let k = 0; k < 8 && row.parentElement && row.parentElement !== document.body; k++) {
-                row = row.parentElement;
-                if ((row.textContent || '').replace(/\s+/g, ' ').trim().length > (b.textContent || '').trim().length + 10) break;
-              }
-              return (row.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 500);
-            });
-          })
-          .catch(() => []);
+        const { lignes, bouton } = await reperer(cible);
+        if (bouton) return bouton;
         if (lignes.length) dernieresLignes = lignes;
-        for (let i = 0; i < lignes.length; i++) {
-          const digits = lignes[i].replace(/\D/g, '');
-          const parNumero = (chiffres.length >= 8 && digits.includes(chiffres)) || (siren && digits.includes(siren));
-          if (parNumero || (cible.nom && correspondanceNom(lignes[i], cible.nom))) return page.locator(`[data-pc-acceder="${i}"]`);
-        }
         await page.waitForTimeout(400);
       }
       if (cible.temoin) return null;
@@ -639,10 +653,12 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
       return null;
     }
     log(`Recherche du compte ${siret}`);
-    let acceder = await rechercher(siret);
+    let terme = siret;
+    let acceder = await rechercher(terme);
     if (!acceder && client.nom) {
       log(`Aucun resultat correspondant par identifiant — recherche par nom « ${client.nom} »`);
-      acceder = await rechercher(client.nom);
+      terme = client.nom;
+      acceder = await rechercher(terme);
     }
     if (!acceder) {
       // Distinguer les deux cas pour le diagnostic : AUCUN compte affiche (le compte n'est
@@ -691,7 +707,8 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     // Le dossier s'ouvre dans le MEME onglet (constate le 26/12/2026) ou dans un nouveau :
     // attendre d'abord un nouvel onglet coutait 12 s a chaque client. On continue des que le
     // lien est visible HORS du tableau de bord. Les delais maximums sont inchanges : 12 s pour
-    // quitter le tableau de bord, puis 20 s pour le lien.
+    // quitter le tableau de bord (navTimeout si le dossier est en cours de chargement), puis
+    // 20 s pour le lien.
     const hote = (u) => {
       try {
         return new URL(u).host;
@@ -703,14 +720,60 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     let ongletDossier = null;
     const noterOnglet = (p) => (ongletDossier ??= p);
     page.once('popup', noterOnglet);
-    await acceder.click();
+    let navigation = false; // le dossier commence a se charger dans cet onglet
+    const noterNavigation = (r) => {
+      if (r.isNavigationRequest() && r.frame() === page.mainFrame() && hote(r.url()) !== hoteTableau) navigation = true;
+    };
+    page.on('request', noterNavigation);
+    finEcoute = () => {
+      page.off('response', noterComptes);
+      page.off('request', noterNavigation);
+    };
+
+    // Messagerie NON ATTEINTE : ce n'est pas « aucun document ». Cas reel (nuits du 22/11 et
+    // du 02/12/2026) : des dizaines de clients qui ont d'habitude 6 a 53 pieces jointes
+    // notes « Aucun document disponible », en SUCCES, apres ~2 min 10 d'attentes (lien
+    // absent 20 s, clic 60 s, onglet 15 s, messages 20 s) : documents jamais verifies.
+    // Desormais : abandon immediat, diagnostic ecrit, et l'appelant reprend le client
+    // (retour sur tdbec) ; s'il echoue encore, il est enregistre en ECHEC.
+    const messagerieNonAtteinte = async (raison, pageMsg) => {
+      // Un onglet renvoye vers l'authentification (ou le site public) : c'est une
+      // deconnexion, traitee comme telle (reprises habituelles).
+      if (contexteBloque(context, page)) {
+        log(`Deconnexion URSSAF a l’ouverture du dossier (${raison}) — reprise a prevoir.`);
+        return { ok: false, bloque: true, error: 'Deconnexion URSSAF pendant la recuperation', docs };
+      }
+      await ecrireDiagnostic(pageMsg, ongletDossier || page, clientDir, log, 'messagerie non atteinte');
+      log(`Messagerie non atteinte (${raison}) — reprise a prevoir.`);
+      return { ok: false, bloque: true, motif: 'messagerie', error: `Messagerie URSSAF non atteinte (${raison})`, docs };
+    };
+    // Le tableau de bord redessine sa liste apres la recherche : le bouton repere disparait
+    // et l'attendre ne sert a rien (60 s perdues puis echec, 25 et 27/12/2026). A chaque essai
+    // manque, on RETROUVE donc la ligne de ce client (jamais « le meme rang » : la ligne a pu
+    // changer), en refaisant la recherche si elle n'est plus affichee. Au bout du delai,
+    // reprise habituelle depuis l'accueil. noWaitAfter : un clic parti n'est jamais refait
+    // parce que la page suivante est lente.
+    const finClic = Date.now() + attenteClic;
+    for (;;) {
+      const clique = await acceder
+        ?.click({ timeout: CLIC_ACCEDER_ESSAI, noWaitAfter: true })
+        .then(() => true)
+        .catch(() => false);
+      if (clique || navigation || ongletDossier) break;
+      if (Date.now() >= finClic) {
+        page.off('popup', noterOnglet);
+        return await messagerieNonAtteinte('bouton « Acceder » instable', page);
+      }
+      log('Liste redessinee pendant le clic « Acceder » — ligne du client recherchee a nouveau.');
+      acceder = (await reperer(moi)).bouton || (await rechercher(terme));
+    }
     const lienMessagerie = (p) => p.locator('a:visible, button:visible', { hasText: 'Messagerie' }).first();
-    const finOuverture = Date.now() + 12000;
+    const debutOuverture = Date.now();
     let finLien = 0;
     let lienVisible = false;
     while (!lienVisible) {
       const ouvert = !!ongletDossier || hote(page.url()) !== hoteTableau;
-      if (!finLien && (ouvert || Date.now() >= finOuverture)) finLien = Date.now() + 20000;
+      if (!finLien && (ouvert || Date.now() >= debutOuverture + (navigation ? navTimeout : 12000))) finLien = Date.now() + 20000;
       if (finLien) {
         lienVisible = await lienMessagerie(ongletDossier || page)
           .isVisible()
@@ -726,23 +789,6 @@ export async function recupererAppelsClient(context, page, client, { baseFolder,
     const lienMsg = lienMessagerie(cli);
     log('Acces au dossier client.');
 
-    // Messagerie NON ATTEINTE : ce n'est pas « aucun document ». Cas reel (nuits du 22/11 et
-    // du 02/12/2026) : des dizaines de clients qui ont d'habitude 6 a 53 pieces jointes
-    // notes « Aucun document disponible », en SUCCES, apres ~2 min 10 d'attentes (lien
-    // absent 20 s, clic 60 s, onglet 15 s, messages 20 s) : documents jamais verifies.
-    // Desormais : abandon immediat, diagnostic ecrit, et l'appelant reprend le client
-    // (retour sur tdbec) ; s'il echoue encore, il est enregistre en ECHEC.
-    const messagerieNonAtteinte = async (raison, pageMsg) => {
-      // Un onglet renvoye vers l'authentification (ou le site public) : c'est une
-      // deconnexion, traitee comme telle (reprises habituelles).
-      if (contexteBloque(context, page)) {
-        log(`Deconnexion URSSAF a l’ouverture du dossier (${raison}) — reprise a prevoir.`);
-        return { ok: false, bloque: true, error: 'Deconnexion URSSAF pendant la recuperation', docs };
-      }
-      await ecrireDiagnostic(pageMsg, cli, clientDir, log, 'messagerie non atteinte');
-      log(`Messagerie non atteinte (${raison}) — reprise a prevoir.`);
-      return { ok: false, bloque: true, motif: 'messagerie', error: `Messagerie URSSAF non atteinte (${raison})`, docs };
-    };
     if (!lienVisible) return await messagerieNonAtteinte('lien « Messagerie » absent du dossier', cli);
 
     // 3. Messagerie : s'ouvre dans un nouvel onglet via une redirection a token
