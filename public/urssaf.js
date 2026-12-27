@@ -290,7 +290,7 @@
       const c = clients.find((x) => x.id === Number(btn.dataset.uDel));
       if (
         !(await confirmer(
-          `Retirer ${c?.nom} de l'URSSAF ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
+          `Retirer ${c?.nom} de l'URSSAF ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés », avec ses documents.`,
           'Retirer',
         ))
       )

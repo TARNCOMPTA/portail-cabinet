@@ -459,7 +459,7 @@ $('#table-clients').addEventListener('click', async (e) => {
     const nom = clientsAll.find((c) => c.id === id)?.nom || 'ce client';
     if (
       await confirmer(
-        `Retirer ${nom} des Impôts ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés ».`,
+        `Retirer ${nom} des Impôts ?\nLa synchronisation ne le recréera pas. Tu peux le réintégrer à tout moment depuis « Clients retirés », avec ses documents.`,
         'Retirer',
       )
     ) {
@@ -693,6 +693,7 @@ async function chargerListeNoire(apiBase, prefix) {
       <tr>
         <td>${esc(l.nom || '—')}</td>
         <td class="siret">${esc(l.siret)}</td>
+        <td class="num">${l.nb_docs || ''}</td>
         <td>${fmtJour(l.ajoute_le)}</td>
         <td><button type="button" class="btn small" data-ln-reintegrer="${l.id}" data-ln-base="${apiBase}" data-ln-prefix="${prefix}">Réintégrer</button></td>
       </tr>`,
@@ -713,7 +714,10 @@ document.addEventListener('click', async (e) => {
   btn.disabled = true;
   try {
     const r = await api(`${btn.dataset.lnBase}/liste-noire/${btn.dataset.lnReintegrer}/reintegrer`, { method: 'POST' });
-    toast(`${r.nom || 'Client'} réintégré${r.sans_cabinet ? '. Pense à le rattacher à un compte' : ''}.`, 'ok');
+    toast(
+      `${r.nom || 'Client'} réintégré${r.documents ? ` avec ${pluriel(r.documents, 'document')}` : ''}${r.sans_cabinet ? '. Pense à le rattacher à un compte' : ''}.`,
+      'ok',
+    );
     chargerListeNoire(btn.dataset.lnBase, btn.dataset.lnPrefix);
     if (btn.dataset.lnPrefix === 'imp') chargerClients();
     else window.dispatchEvent(new Event('urssaf-rafraichir'));
@@ -1963,6 +1967,18 @@ $('#pc-zip').addEventListener('click', (e) => {
     e.currentTarget,
   );
 });
+$('#pc-retirer').addEventListener('click', () => {
+  const refs = pcChoisis().flatMap(pcRefs);
+  const restent = [...new Set(refs.filter((r) => !['impots', 'urssaf'].includes(r.cle)).map((r) => r.source))];
+  retirerEnsemble(
+    refs.map((r) => ({ o: SOURCES.find((s) => s.key === r.cle), c: r.client })),
+    {
+      titre: 'Retirer des clients',
+      aide: restent.length ? ` Leurs fiches ${restent.join(', ')} restent : elles se suppriment une par une, depuis la page de l’organisme.` : '',
+      coche: () => true,
+    },
+  );
+});
 $('#pc-fusionner')?.addEventListener('click', async () => {
   const groupes = pcClients.filter((c) => pcSelection.has(c.key));
   if (groupes.length < 2) return;
@@ -2683,15 +2699,15 @@ function choisirParmi({ titre, aide, action, liste, coche = () => true }) {
 // depuis « Clients retirés ». Un client qui a déjà des documents n'est pas coché d'office : s'il
 // existait hier, c'est l'identifiant ou le compte qui a changé. Les caisses n'ont pas de retour en
 // arrière (suppression) : elles restent à traiter une par une.
-async function retirerEnsemble(liste) {
+async function retirerEnsemble(liste, { titre = 'Retirer les dossiers introuvables', aide = '', coche = (x) => !x.c.nb_docs } = {}) {
   const retirables = liste.filter((x) => ['impots', 'urssaf'].includes(x.o.key));
-  if (!retirables.length) return toast('Ces dossiers se corrigent un par un : ouvre la liste.', 'err');
+  if (!retirables.length) return toast('Seuls les clients Impôts et URSSAF se retirent ainsi. Pour une caisse, ouvre sa page.', 'err');
   const choisis = await choisirParmi({
-    titre: 'Retirer les dossiers introuvables',
-    aide: 'Ils ne seront plus récupérés ni recréés par la synchronisation. Tu peux les réintégrer depuis « Clients retirés ».',
+    titre,
+    aide: `Ils ne seront plus récupérés ni recréés par la synchronisation. Tu peux les réintégrer depuis « Clients retirés », avec leurs documents.${aide}`,
     action: 'Retirer',
     liste: retirables,
-    coche: (x) => !x.c.nb_docs,
+    coche,
   });
   let faits = 0;
   try {
