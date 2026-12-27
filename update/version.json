@@ -1,6 +1,6 @@
 {
-  "version": "1.13.57",
-  "notes": "URSSAF : récupération plus rapide (attentes inutiles supprimées, messagerie vide reconnue tout de suite), toutes les pièces jointes de la période lues (la lecture s’arrêtait à 18), et compte vérifié avant tout téléchargement",
+  "version": "1.13.58",
+  "notes": "URSSAF : le robot retrouve la ligne du bon client et reclique sur « Accéder » quand la liste est redessinée, au lieu d'attendre 60 secondes puis d'échouer",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "8fb9d6faec5ddae24c5041b5373ca2d7ba2b6e7d7d771f69b8cfa24367878797"
+  "sha256": "ece7809dccbb19e65ee460ef64268f57596aa25a64245da8daa04f1303f4907c"
 }
