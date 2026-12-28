@@ -83,6 +83,7 @@ const SOURCES = {
 const AVEC_MDP = new Set(['carpimko', 'carmf', 'carcdsf', 'carpv', 'ir']); // sources login+mot de passe par client
 const nomFichier = (p) => (p || '').split(/[\\/]/).pop() || '';
 const SRC = z.enum(['impots', 'urssaf', 'carpimko', 'carmf', 'carcdsf', 'carpv', 'ir']);
+const SRC_RETRAIT = z.enum(['impots', 'urssaf']); // retrait réversible : les caisses suppriment pour de bon
 const txt = (o) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o, null, 2) }] });
 // Recherches sans accents ni casse : « exemplai » trouve « SAS EXEMPLAÏ ».
 const sansAccent = (t) =>
@@ -90,6 +91,7 @@ const sansAccent = (t) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+const motsDe = (t) => sansAccent(t).trim().split(/\s+/).join(' ');
 // MyUnisoft : lecture seule. Le jeton reste cote serveur (src/myunisoft.js), jamais expose a Claude.
 async function myu(chemin, societeId) {
   const r = await appelMyunisoft(chemin, { timeoutMs: 30000, headers: societeId != null ? { 'society-id': String(societeId) } : {} });
@@ -112,7 +114,7 @@ const nombreFec = (v) =>
 const erreur = (e) => ({ isError: true, content: [{ type: 'text', text: `Erreur : ${e.message}` }] });
 
 // Outils qui MODIFIENT quelque chose : absents pour un logiciel connecte en lecture seule.
-export const OUTILS_ECRITURE = new Set(['ajouter_client', 'recuperer_documents', 'saisir_code']);
+export const OUTILS_ECRITURE = new Set(['ajouter_client', 'retirer_client', 'reintegrer_client', 'recuperer_documents', 'saisir_code']);
 // Outils dont la route du portail est réservée aux administrateurs (données personnelles) :
 // absents pour un collaborateur ou une clé non admin. Les outils appellent le portail avec la
 // clé interne (rôle admin) : sans ce filtre, n'importe quel connecteur y avait accès.
@@ -186,6 +188,42 @@ export function buildServer({ lectureSeule = false, admin = false } = {}) {
         }
         const c = await apiFetch(SOURCES[source].add, { method: 'POST', body: JSON.stringify(body) });
         return txt({ ok: true, message: `Client « ${nom} » ajouté à ${source}.`, client: c });
+      } catch (e) {
+        return erreur(e);
+      }
+    },
+  );
+
+  outil(
+    'retirer_client',
+    "Retire un client des Impôts ou de l'URSSAF : il n'est plus récupéré, ni recréé par la synchronisation. Sa fiche, ses documents et son historique sont gardés (reintegrer_client les remet). À n'utiliser que si l'utilisateur a nommé ce client et demandé son retrait ; en cas de doute (SIRET changé, client toujours suivi), demander d'abord.",
+    { source: SRC_RETRAIT, client_id: z.number(), nom: z.string().describe("Nom du client tel qu'il figure dans lister_clients : vérifié avant le retrait") },
+    async ({ source, client_id, nom }) => {
+      try {
+        const cfg = SOURCES[source];
+        const c = (await apiFetch(cfg.clients)).find((x) => x.id === client_id);
+        if (!c) throw new Error(`aucun client ${client_id} dans ${source}.`);
+        if (motsDe(nom) !== motsDe(c.nom)) throw new Error(`le client ${client_id} s'appelle « ${c.nom} », pas « ${nom} ». Rien n'a été retiré.`);
+        const r = await apiFetch(`${cfg.clients}/${client_id}`, { method: 'DELETE' });
+        return txt({ ok: true, message: `« ${c.nom} » retiré de ${source}.`, identifiant: c[cfg.cle], documents_gardes: r.documents ?? 0 });
+      } catch (e) {
+        return erreur(e);
+      }
+    },
+  );
+
+  outil(
+    'reintegrer_client',
+    "Remet un client retiré des Impôts ou de l'URSSAF, avec ses documents et son historique. Sans identifiant : liste les clients retirés.",
+    { source: SRC_RETRAIT, identifiant: z.string().optional().describe('SIREN (impots) ou SIRET / compte (urssaf) du client retiré') },
+    async ({ source, identifiant }) => {
+      try {
+        const base = source === 'impots' ? '/api/liste-noire' : '/api/urssaf/liste-noire';
+        const retires = await apiFetch(base);
+        if (!identifiant) return txt(retires.map((l) => ({ nom: l.nom, identifiant: l.siret, documents_gardes: l.nb_docs, retire_le: l.ajoute_le })));
+        const l = retires.find((x) => x.siret === identifiant.toUpperCase().replace(/[^0-9A-Z]/g, ''));
+        if (!l) throw new Error(`aucun client retiré avec l'identifiant ${identifiant}.`);
+        return txt(await apiFetch(`${base}/${l.id}/reintegrer`, { method: 'POST' }));
       } catch (e) {
         return erreur(e);
       }

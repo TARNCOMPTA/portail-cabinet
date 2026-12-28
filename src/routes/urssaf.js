@@ -127,14 +127,15 @@ export function installerUrssaf(app) {
     const { nom, siret, dossier, cabinet_id } = req.body || {};
     if (!nom || !siret) return res.status(400).json({ error: 'Nom et SIRET sont requis.' });
     if (urssafDb.getClientBySiret(siret)) return res.status(409).json({ error: 'Un client avec ce SIRET existe déjà.' });
-    urssafDb.listeNoire.retirerListeNoireParSiret(siret); // ajout volontaire = sortie de liste noire
-    res.status(201).json(urssafDb.createClient({ nom, siret, dossier, cabinet_id: cabinet_id || null }));
+    const revenu = urssafDb.listeNoire.reintegrerParSiret(siret); // ajout volontaire : le client retiré revient, avec ses documents
+    const fiche = { nom, siret, dossier, cabinet_id: cabinet_id || null };
+    res.status(201).json(revenu ? urssafDb.updateClient(revenu.client_id, fiche) : urssafDb.createClient(fiche));
   });
   app.post('/api/urssaf/clients/import', (req, res) => {
     const clients = req.body?.clients;
     if (!Array.isArray(clients) || clients.length === 0) return res.status(400).json({ error: 'Aucune ligne à importer.' });
     if (clients.length > 5000) return res.status(400).json({ error: 'Trop de lignes (max 5000).' });
-    for (const c of clients) urssafDb.listeNoire.retirerListeNoireParSiret(c?.siret); // import volontaire
+    for (const c of clients) urssafDb.listeNoire.reintegrerParSiret(c?.siret); // import volontaire
     res.json(urssafDb.importClients(clients, req.body?.cabinet_id || null));
   });
   // Synchronise UNE fiche depuis le portefeuille URSSAF (nom, rattachement — pas les
@@ -176,23 +177,18 @@ export function installerUrssaf(app) {
     if (c.siret !== avant.siret) attentes.reprendre({ source: 'urssaf', client_id: c.id, cause: 'introuvable' });
     res.json(c);
   });
-  // Suppression = mise en liste noire (la synchro ne recreera pas ce client).
+  // Retrait : la synchro ne recreera pas ce client, « Réintégrer » le rend avec ses documents.
   app.delete('/api/urssaf/clients/:id', (req, res) => {
-    const c = urssafDb.getClient(Number(req.params.id));
-    if (c?.siret) urssafDb.listeNoire.ajouterListeNoire({ siret: c.siret, nom: c.nom, cabinet_id: c.cabinet_id });
-    urssafDb.deleteClient(Number(req.params.id));
-    res.json({ ok: true, liste_noire: !!c?.siret });
+    const retire = urssafDb.listeNoire.retirerClient(req.params.id);
+    res.json({ ok: true, liste_noire: !!retire, ...retire });
   });
 
   // ---- Liste noire URSSAF -----------------------------------------------------
   app.get('/api/urssaf/liste-noire', (req, res) => res.json(urssafDb.listeNoire.listListeNoire()));
   app.post('/api/urssaf/liste-noire/:id/reintegrer', (req, res) => {
-    const entree = urssafDb.listeNoire.retirerListeNoire(Number(req.params.id));
-    if (!entree) return res.status(404).json({ error: 'Entrée introuvable.' });
-    if (urssafDb.getClientBySiret(entree.siret)) return res.json({ ok: true, nom: entree.nom, deja_present: true });
-    const cabinetOk = entree.cabinet_id && urssafDb.getCabinetFull(entree.cabinet_id) ? entree.cabinet_id : null;
-    const c = urssafDb.createClient({ nom: entree.nom || entree.siret, siret: entree.siret, cabinet_id: cabinetOk });
-    res.json({ ok: true, nom: c.nom, client_id: c.id, sans_cabinet: !cabinetOk });
+    const r = urssafDb.listeNoire.reintegrer(req.params.id);
+    if (!r) return res.status(404).json({ error: 'Entrée introuvable.' });
+    res.json({ ok: true, ...r });
   });
   app.get('/api/urssaf/clients/:id/documents', (req, res) => {
     if (!urssafDb.getClient(Number(req.params.id))) return res.status(404).json({ error: 'Client introuvable.' });

@@ -370,12 +370,13 @@
             <div class="historique" id="hist-impots"></div>
           </section>
           <section class="panel" id="imp-vue-ln" role="tabpanel" aria-labelledby="imp-onglet-ln" hidden>
-            <p class="aide">Clients supprimés du portail&nbsp;: la synchronisation ne les recrée pas. «&nbsp;Réintégrer&nbsp;» les remet dans la liste.</p>
+            <p class="aide">La synchronisation ne les recrée pas. «&nbsp;Réintégrer&nbsp;» les remet dans la liste, avec leurs documents.</p>
             <table id="imp-ln-table" hidden>
               <thead>
                 <tr>
                   <th>Nom</th>
                   <th>SIREN</th>
+                  <th class="num">Documents gardés</th>
                   <th>Retiré le</th>
                   <th><span class="hors-ecran">Actions</span></th>
                 </tr>
@@ -473,12 +474,13 @@
             <div class="historique" id="hist-urssaf"></div>
           </section>
           <section class="panel" id="u-vue-ln" role="tabpanel" aria-labelledby="u-onglet-ln" hidden>
-            <p class="aide">Clients supprimés du portail&nbsp;: la synchronisation ne les recrée pas. «&nbsp;Réintégrer&nbsp;» les remet dans la liste.</p>
+            <p class="aide">La synchronisation ne les recrée pas. «&nbsp;Réintégrer&nbsp;» les remet dans la liste, avec leurs documents.</p>
             <table id="u-ln-table" hidden>
               <thead>
                 <tr>
                   <th>Nom</th>
                   <th>SIRET</th>
+                  <th class="num">Documents gardés</th>
                   <th>Retiré le</th>
                   <th><span class="hors-ecran">Actions</span></th>
                 </tr>
@@ -1352,6 +1354,7 @@
               <button type="button" class="btn small" id="pc-vider">Désélectionner</button>
               <button type="button" class="btn small" id="pc-fusionner" disabled>Fusionner</button>
               <button type="button" class="btn small" id="pc-zip">Documents en ZIP</button>
+              <button type="button" class="btn small" id="pc-retirer">Retirer…</button>
               <button type="button" class="btn small primary" id="pc-recuperer">Récupérer</button>
             </div>
           </section>

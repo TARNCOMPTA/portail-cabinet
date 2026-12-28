@@ -27,6 +27,7 @@ const RUNS = [
   { lance_le: '2026-11-03 07:00:00', client_id: 1, client_nom: 'A', statut: 'echec', message: 'Deconnexion URSSAF', nb_docs: 0 },
   { lance_le: '2026-11-02 07:00:00', client_id: 1, client_nom: 'A', statut: 'echec', message: 'veille', nb_docs: 0 },
 ];
+const modifications = []; // appels autres que GET reçus par le portail
 const runsDemandes = [];
 const clientsDemandes = [];
 const pagesDemandees = [];
@@ -36,6 +37,16 @@ let client;
 before(async () => {
   srv = createServer((req, res) => {
     const u = new URL(req.url, 'http://localhost');
+    if (req.method !== 'GET') modifications.push(`${req.method} ${u.pathname}`);
+    if (u.pathname === '/api/liste-noire' || req.method !== 'GET') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify(
+          req.method === 'GET' ? [{ id: 5, nom: 'SARL PARTIE', siret: '333333333', nb_docs: 4, ajoute_le: '2026-12-27 20:00:00' }] : { ok: true, documents: 4 },
+        ),
+      );
+      return;
+    }
     if (u.pathname === '/api/clients') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(
@@ -162,4 +173,31 @@ test('lister_clients : recherche sans accents (« exemplai » trouve « SAS EXEM
     JSON.parse(r.content[0].text).map((c) => c.nom),
     ['SAS EXEMPLAÏ'],
   );
+});
+
+test('retirer_client : seulement si le nom correspond à la fiche ; les caisses sont refusées', async () => {
+  const retirer = (args) => client.callTool({ name: 'retirer_client', arguments: args });
+  modifications.length = 0;
+  const faux = await retirer({ source: 'impots', client_id: 271, nom: 'SAS EXEMPLAI' });
+  assert.ok(faux.isError);
+  assert.match(faux.content[0].text, /M TEST YVETTE.*Rien n'a été retiré/);
+  assert.ok((await retirer({ source: 'impots', client_id: 999, nom: 'X' })).isError);
+  assert.ok((await retirer({ source: 'carmf', client_id: 271, nom: 'M TEST YVETTE' })).isError);
+  assert.deepEqual(modifications, [], 'aucun retrait envoyé');
+  const r = await retirer({ source: 'impots', client_id: 645, nom: 'sas exemplai' });
+  assert.ok(!r.isError, r.content[0].text);
+  assert.deepEqual(modifications, ['DELETE /api/clients/645']);
+  assert.equal(JSON.parse(r.content[0].text).documents_gardes, 4);
+});
+
+test('reintegrer_client : liste les clients retirés, puis en remet un', async () => {
+  const appel = async (args) => client.callTool({ name: 'reintegrer_client', arguments: args });
+  modifications.length = 0;
+  assert.deepEqual(JSON.parse((await appel({ source: 'impots' })).content[0].text), [
+    { nom: 'SARL PARTIE', identifiant: '333333333', documents_gardes: 4, retire_le: '2026-12-27 20:00:00' },
+  ]);
+  assert.ok((await appel({ source: 'impots', identifiant: '444444444' })).isError);
+  assert.deepEqual(modifications, []);
+  assert.ok(!(await appel({ source: 'impots', identifiant: '333 333 333' })).isError);
+  assert.deepEqual(modifications, ['POST /api/liste-noire/5/reintegrer']);
 });
