@@ -1,6 +1,6 @@
 {
-  "version": "1.13.58",
-  "notes": "URSSAF : le robot retrouve la ligne du bon client et reclique sur « Accéder » quand la liste est redessinée, au lieu d'attendre 60 secondes puis d'échouer",
+  "version": "1.13.59",
+  "notes": "Retirer un client des Impôts ou de l'URSSAF garde ses documents et son historique, et « Réintégrer » les rend ; bouton « Retirer… » sur la sélection de la page Clients ; retrait et retour possibles depuis Claude",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "ece7809dccbb19e65ee460ef64268f57596aa25a64245da8daa04f1303f4907c"
+  "sha256": "4470729707362076448b1aac519d146bede7d818f4da88634db5fdb5449ed217"
 }
