@@ -1,6 +1,6 @@
 {
-  "version": "1.13.59",
-  "notes": "Retirer un client des Impôts ou de l'URSSAF garde ses documents et son historique, et « Réintégrer » les rend ; bouton « Retirer… » sur la sélection de la page Clients ; retrait et retour possibles depuis Claude",
+  "version": "1.13.60",
+  "notes": "Liste des clients URSSAF relue chaque jour : les nouveaux dossiers s'ajoutent seuls (Paramètres, Planification) ; session URSSAF expirée en cours de tournée : reconnexion immédiate, et les clients coupés passent en premier la fois suivante",
   "url": "https://raw.githubusercontent.com/TARNCOMPTA/portail-cabinet/main/update/app.zip",
-  "sha256": "4470729707362076448b1aac519d146bede7d818f4da88634db5fdb5449ed217"
+  "sha256": "145e9761b980d52066f8bea0cc2212c8952ed6ccb5de75e68018274e4e26399c"
 }
