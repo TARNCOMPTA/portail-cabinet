@@ -58,6 +58,8 @@ test('jamais un compte à risque', () => {
   ])
     assert.equal(estPassager(echec(1, m)), false, m);
   assert.equal(estPassager(echec(1, 'Messagerie URSSAF non atteinte (page vide)')), true);
+  assert.equal(estPassager(echec(1, 'Deconnexion URSSAF a chaque tentative (3 essais) — client incomplet, a relancer plus tard.')), true);
+  assert.equal(estPassager(echec(1, 'Deconnexion URSSAF, reconnexion impossible : Connexion cabinet refusee (identifiants cabinet ?)')), false);
   assert.equal(estPassager(echec(1, 'read ECONNRESET')), true);
   assert.equal(estPassager(echec(1, 'Site indisponible', { verrouille: true })), false);
   assert.equal(estPassager({ ...echec(1, 'Site indisponible'), dernier_statut: 'echec_mdp' }), false);
