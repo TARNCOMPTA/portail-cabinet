@@ -428,6 +428,7 @@ export async function listerClients(cabinet, opts = {}) {
             continue;
           }
           log(`⚠️ Liste interrompue page ${p + 1}/${totalPages} (HTTP ${r.statut}) — synchronisation INCOMPLETE, a relancer.`);
+          rows.incomplete = true;
           break;
         }
         j = r.corps;
@@ -437,6 +438,7 @@ export async function listerClients(cabinet, opts = {}) {
           continue;
         }
         log(`⚠️ Liste interrompue page ${p + 1}/${totalPages} (${e.message.split('\n')[0]}) — synchronisation INCOMPLETE, a relancer.`);
+        rows.incomplete = true;
         break;
       }
       totalPages = j.totalPages ?? totalPages;

@@ -1637,6 +1637,19 @@
               </div>
             </section>
 
+            <section class="panel" id="panel-synchro">
+              <h2>Liste des clients URSSAF</h2>
+              <p class="aide">
+                Chaque jour, le portail relit la liste de tes dossiers à l'URSSAF&nbsp;: il ajoute les nouveaux et met à jour les noms. Il ne retire personne et
+                ne recrée pas les clients retirés. Les Impôts restent à synchroniser à la main, à cause du captcha.
+              </p>
+              <div class="form-actions">
+                <label class="nc-choix"><input type="checkbox" id="synchro-auto" /> Synchroniser chaque jour à partir de</label>
+                <select id="synchro-heure" aria-label="Heure de la synchronisation (Paris)"></select>
+                <span class="aide" id="synchro-etat" role="status"></span>
+              </div>
+            </section>
+
             <section class="panel">
               <h2>Deuxième essai</h2>
               <p class="aide">

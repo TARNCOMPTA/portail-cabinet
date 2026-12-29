@@ -34,13 +34,14 @@ import { installerQuarantaine } from './src/routes/quarantaine.js';
 import { installerReglages } from './src/routes/reglages.js';
 import { installerImpots } from './src/routes/impots.js';
 import { installerTableauDeBord } from './src/routes/tableau-de-bord.js';
-import { installerPlanification } from './src/routes/planification.js';
+import { installerPlanification, etatSynchroAuto } from './src/routes/planification.js';
 import { installerDiagnostic } from './src/routes/diagnostic.js';
 import { installerCaisses, routeursSources } from './src/routes/caisses.js';
 import * as urssafDb from './src/urssaf-db.js';
 import { creerRelanceAuto } from './src/relance-auto.js';
+import { creerSynchroAuto, lireReglage } from './src/synchro-auto.js';
 import { installerLiensClient, installerLiensPublics } from './src/routes/liens-client.js';
-import { installerUrssaf, lancerUrssafTous } from './src/routes/urssaf.js';
+import { installerUrssaf, lancerUrssafTous, synchroniserUrssaf } from './src/routes/urssaf.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = resolve(__dirname, 'public');
@@ -246,6 +247,19 @@ if (
     lancer: (source, ids) =>
       source === 'urssaf' ? lancerUrssafTous({ ids }) : routeursSources[source].lancerTous(source === 'carpimko' ? { tousDocuments: true } : {}, { ids }),
   });
+  // Liste des clients URSSAF, une fois par jour (src/synchro-auto.js).
+  const synchroAuto = creerSynchroAuto({
+    reglage: () => lireReglage(getSetting('synchro_auto', '')),
+    occupe: () => [...enCours].some((k) => String(k).startsWith('urssaf')) || tourneeProche('urssaf'),
+    comptes: () =>
+      urssafDb
+        .listCabinets()
+        .filter((c) => urssafDb.getCabinetFull(c.id)?.password)
+        .map((c) => ({ id: c.id, nom: c.libelle || c.login })),
+    synchroniser: synchroniserUrssaf,
+    lireEtat: etatSynchroAuto,
+    ecrireEtat: (etat) => setSetting('synchro_auto_etat', JSON.stringify(etat)),
+  });
   const JOURS_EN = [null, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const dernier = {};
   setInterval(() => {
@@ -266,6 +280,15 @@ if (
       const jourCle = `${p.year}-${p.month}-${p.day}`;
       const heure = Number(p.hour);
       ici = { jour: p.weekday, heure, jourCle };
+      synchroAuto
+        .passer(ici)
+        .then((etat) => {
+          for (const c of Object.values(etat?.comptes || {}))
+            journalDe('urssaf')(
+              `Liste des clients (${c.nom}) : ${c.ok ? `${c.total} dossier(s), ${c.nouveaux.length} nouveau(x).` : `synchronisation non aboutie, ${c.message}`}`,
+            );
+        })
+        .catch((e) => console.warn('[synchro] ' + e.message));
       for (const { source, nb } of relanceAuto.passer()) journalDe(source)(`Deuxième essai automatique : ${nb} client(s) dont l'échec était passager.`);
       for (const pl of planif.listPlanifs()) {
         if (!pl.actif || !LANCEURS[pl.source]) continue;

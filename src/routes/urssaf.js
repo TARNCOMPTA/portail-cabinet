@@ -77,6 +77,25 @@ export function lancerUrssafTous({ ids } = {}) {
   return { started: true, total, ignores };
 }
 
+// Importe le portefeuille d'un compte (bouton « Synchroniser » et synchronisation quotidienne) :
+// ajoute et met a jour, ne retire jamais. Les clients retires volontairement ne sont pas recrees.
+export async function synchroniserUrssaf(id, { lister = listerClientsUrssaf } = {}) {
+  const cab = urssafDb.getCabinetFull(id);
+  if (!cab) throw Object.assign(new Error('Compte introuvable.'), { status: 404 });
+  const key = 'urssaf:sync:' + id;
+  if (enCours.has(key)) throw Object.assign(new Error('Synchronisation déjà en cours pour ce compte.'), { status: 409 });
+  enCours.add(key);
+  try {
+    const rows = await lister(cab, { onLog: journalUrssaf });
+    const aImporter = rows.filter((r) => !urssafDb.listeNoire.estListeNoire(r.siret));
+    const nouveaux = aImporter.filter((r) => !urssafDb.getClientBySiret(r.siret)).map((r) => r.nom);
+    const bilan = urssafDb.importClients(aImporter, id);
+    return { ...bilan, total: rows.length, liste_noire: rows.length - aImporter.length, nouveaux, incomplete: !!rows.incomplete };
+  } finally {
+    enCours.delete(key);
+  }
+}
+
 export function installerUrssaf(app) {
   // ===========================================================================
   //  SOURCE URSSAF (module autonome : base urssaf.db, tiers declarant par SIRET)
@@ -103,22 +122,10 @@ export function installerUrssaf(app) {
 
   // Synchronise le portefeuille d'UN compte cabinet (importe ses clients par SIRET).
   app.post('/api/urssaf/cabinets/:id/sync', async (req, res) => {
-    const id = Number(req.params.id);
-    const cab = urssafDb.getCabinetFull(id);
-    if (!cab) return res.status(404).json({ error: 'Compte introuvable.' });
-    const key = 'urssaf:sync:' + id;
-    if (enCours.has(key)) return res.status(409).json({ error: 'Synchronisation déjà en cours pour ce compte.' });
-    enCours.add(key);
     try {
-      const rows = await listerClientsUrssaf(cab, { onLog: journalUrssaf });
-      // Liste noire : les clients supprimes volontairement ne sont pas recrees.
-      const aImporter = rows.filter((r) => !urssafDb.listeNoire.estListeNoire(r.siret));
-      const bilan = urssafDb.importClients(aImporter, id);
-      res.json({ ...bilan, total: rows.length, liste_noire: rows.length - aImporter.length });
+      res.json(await synchroniserUrssaf(Number(req.params.id)));
     } catch (e) {
-      res.status(500).json({ error: e.message });
-    } finally {
-      enCours.delete(key);
+      res.status(e.status || 500).json({ error: e.message });
     }
   });
 

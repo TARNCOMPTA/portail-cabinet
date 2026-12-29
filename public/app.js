@@ -2087,9 +2087,13 @@ addEventListener('keydown', (e) => {
 function activerSousOnglet(nom) {
   if (nom === 'planif') {
     chargerPlanifs();
-    chargerRythme();
-    chargerRelanceAuto();
+    chargerReglagesPlanif();
   }
+}
+function chargerReglagesPlanif() {
+  chargerRythme();
+  chargerRelanceAuto();
+  chargerSynchroAuto();
 }
 document.querySelectorAll('.subtab-btn').forEach((b) => b.addEventListener('click', () => activerSousOnglet(b.dataset.subtab)));
 
@@ -2218,6 +2222,37 @@ $('#table-planif')?.addEventListener('click', (e) => {
   if (!btn) return;
   btn.closest('tr').remove();
   majPlanif(true);
+});
+// Synchronisation quotidienne de la liste des clients URSSAF.
+$('#synchro-heure').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, '0')}h00</option>`).join('');
+async function chargerSynchroAuto() {
+  const s = await api('/api/synchro-auto').catch(() => null);
+  const admin = moi?.role === 'admin';
+  $('#synchro-auto').disabled = !s || !admin;
+  $('#synchro-heure').disabled = !s?.actif || !admin;
+  if (!s) return;
+  $('#synchro-auto').checked = s.actif;
+  $('#synchro-heure').value = s.heure;
+  const comptes = Object.values(s.etat?.comptes || {});
+  const quand = s.etat?.le ? new Date(s.etat.le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const bilan = (c) => {
+    const ajouts = c.nouveaux.length ? ` : ${c.nouveaux.slice(0, 10).join(', ')}${c.nouveaux.length > 10 ? '…' : ''}` : '';
+    const lus = c.ok ? pluriel(c.total, 'dossier') : `non aboutie (${c.message})`;
+    return `${comptes.length > 1 ? `${c.nom}, ` : ''}${lus}, ${c.nouveaux.length ? pluriel(c.nouveaux.length, 'nouveau', 'nouveaux') : 'aucun nouveau'}${ajouts}`;
+  };
+  $('#synchro-etat').textContent = quand
+    ? `Dernière synchronisation le ${quand} : ${comptes.map(bilan).join(' ; ')}.`
+    : 'Pas encore de synchronisation automatique.';
+}
+$('#panel-synchro').addEventListener('change', async () => {
+  const actif = $('#synchro-auto').checked;
+  try {
+    await api('/api/synchro-auto', { method: 'PUT', body: JSON.stringify({ actif, heure: Number($('#synchro-heure').value) }) });
+    toast(actif ? 'La liste des clients URSSAF sera relue chaque jour.' : 'Synchronisation quotidienne désactivée.', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+  chargerSynchroAuto();
 });
 async function chargerRelanceAuto() {
   $('#relance-auto').disabled = moi?.role !== 'admin';
@@ -2884,6 +2919,8 @@ async function chargerMoi() {
     $('#panel-carcdsf-tiers').hidden = false;
     $('#panel-boite-codes').hidden = false;
     if (ongletActif === 'parametres') chargerReglages();
+    // Page ouverte directement : ses réglages se sont affichés grisés, faute de connaître le rôle.
+    if (ongletActif === 'parametres' && !$('#sp-planif').hidden) chargerReglagesPlanif();
   }
 }
 // Rien de tout cela ne sert ailleurs que dans les réglages. Les formulaires ne sont remplis

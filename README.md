@@ -124,7 +124,8 @@ compte administrateur, puis dans l'ordre :
      La connexion demande une **captcha** : cliquer sur « 🖥️ Captcha » en haut du portail
      et la saisir dans la fenêtre, le robot enchaîne ensuite tout seul.
    - **URSSAF** — Paramètres ▸ Comptes URSSAF : compte tiers déclarant, puis
-     « ↻ Synchroniser » pour importer tout le portefeuille.
+     « ↻ Synchroniser » pour importer tout le portefeuille. La liste est ensuite relue
+     chaque jour (Paramètres ▸ Planification) : les nouveaux dossiers s'ajoutent seuls.
    - **CARPIMKO / CARMF / CARCDSF / CARPV** — onglet de chaque caisse : identifiant +
      mot de passe **par client** (manuel ou import CSV). Mots de passe chiffrés.
 4. **Planification** — Paramètres ▸ Planification : jour et heure de récupération
