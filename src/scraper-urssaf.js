@@ -428,6 +428,7 @@ export async function listerClients(cabinet, opts = {}) {
             continue;
           }
           log(`⚠️ Liste interrompue page ${p + 1}/${totalPages} (HTTP ${r.statut}) — synchronisation INCOMPLETE, a relancer.`);
+          rows.incomplete = true;
           break;
         }
         j = r.corps;
@@ -437,6 +438,7 @@ export async function listerClients(cabinet, opts = {}) {
           continue;
         }
         log(`⚠️ Liste interrompue page ${p + 1}/${totalPages} (${e.message.split('\n')[0]}) — synchronisation INCOMPLETE, a relancer.`);
+        rows.incomplete = true;
         break;
       }
       totalPages = j.totalPages ?? totalPages;
@@ -557,7 +559,7 @@ export async function recupererAppelsClient(
   context,
   page,
   client,
-  { baseFolder, navTimeout, log, suiviMessagerie, suiviRecherche, attenteRecherche = 8000, attenteClic = 20000 },
+  { baseFolder, navTimeout, log, suiviMessagerie, suiviRecherche, attenteRecherche = 8000, attenteClic = 20000, attenteLien = 20000 },
 ) {
   const docs = [];
   const siret = String(client.siret || '').replace(/\s+/g, '');
@@ -773,7 +775,7 @@ export async function recupererAppelsClient(
     let lienVisible = false;
     while (!lienVisible) {
       const ouvert = !!ongletDossier || hote(page.url()) !== hoteTableau;
-      if (!finLien && (ouvert || Date.now() >= debutOuverture + (navigation ? navTimeout : 12000))) finLien = Date.now() + 20000;
+      if (!finLien && (ouvert || Date.now() >= debutOuverture + (navigation ? navTimeout : 12000))) finLien = Date.now() + attenteLien;
       if (finLien) {
         lienVisible = await lienMessagerie(ongletDossier || page)
           .isVisible()
@@ -1189,7 +1191,8 @@ const REPRISES_RECHERCHE = 1;
 // Recupere UN client ; si l'URSSAF « deconnecte » le navigateur en cours de route (page
 // d'authentification) ou si la messagerie n'est pas atteinte, ferme les onglets
 // secondaires, revient sur tdbec/accueil et recommence ce client depuis le debut. Si le
-// tableau de bord reste inaccessible, le compte cabinet est reconnecte (`reconnecter`).
+// tableau de bord reste inaccessible, ou a la deuxieme deconnexion, le compte cabinet est
+// reconnecte (`reconnecter`).
 // Seule l'issue finale est enregistree.
 export async function recupererAvecReprise(context, page, client, opts, reconnecter) {
   const { log, suiviMessagerie } = opts;
@@ -1217,8 +1220,14 @@ export async function recupererAvecReprise(context, page, client, opts, reconnec
     log(`Retour sur ${TDBEC_ACCUEIL} puis reprise du client (${reprise + 1}/${max})...`);
     for (const p of context.pages()) if (p !== page) await p.close().catch(() => {});
     // Recherche muette : le tableau de bord s'affiche encore, seule une vraie reconnexion aide.
+    // De meme a la DEUXIEME deconnexion d'un client : revenir sur l'accueil suffit pour une
+    // coupure passagere, pas quand la session a expire (~67 min apres la connexion, tournees des
+    // 27 et 28/12/2026 : accueil et recherche repondent, chaque dossier redemande une
+    // authentification ; trois clients de suite en echec avant la reconnexion).
     let pret = false;
-    if (r.motif !== 'recherche') {
+    const sessionExpiree = !r.motif && reprise >= 1;
+    if (sessionExpiree) log('Deuxieme deconnexion de suite : session probablement expiree — reconnexion du compte cabinet...');
+    if (r.motif !== 'recherche' && !sessionExpiree) {
       await revenirAccueilTdbec(page, log);
       pret = await attendreTableauBord(page, log);
       if (!pret) log('Tableau de bord toujours inaccessible — reconnexion du compte cabinet...');

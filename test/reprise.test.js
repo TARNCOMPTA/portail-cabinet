@@ -48,6 +48,22 @@ test('filtrerReprise : les clients coupés par une session expirée passent en p
   );
 });
 
+// Soir du 27/12/2026 : ne restaient que des échecs. Cinq dossiers introuvables ou sans messagerie
+// passaient d'abord, le disjoncteur arrêtait le lot, et les clients déconnectés n'étaient jamais repris.
+test('filtrerReprise : les clients coupés par une déconnexion URSSAF passent avant les échecs durables', () => {
+  const echec = (id, heures, dernier_message) => ({ id, dernier_statut: 'echec', dernier_run: ilYa(heures), dernier_message });
+  const clients = [
+    ...[1, 2, 3, 4].map((id) => echec(id, 5, 'Aucun resultat correspondant a 00000000000000 / X — acces refuse pour ne pas melanger les dossiers.')),
+    echec(5, 5, 'Messagerie URSSAF non atteinte (lien « Messagerie » absent du dossier) a chaque tentative (2 essais) — documents NON verifies'),
+    echec(6, 3, 'Deconnexion URSSAF a chaque tentative (3 essais) — client incomplet, a relancer plus tard.'),
+    echec(7, 2, 'Session URSSAF expiree : la recherche ne renvoie plus aucun compte, meme apres reconnexion — client NON verifie'),
+  ];
+  assert.deepEqual(
+    filtrerReprise(clients).aFaire.map((c) => c.id),
+    [6, 7, 1, 2, 3, 4, 5],
+  );
+});
+
 test('filtrerReprise : un succès récent qui ne couvre pas la demande n’est pas sauté', () => {
   const clients = [
     { id: 1, dernier_statut: 'succes', dernier_run: ilYa(1), dernier_phases: 'messagerie' },

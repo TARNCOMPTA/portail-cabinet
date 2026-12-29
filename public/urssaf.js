@@ -85,6 +85,7 @@
         const r = await api(`/api/urssaf/cabinets/${id}/sync`, { method: 'POST' });
         let msg = `${pluriel(r.total, 'client')} : ${pluriel(r.crees, 'ajouté')}, ${r.maj} mis à jour`;
         if (r.liste_noire) msg += `, ${pluriel(r.liste_noire, 'retiré', 'retirés')}`;
+        if (r.incomplete) msg += ', liste incomplète : à relancer';
         if (r.erreurs?.length) msg += `, ${pluriel(r.erreurs.length, 'erreur')}`;
         toast(msg, 'ok');
         chargerCabinets();

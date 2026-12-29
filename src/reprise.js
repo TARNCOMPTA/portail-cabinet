@@ -10,7 +10,7 @@ export const REPRISE_HEURES = 12;
 // n'a pas été vérifié. Son échec étant récent, il repartait en FIN de liste, derrière des
 // centaines de dossiers. Limité à ces cas : des échecs durables en tête (dossier introuvable…)
 // feraient arrêter le lot dès le départ.
-const INTERROMPU = /^Session impôts expirée|^ADELIE bloquée malgré|browser has been closed/;
+const INTERROMPU = /^Session impôts expirée|^ADELIE bloquée malgré|^(?:Deconnexion|Session) URSSAF|browser has been closed/;
 const interrompu = (c) => c.dernier_statut === 'echec' && INTERROMPU.test(c.dernier_message || '');
 
 // clients : lignes de listClients() (dernier_run + dernier_statut requis).
